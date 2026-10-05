@@ -7,8 +7,7 @@ order: 7
 NeoWiki projects its data to RDF in its own vocabulary — the **native projection**. Each wiki page becomes a named
 graph holding its page metadata and its Subjects (one RDF resource each) with their Statements and Relations.
 
-This page is the reference for what NeoWiki emits. Why the projection is shaped this way, and what is still open
-about it, is in [NativeRdfProjection.md](../planning/NativeRdfProjection.md).
+This page is the reference for what NeoWiki emits. Why the IRIs look as they do is in [ADR 36](../adr/036-rdf-iris.md).
 
 For an end-to-end example comparing the native and ontology-mapped output, see the
 [Person-to-EDM worked example](../guide/person-to-edm.md).
@@ -75,7 +74,7 @@ value `rdfs:label`, whose scheme is one of the document's `@prefix` labels.
 A Subject becomes one RDF resource: its `rdf:type` is its Schema's `neo-schema:` class, and `rdfs:label` is always
 emitted. A Subject with no label takes the page name when it is that page's Main Subject and its Schema
 name otherwise ([ADR 31](../adr/031-optional-subject-labels.md)). Each Statement adds triples whose predicate is the
-property's IRI under the Subject's Schema, one per part of a multi-part Value.
+property's IRI under the Subject's Schema, one per part of a multi-part Value. The order of the parts is not kept.
 
 A Relation is emitted twice, so that a simple query never has to navigate reification:
 
@@ -83,6 +82,9 @@ A Relation is emitted twice, so that a simple query never has to navigate reific
 |---|---|
 | Direct | `neo-subj:<source> <Schema>:<property> neo-subj:<target>` |
 | Reified | `neo-rel:<relationId> a neo:Relation`, carrying `neo:source`, `neo:target`, and `neo:relationType <Schema>:<property>` |
+
+A Relation targeting a Subject from another Source ([ADR 23](../adr/023-subject-sources.md)) names it with that
+Source's base URI followed by the Subject's local ID, and is omitted when this wiki does not have that Source.
 
 Page metadata describes the `neo-page:` resource, in the same named graph as the page's Subjects:
 
