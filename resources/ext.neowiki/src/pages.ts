@@ -16,6 +16,7 @@ import SchemaDisplay from '@/components/SchemaDisplay/SchemaDisplay.vue';
 import LayoutDisplay from '@/components/LayoutDisplay/LayoutDisplay.vue';
 import SchemasPage from '@/components/SchemasPage/SchemasPage.vue';
 import SubjectsPage from '@/components/SubjectsPage/SubjectsPage.vue';
+import ViolationsPage from '@/components/ViolationsPage/ViolationsPage.vue';
 import LayoutsPage from '@/components/LayoutsPage/LayoutsPage.vue';
 import MappingsPage from '@/components/MappingsPage/MappingsPage.vue';
 import SubjectsManagerPage from '@/components/SubjectsManager/SubjectsManagerPage.vue';
@@ -73,6 +74,16 @@ function initializeSchemasPage(): void {
 		const app = createMwApp( SchemasPage, { notices: NeoWikiExtension.getInstance().getSchemasNotices() } );
 		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, schemasPage );
+	}
+}
+
+function initializeViolationsPage(): void {
+	const violationsPage = findMount( 'violations' );
+
+	if ( violationsPage !== null ) {
+		const app = createMwApp( ViolationsPage, { initialSchema: violationsPage.dataset.mwNeowikiSchema ?? null } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, violationsPage );
 	}
 }
 
@@ -206,6 +217,7 @@ registerBuiltInAttributesEditors( NeoWikiExtension.getInstance().getTypeSpecific
 	initializeLayoutDisplay,
 	initializeSchemasPage,
 	initializeSubjectsPage,
+	initializeViolationsPage,
 	initializeLayoutsPage,
 	initializeMappingsPage,
 	initializeSubjectsManagerPage,

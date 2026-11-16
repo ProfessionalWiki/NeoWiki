@@ -6,6 +6,7 @@ $specialPageAliases['en'] = [
 	'NeoJson' => [ 'NeoJson' ],
 	'Schemas' => [ 'Schemas' ],
 	'Subjects' => [ 'Subjects' ],
+	'Violations' => [ 'Violations' ],
 	'Layouts' => [ 'Layouts' ],
 	'Mappings' => [ 'Mappings' ],
 	'GraphStores' => [ 'GraphStores' ],

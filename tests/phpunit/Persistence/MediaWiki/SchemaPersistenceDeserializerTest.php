@@ -10,6 +10,7 @@ use ProfessionalWiki\NeoWiki\Domain\Schema\Property\TextProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\UnregisteredTypeProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
+use ProfessionalWiki\NeoWiki\Domain\Validation\SchemaViolation;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\SchemaPersistenceDeserializer;
 use ProfessionalWiki\NeoWiki\Presentation\SchemaPresentationSerializer;
 
@@ -151,9 +152,78 @@ class SchemaPersistenceDeserializerTest extends TestCase {
 		$this->assertSame( [ 'zh-hant' => '公司' ], $this->deserialize( $json )->getLabels() );
 	}
 
+	public function testLeavesOutNothingOfASchemaItCanReadWhole(): void {
+		$this->assertSame( [], $this->newDeserializer()->leftOutProperties( self::SCHEMA_JSON ) );
+	}
+
+	public function testSaysWhichFieldOfALeftOutPropertyItsTypeCannotRead(): void {
+		$json = '{"propertyDefinitions": {"Name": {"type": "text"}, "Nickname": {"type": "text", "minLength": "five"}, '
+			. '"Motto": {"type": "text"}}}';
+
+		$this->assertEquals(
+			[ new SchemaViolation( 'Nickname', SchemaViolation::UNREADABLE_PROPERTY_FIELD, [ 'minLength', 'must be a whole number, not "five"' ] ) ],
+			$this->newDeserializer()->leftOutProperties( $json )
+		);
+	}
+
+	public function testListsAPropertyLeftOutForWantingAUsableType(): void {
+		$json = '{"propertyDefinitions": {"Broken": {"type": 42}}}';
+
+		$this->assertEquals(
+			[ new SchemaViolation( 'Broken', SchemaViolation::UNREADABLE_PROPERTY_DEFINITION ) ],
+			$this->newDeserializer()->leftOutProperties( $json )
+		);
+	}
+
+	public function testLeavesOutAPropertyWhoseDefinitionIsNoObject(): void {
+		$json = '{"propertyDefinitions": {"Broken": "text", "Name": {"type": "text"}}}';
+
+		$this->assertEquals(
+			[ new SchemaViolation( 'Broken', SchemaViolation::UNREADABLE_PROPERTY_DEFINITION ) ],
+			$this->newDeserializer()->leftOutProperties( $json )
+		);
+	}
+
+	/**
+	 * @dataProvider coreFieldOfTheWrongTypeProvider
+	 */
+	public function testSaysWhichCoreFieldOfALeftOutPropertyHasTheWrongType( string $definitionJson, array $args ): void {
+		$json = '{"propertyDefinitions": {"Broken": ' . $definitionJson . '}}';
+
+		$this->assertEquals(
+			[ new SchemaViolation( 'Broken', SchemaViolation::UNREADABLE_PROPERTY_FIELD, $args ) ],
+			$this->newDeserializer()->leftOutProperties( $json )
+		);
+	}
+
+	public static function coreFieldOfTheWrongTypeProvider(): iterable {
+		yield 'required' => [ '{"type": "text", "required": "yes"}', [ 'required', 'must be true or false, not "yes"' ] ];
+		yield 'description' => [ '{"type": "text", "description": 5}', [ 'description', 'must be text, not 5' ] ];
+	}
+
+	public function testReadsASchemaDescriptionThatIsNoTextAsNone(): void {
+		$this->assertSame( '', $this->deserialize( '{"description": 5, "propertyDefinitions": {}}' )->getDescription() );
+	}
+
+	public function testListsAPropertyLeftOutForItsNumericName(): void {
+		$json = '{"propertyDefinitions": {"1850": {"type": "text"}}}';
+
+		$this->assertEquals(
+			[ new SchemaViolation( '1850', SchemaViolation::NUMERIC_PROPERTY_NAME ) ],
+			$this->newDeserializer()->leftOutProperties( $json )
+		);
+	}
+
+	public function testLeavesOutNothingOfJsonThatIsNoSchema(): void {
+		$this->assertSame( [], $this->newDeserializer()->leftOutProperties( '"Not a Schema"' ) );
+	}
+
 	private function deserialize( string $json = self::SCHEMA_JSON ): Schema {
-		return ( new SchemaPersistenceDeserializer( TestSources::newPropertyTypeRegistry() ) )
-			->deserialize( new SchemaName( 'TestSchema' ), $json );
+		return $this->newDeserializer()->deserialize( new SchemaName( 'TestSchema' ), $json );
+	}
+
+	private function newDeserializer(): SchemaPersistenceDeserializer {
+		return new SchemaPersistenceDeserializer( TestSources::newPropertyTypeRegistry() );
 	}
 
 }

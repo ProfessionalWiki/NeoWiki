@@ -121,6 +121,15 @@ php maintenance/run.php NeoWiki:RebuildPublishedSubjectIndex --force
 
 Neither [rebuilding the graph](#rebuilding-the-graph) nor a null edit repairs these indexes.
 
+## Updating the Violations list
+
+Special:Violations lists the Violations of Subjects and the problems of Schemas. NeoWiki keeps it up to date. To update
+it by hand, run:
+
+```sh
+php maintenance/run.php NeoWiki:RebuildViolationIndex --force
+```
+
 ## Clearing default Subject labels
 
 Subjects created before the label became optional ([ADR 31](../adr/031-optional-subject-labels.md)) all carry a

@@ -8,6 +8,7 @@ import { SchemaRepository } from '@/application/SchemaRepository.ts';
 import { SubjectRepository } from '@/domain/SubjectRepository.ts';
 import { SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts';
+import type { ViolationLookup } from '@/application/ViolationLookup.ts';
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import { EdtfReadings } from '@/presentation/EdtfReadings.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
@@ -25,6 +26,7 @@ export enum Service { // TODO: make private
 	SubjectRepository = 'SubjectRepository',
 	SubjectLabelSearch = 'SubjectLabelSearch',
 	SubjectSummaryLookup = 'SubjectSummaryLookup',
+	ViolationLookup = 'ViolationLookup',
 	SubjectCountLookup = 'SubjectCountLookup',
 	EdtfReadings = 'EdtfReadings',
 	PageTitleSearch = 'PageTitleSearch',
@@ -56,6 +58,7 @@ export class NeoWikiServices {
 			[ Service.SubjectRepository ]: neoWiki.getSubjectRepository(),
 			[ Service.SubjectLabelSearch ]: neoWiki.getSubjectLabelSearch(),
 			[ Service.SubjectSummaryLookup ]: neoWiki.getSubjectSummaryLookup(),
+			[ Service.ViolationLookup ]: neoWiki.getViolationLookup(),
 			[ Service.SubjectCountLookup ]: neoWiki.getSubjectCountLookup(),
 			[ Service.EdtfReadings ]: neoWiki.getEdtfReadings(),
 			[ Service.PageTitleSearch ]: neoWiki.getPageTitleSearch(),
@@ -96,6 +99,10 @@ export class NeoWikiServices {
 
 	public static getSubjectSummaryLookup(): SubjectSummaryLookup {
 		return inject( Service.SubjectSummaryLookup ) as SubjectSummaryLookup;
+	}
+
+	public static getViolationLookup(): ViolationLookup {
+		return inject( Service.ViolationLookup ) as ViolationLookup;
 	}
 
 	public static getSubjectCountLookup(): SubjectCountLookup {

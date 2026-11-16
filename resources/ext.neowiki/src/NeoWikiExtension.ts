@@ -54,7 +54,9 @@ import { userLanguageTag } from '@/presentation/languages.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
 import { RestSubjectLabelSearch } from '@/persistence/RestSubjectLabelSearch.ts';
 import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts';
+import type { ViolationLookup } from '@/application/ViolationLookup';
 import { RestSubjectSummaryLookup } from '@/persistence/RestSubjectSummaryLookup.ts';
+import { RestViolationLookup } from '@/persistence/RestViolationLookup';
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import { RestSubjectCountLookup } from '@/persistence/RestSubjectCountLookup.ts';
 import { RestPageTitleSearch } from '@/persistence/RestPageTitleSearch.ts';
@@ -301,6 +303,13 @@ export class NeoWikiExtension {
 
 	public getSubjectSummaryLookup(): SubjectSummaryLookup {
 		return new RestSubjectSummaryLookup(
+			this.getMediaWiki().util.wikiScript( 'rest' ),
+			this.newHttpClient(),
+		);
+	}
+
+	public getViolationLookup(): ViolationLookup {
+		return new RestViolationLookup(
 			this.getMediaWiki().util.wikiScript( 'rest' ),
 			this.newHttpClient(),
 		);
