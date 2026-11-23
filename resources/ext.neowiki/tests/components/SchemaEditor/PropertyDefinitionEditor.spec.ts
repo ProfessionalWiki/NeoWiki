@@ -83,7 +83,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		// A registry of its own, since registering EDTF date in the shared one would offer it to every other test.
 		const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 		registerEnabledPropertyTypes(
-			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry() ),
+			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] ),
 			OPTIONAL_PROPERTY_TYPES,
 		);
 

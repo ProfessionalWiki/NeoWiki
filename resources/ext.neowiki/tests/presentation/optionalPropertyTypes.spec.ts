@@ -29,7 +29,7 @@ function typeNamesRegisteredFrom( optionalTypes: readonly PropertyTypeRegistrati
 	const typeRegistry = new PropertyTypeRegistry();
 
 	registerEnabledPropertyTypes(
-		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry() ),
+		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry(), [], [] ),
 		optionalTypes,
 	);
 
@@ -54,7 +54,7 @@ describe( 'registerEnabledPropertyTypes', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
 
 		registerEnabledPropertyTypes(
-			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry() ),
+			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] ),
 			OPTIONAL_PROPERTY_TYPES,
 		);
 
