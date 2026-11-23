@@ -31,7 +31,7 @@ function registerEdtf(): { componentRegistry: TypeSpecificComponentRegistry; typ
 	const componentRegistry = new TypeSpecificComponentRegistry();
 	const typeRegistry = new PropertyTypeRegistry();
 
-	registerEnabledPropertyTypes( new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry() ), OPTIONAL_PROPERTY_TYPES );
+	registerEnabledPropertyTypes( new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry(), [], [] ), OPTIONAL_PROPERTY_TYPES );
 
 	return { componentRegistry, typeRegistry };
 }
@@ -40,7 +40,7 @@ function typeNamesRegisteredFrom( optionalTypes: readonly PropertyTypeRegistrati
 	const typeRegistry = new PropertyTypeRegistry();
 
 	registerEnabledPropertyTypes(
-		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry() ),
+		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry(), [], [] ),
 		optionalTypes,
 	);
 

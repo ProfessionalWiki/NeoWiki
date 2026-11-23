@@ -90,7 +90,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		// A registry of its own, since registering EDTF date in the shared one would offer it to every other test.
 		const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 		registerEnabledPropertyTypes(
-			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry() ),
+			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] ),
 			OPTIONAL_PROPERTY_TYPES,
 		);
 
@@ -451,7 +451,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		function newPaletteWrapper( colors: string[] ): VueWrapper {
 			const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 			const propertyTypeRegistry = new PropertyTypeRegistry();
-			new FrontendRegistrar( componentRegistry, propertyTypeRegistry, new ViewTypeRegistry() ).registerPropertyType( paletteRegistration );
+			new FrontendRegistrar( componentRegistry, propertyTypeRegistry, new ViewTypeRegistry(), [], [] ).registerPropertyType( paletteRegistration );
 
 			const property = { name: new PropertyName( 'Colour' ), type: 'palette', description: '', required: false, colors };
 

@@ -9,7 +9,7 @@
 set -euo pipefail
 
 BUNDLE_DIR=resources/ext.neowiki/dist
-BUNDLE_FILES=( ext.neowiki.js ext.neowiki.reading.js neowiki.css )
+BUNDLE_FILES=( ext.neowiki.js ext.neowiki.reading.js modelBundles.css modelBundles.js neowiki.css )
 IMAGE_TAG_FILE=Docker/image-tag
 ARTIFACT=frontend-bundle
 MASTER=refs/remotes/origin/master

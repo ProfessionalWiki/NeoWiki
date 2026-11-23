@@ -33,6 +33,8 @@ export default defineConfig( {
 			fileName: ( _format, entryName ) => `${ entryName }.js`,
 			formats: [ 'cjs' ],
 		},
+		// The Model Bundles build (vite.modelBundles.config.ts) writes to the same directory.
+		emptyOutDir: false,
 		rollupOptions: {
 			external: [ 'vue', 'pinia', 'neo' ],
 			output: {
