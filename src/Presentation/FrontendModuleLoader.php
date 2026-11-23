@@ -35,7 +35,11 @@ class FrontendModuleLoader {
 	}
 
 	public function load( OutputPage $out, Skin $skin ): void {
-		$out->addModules( 'ext.neowiki' );
+		$this->loadModule( 'ext.neowiki', $out, $skin );
+	}
+
+	private function loadModule( string $module, OutputPage $out, Skin $skin ): void {
+		$out->addModules( $module );
 		$out->addModuleStyles( 'ext.neowiki.styles' );
 
 		$out->addJsConfigVars( [
@@ -91,14 +95,25 @@ class FrontendModuleLoader {
 		return preg_replace( '/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/', '$1', $text ) ?? $text;
 	}
 
-	/**
-	 * Loads the frontend for a page that holds Subjects, telling it whether this viewer may edit
-	 * them. The frontend has only the wiki-global edit right to go on otherwise, so on a page the
-	 * viewer cannot edit it would offer writes the server then rejects.
-	 */
 	public function loadWithSubjectPermissions( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
 		$this->load( $out, $skin );
+		$this->addSubjectPermissions( $out, $canEditPageSubjects );
+	}
 
+	/**
+	 * Loads only what shows a content page's Subjects. The editors come with ext.neowiki, which loads once the viewer
+	 * reaches for one.
+	 */
+	public function loadForContentPage( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
+		$this->loadModule( 'ext.neowiki.reading', $out, $skin );
+		$this->addSubjectPermissions( $out, $canEditPageSubjects );
+	}
+
+	/**
+	 * Without this the frontend has only the wiki-global edit right to go on, so on a page the
+	 * viewer cannot edit it would offer writes the server then rejects.
+	 */
+	private function addSubjectPermissions( OutputPage $out, bool $canEditPageSubjects ): void {
 		$out->addJsConfigVars( [
 			'wgNeoWikiCanEditPageSubjects' => $canEditPageSubjects,
 		] );

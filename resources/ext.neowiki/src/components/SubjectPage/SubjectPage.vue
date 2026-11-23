@@ -89,7 +89,7 @@
 			…
 		</p>
 
-		<SubjectEditorDialog
+		<LazySubjectEditorDialog
 			v-if="editingSubject !== null && editingSchema !== null"
 			v-model:open="editorOpen"
 			:subject="editingSubject as Subject"
@@ -99,7 +99,7 @@
 			:on-save-schema="handleSchemaSave"
 		/>
 
-		<SubjectCreatorDialog
+		<LazySubjectCreatorDialog
 			v-if="canCreateSubjectPage"
 			v-model:open="subjectStore.subjectCreatorOpen"
 			:host-page="null"
@@ -115,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, shallowRef } from 'vue';
+import { computed, defineAsyncComponent, onMounted, provide, ref, shallowRef } from 'vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
@@ -135,11 +135,12 @@ import { referencingSubjectRowDomId } from '@/presentation/subjectRowAnchor.ts';
 import { copyToClipboard } from '@/presentation/copyToClipboard.ts';
 import SubjectRow from '@/components/SubjectsManager/SubjectRow.vue';
 import SubjectDeleteDialog from '@/components/SubjectsManager/SubjectDeleteDialog.vue';
-import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
-import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import { useSubjectEditor } from '@/composables/useSubjectEditor.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { isDependentSubject } from '@/domain/dependentSubjects.ts';
+
+const LazySubjectEditorDialog = defineAsyncComponent( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) );
+const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
 
 const props = withDefaults( defineProps<{
 	subjectId: string;

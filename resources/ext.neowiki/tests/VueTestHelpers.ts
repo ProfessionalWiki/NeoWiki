@@ -96,6 +96,12 @@ export function afterQueuedTasks(): Promise<void> {
 	} );
 }
 
+export async function lazyComponentsRendered(): Promise<void> {
+	await flushPromises();
+	await vi.dynamicImportSettled();
+	await flushPromises();
+}
+
 export function accessibleName( element: Element ): string {
 	const label = element.getAttribute( 'aria-label' );
 

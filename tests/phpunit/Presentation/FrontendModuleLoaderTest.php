@@ -49,16 +49,20 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testAppendsModulesContributedByExtensions(): void {
-		$this->setTemporaryHook(
-			'NeoWikiGetFrontendModules',
-			static function ( array &$modules ): void {
-				$modules[] = 'ext.redherb-test';
-			}
-		);
+		$this->contributeFrontendModule( 'ext.redherb-test' );
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
 
 		$this->assertSame( [ 'ext.neowiki', 'ext.redherb-test' ], $this->addedModules );
+	}
+
+	private function contributeFrontendModule( string $module ): void {
+		$this->setTemporaryHook(
+			'NeoWikiGetFrontendModules',
+			static function ( array &$modules ) use ( $module ): void {
+				$modules[] = $module;
+			}
+		);
 	}
 
 	public function testTellsTheFrontendWhichContributedModulesToWaitForAsAList(): void {
@@ -203,6 +207,14 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 		);
 
 		$this->assertSame( [ 'ext.neowiki' ], $this->addedModules );
+	}
+
+	public function testAppendsModulesContributedByExtensionsOnAContentPage(): void {
+		$this->contributeFrontendModule( 'ext.redherb-test' );
+
+		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), true );
+
+		$this->assertSame( [ 'ext.neowiki.reading', 'ext.redherb-test' ], $this->addedModules );
 	}
 
 	public function testLeavesTheDeniedReasonToPagesCarryingTheButton(): void {

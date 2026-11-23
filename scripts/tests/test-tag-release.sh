@@ -100,7 +100,8 @@ export PATH="$WORK/bin:$PATH" DOWNLOAD_LOG="$WORK/downloads"
 
 export DECOY_DIR="$WORK/decoy"
 mkdir "$DECOY_DIR"
-echo 'console.log( "decoy" );' > "$DECOY_DIR/neowiki.js"
+echo 'console.log( "decoy" );' > "$DECOY_DIR/ext.neowiki.js"
+echo 'console.log( "decoy reading" );' > "$DECOY_DIR/ext.neowiki.reading.js"
 echo '.decoy {}' > "$DECOY_DIR/neowiki.css"
 
 # The fixture every case copies: an origin whose master has the commits $FIRST and
@@ -119,7 +120,8 @@ git -C "$TEMPLATE/clone" commit -q -am second
 SECOND=$(git -C "$TEMPLATE/clone" rev-parse HEAD)
 git -C "$TEMPLATE/clone" push -q origin master
 mkdir "$TEMPLATE/artifact"
-echo 'console.log( "built" );' > "$TEMPLATE/artifact/neowiki.js"
+echo 'console.log( "built" );' > "$TEMPLATE/artifact/ext.neowiki.js"
+echo 'console.log( "built reading" );' > "$TEMPLATE/artifact/ext.neowiki.reading.js"
 echo '.built {}' > "$TEMPLATE/artifact/neowiki.css"
 
 # Sets $ORIGIN, $CLONE and $ARTIFACT_DIR to a fresh copy of the fixture.
@@ -200,10 +202,10 @@ setup_case head
 run_sut 0.1.0
 assert_eq "Parent is master's head" "$(tag_parent 0.1.0)" "$SECOND"
 assert_eq "Adds only the bundle and the image tag" "$(added_files "$SECOND" 0.1.0)" \
-    "Docker/image-tag $BUNDLE_DIR/neowiki.css $BUNDLE_DIR/neowiki.js "
+    "Docker/image-tag $BUNDLE_DIR/ext.neowiki.js $BUNDLE_DIR/ext.neowiki.reading.js $BUNDLE_DIR/neowiki.css "
 assert_eq "Names the version's demo image" "$(git -C "$CLONE" show 0.1.0:Docker/image-tag 2>&1)" '0.1.0'
 assert_eq "Holds the successful master run's JavaScript" \
-    "$(git -C "$CLONE" show "0.1.0:$BUNDLE_DIR/neowiki.js" 2>&1)" 'console.log( "built" );'
+    "$(git -C "$CLONE" show "0.1.0:$BUNDLE_DIR/ext.neowiki.js" 2>&1)" 'console.log( "built" );'
 assert_eq "Holds the successful master run's stylesheet" \
     "$(git -C "$CLONE" show "0.1.0:$BUNDLE_DIR/neowiki.css" 2>&1)" '.built {}'
 assert_eq "Links the run that built it" \
@@ -225,7 +227,7 @@ BUILT_COMMIT=$FIRST
 run_sut 0.1.0 "$FIRST"
 assert_eq "Parent is the given commit" "$(tag_parent 0.1.0)" "$FIRST"
 assert_eq "Adds only the bundle and the image tag to it" "$(added_files "$FIRST" 0.1.0)" \
-    "Docker/image-tag $BUNDLE_DIR/neowiki.css $BUNDLE_DIR/neowiki.js "
+    "Docker/image-tag $BUNDLE_DIR/ext.neowiki.js $BUNDLE_DIR/ext.neowiki.reading.js $BUNDLE_DIR/neowiki.css "
 
 echo
 color '36' "Case 4: the default is origin's current master, whatever the clone tracks"

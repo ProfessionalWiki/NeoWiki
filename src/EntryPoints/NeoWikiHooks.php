@@ -152,7 +152,7 @@ class NeoWikiHooks {
 			return;
 		}
 
-		$extension->newFrontendModuleLoader()->loadWithSubjectPermissions( $out, $skin, $canEditPageSubjects );
+		$extension->newFrontendModuleLoader()->loadForContentPage( $out, $skin, $canEditPageSubjects );
 		$out->addHtml( self::getNeoWikiAppHtml( $out, $permissionHints ) );
 	}
 

@@ -1,8 +1,5 @@
-// What require( 'ext.neowiki' ) returns to other extensions. Export a name only when a task documented in
-// docs/extending needs it.
-
-// Side-effect import — bootstrap (mount + hook) must run.
-import './neowiki';
+// The API require( 'ext.neowiki' ) offers other extensions. Export a name only when a task documented in
+// docs/extending needs it. The module also returns names the build adds for its own lazy imports, which are not API.
 
 // Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
 export { NeoWikiServices } from './NeoWikiServices';

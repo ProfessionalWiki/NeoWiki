@@ -233,6 +233,16 @@ describe( 'RelationDisplay.vue', () => {
 			expect( openCreatorTarget() ).toEqual( { subjectId: new SubjectId( MISSING_ID ), schemaNames: [ 'City', 'Place' ] } );
 		} );
 
+		// What loads the editing code as the pointer or focus reaches it.
+		it( 'is marked as an editing control', () => {
+			expect( mountRedLinkTo( MISSING_ID ).find( 'a.new' ).attributes() ).toHaveProperty( 'data-mw-neowiki-editing-control' );
+		} );
+
+		it( 'is not marked as an editing control where this user may not create the target', () => {
+			expect( mountRedLinkTo( MISSING_ID, ref( false ) ).find( 'a.new' ).attributes() )
+				.not.toHaveProperty( 'data-mw-neowiki-editing-control' );
+		} );
+
 		it( 'is followed where this user may not create the target', () => {
 			const wrapper = mountRedLinkTo( MISSING_ID, ref( false ) );
 

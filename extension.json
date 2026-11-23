@@ -539,6 +539,16 @@
 
 	"ResourceModules": {
 		"ext.neowiki": {
+			"dependencies": [
+				"ext.neowiki.reading",
+				"vue"
+			],
+			"packageFiles": [
+				"resources/ext.neowiki/dist/ext.neowiki.js"
+			],
+			"group": "ext.neowiki"
+		},
+		"ext.neowiki.reading": {
 			"class": "MediaWiki\\ResourceLoader\\CodexModule",
 			"dependencies": [
 				"vue",
@@ -579,7 +589,7 @@
 				"CdxRadio"
 			],
 			"packageFiles": [
-				"resources/ext.neowiki/dist/neowiki.js",
+				"resources/ext.neowiki/dist/ext.neowiki.reading.js",
 				{
 					"name": "icons.json",
 					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",

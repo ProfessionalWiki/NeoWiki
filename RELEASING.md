@@ -21,10 +21,11 @@ scripts/tag-release.sh 0.1.0-rc.1
 git show --stat 0.1.0-rc.1
 ```
 
-The script builds on origin's master head; to build on an earlier master commit, pass it as a second argument. It
-prints the master commit it used, which should be the one from step 1, and `git show` should list only
-`Docker/image-tag`, `resources/ext.neowiki/dist/neowiki.css` and `resources/ext.neowiki/dist/neowiki.js`. If anything
-is off, run `git tag -d 0.1.0-rc.1`: nothing is pushed yet. Otherwise:
+The script builds on origin's master head; to build on an earlier master commit, pass it as a second argument. It prints
+the master commit it used, which should be the one from step 1, and `git show` should list only `Docker/image-tag`,
+`resources/ext.neowiki/dist/ext.neowiki.js`, `resources/ext.neowiki/dist/ext.neowiki.reading.js` and
+`resources/ext.neowiki/dist/neowiki.css`. If anything is off, run `git tag -d 0.1.0-rc.1`: nothing is pushed yet.
+Otherwise:
 
 ```bash
 git push origin refs/tags/0.1.0-rc.1

@@ -1,9 +1,9 @@
 import './neowiki-test-env';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { Pinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore';
-import { registerSubjectCreatorClickHandler } from '@/neowiki';
+import { prefetchEditingCodeOnIntent, registerSubjectCreatorClickHandler } from '@/neowiki';
 
 describe( 'registerSubjectCreatorClickHandler', () => {
 	let pinia: Pinia;
@@ -55,5 +55,49 @@ describe( 'registerSubjectCreatorClickHandler', () => {
 
 		expect( store.subjectCreatorOpen ).toBe( false );
 		expect( notPrevented ).toBe( true );
+	} );
+} );
+
+describe( 'prefetchEditingCodeOnIntent', () => {
+	let loadedModules: string[];
+	let controller: AbortController;
+
+	beforeEach( () => {
+		loadedModules = [];
+		vi.stubGlobal( 'mw', { loader: { load: ( moduleName: string ) => loadedModules.push( moduleName ) } } );
+		controller = new AbortController();
+		prefetchEditingCodeOnIntent( controller.signal );
+		document.body.innerHTML =
+			'<div class="ext-neowiki-infobox"><p class="beside-control">ACME Inc</p>' +
+			'<button data-mw-neowiki-editing-control><span>Edit</span></button></div>' +
+			'<a href="#" data-mw-neowiki-action="open-subject-creator">Create subject</a>';
+	} );
+
+	afterEach( () => {
+		controller.abort();
+		vi.unstubAllGlobals();
+	} );
+
+	function element( selector: string ): Element {
+		return document.querySelector( selector )!;
+	}
+
+	it( 'loads the editing code once the pointer reaches an editing control', () => {
+		element( 'button span' ).dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
+
+		expect( loadedModules ).toEqual( [ 'ext.neowiki' ] );
+	} );
+
+	// Such as to select text there.
+	it( 'leaves the editing code out while the pointer is beside an editing control', () => {
+		element( '.beside-control' ).dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
+
+		expect( loadedModules ).toEqual( [] );
+	} );
+
+	it( 'loads the editing code once focus reaches the page\'s Subject creator link', () => {
+		element( '[data-mw-neowiki-action]' ).dispatchEvent( new FocusEvent( 'focusin', { bubbles: true } ) );
+
+		expect( loadedModules ).toEqual( [ 'ext.neowiki' ] );
 	} );
 } );

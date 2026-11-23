@@ -1,6 +1,7 @@
 {
 	"extends": "./tsconfig.app.json",
 	"include": [
+		"resourceLoaderModules.ts",
 		"./node_modules/types-mediawiki",
 		"src/**/*.ts",
 		"src/**/*.vue",

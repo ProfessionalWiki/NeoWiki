@@ -10,7 +10,7 @@ import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDial
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
-import { CdxDialogStub, createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { Subject } from '@/domain/Subject.ts';
@@ -213,6 +213,9 @@ function mountPage( subjectFirst = false, renderValues = false, host: HostOption
 				I18nSlot: I18nSlotStub,
 				SubjectRow: false,
 				SubjectDeleteDialog: false,
+				// The dialogs load once first needed, so their loaders render for the stubs to stand in for them.
+				LazySubjectCreatorDialog: false,
+				LazySubjectEditorDialog: false,
 				SubjectCreatorDialog: true,
 				SubjectEditorDialog: true,
 			},
@@ -246,7 +249,7 @@ function isOpen( row: ReturnType<VueWrapper['find']> ): boolean {
 
 async function openEditorOn( control: ReturnType<VueWrapper['find']> ): Promise<void> {
 	await control.trigger( 'click' );
-	await flushPromises();
+	await lazyComponentsRendered();
 }
 
 async function confirmDelete( wrapper: VueWrapper, control: ReturnType<VueWrapper['find']> ): Promise<void> {
@@ -956,6 +959,7 @@ describe( 'SubjectPage', () => {
 		const wrapper = await mountLoadedPage( false, true );
 
 		await wrapper.find( `${ REQUESTED_ROW } a.new` ).trigger( 'click' );
+		await lazyComponentsRendered();
 
 		const creator = wrapper.findComponent( SubjectCreatorDialog );
 		expect( creator.props( 'open' ) ).toBe( true );
@@ -1335,6 +1339,7 @@ describe( 'SubjectPage', () => {
 			mayCreateSubjectPage = true;
 
 			const wrapper = await mountLoadedPage( false, false, { onHostingPage: true } );
+			await lazyComponentsRendered();
 
 			expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( false );
 		} );

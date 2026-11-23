@@ -52,7 +52,7 @@ async function holdBackContentUntilNeoWikiScriptsRan( page: Page, pageTitle: str
 }
 
 /**
- * NeoWiki's UI waits for its own module and the frontend modules of other extensions.
+ * NeoWiki's UI waits for the module that starts it and the frontend modules of other extensions.
  */
 async function waitForNeoWikiScripts( page: Page ): Promise<void> {
 	await page.waitForFunction( () => {
@@ -62,7 +62,7 @@ async function waitForNeoWikiScripts( page: Page ): Promise<void> {
 			return false;
 		}
 
-		return [ 'ext.neowiki', ...( mw.config.get( 'wgNeoWikiFrontendModules' ) ?? [] ) ]
+		return [ 'ext.neowiki.reading', ...( mw.config.get( 'wgNeoWikiFrontendModules' ) ?? [] ) ]
 			.every( ( moduleName ) => mw.loader.getState( moduleName ) === 'ready' );
 	} );
 }

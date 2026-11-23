@@ -45,6 +45,8 @@ export default defineConfig( [
 			camelcase: 'off',
 			'vue/no-v-model-argument': 'off',
 			'es-x/no-optional-chaining': 'off',
+			// The build turns import() into a load of the ResourceLoader module holding the code.
+			'es-x/no-dynamic-import': 'off',
 			'no-unused-vars': 'off',
 			'@typescript-eslint/no-unused-vars': [
 				'error',

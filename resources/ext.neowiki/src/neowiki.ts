@@ -1,4 +1,4 @@
-import { createMwApp } from 'vue';
+import { createMwApp, defineAsyncComponent } from 'vue';
 import type { App } from 'vue';
 import type { Pinia } from 'pinia';
 import '@/codex/button-focus.less';
@@ -10,17 +10,7 @@ import '@/codex/dialog-fade.less';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
-import SchemaDisplay from '@/components/SchemaDisplay/SchemaDisplay.vue';
-import LayoutDisplay from '@/components/LayoutDisplay/LayoutDisplay.vue';
-import SchemasPage from '@/components/SchemasPage/SchemasPage.vue';
-import SubjectsPage from '@/components/SubjectsPage/SubjectsPage.vue';
-import LayoutsPage from '@/components/LayoutsPage/LayoutsPage.vue';
-import MappingsPage from '@/components/MappingsPage/MappingsPage.vue';
-import SubjectsManagerPage from '@/components/SubjectsManager/SubjectsManagerPage.vue';
-import CreateSubjectPage from '@/components/CreateSubjectPage/CreateSubjectPage.vue';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
-import OverviewPage from '@/components/OverviewPage/OverviewPage.vue';
-import ConfigEditor from '@/components/ConfigEditor/ConfigEditor.vue';
 import type { ConfigEditorJsConfig } from '@/components/ConfigEditor/configEditing.ts';
 import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
@@ -32,11 +22,24 @@ import { showPendingNotification } from '@/presentation/PendingNotification.ts';
 import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
 import { useSubjectStore } from '@/stores/SubjectStore';
-import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
+
+// Only pages that load ext.neowiki show these.
+const SchemaDisplay = defineAsyncComponent( () => import( '@/components/SchemaDisplay/SchemaDisplay.vue' ) );
+const LayoutDisplay = defineAsyncComponent( () => import( '@/components/LayoutDisplay/LayoutDisplay.vue' ) );
+const SchemasPage = defineAsyncComponent( () => import( '@/components/SchemasPage/SchemasPage.vue' ) );
+const SubjectsPage = defineAsyncComponent( () => import( '@/components/SubjectsPage/SubjectsPage.vue' ) );
+const LayoutsPage = defineAsyncComponent( () => import( '@/components/LayoutsPage/LayoutsPage.vue' ) );
+const MappingsPage = defineAsyncComponent( () => import( '@/components/MappingsPage/MappingsPage.vue' ) );
+const SubjectsManagerPage = defineAsyncComponent( () => import( '@/components/SubjectsManager/SubjectsManagerPage.vue' ) );
+const CreateSubjectPage = defineAsyncComponent( () => import( '@/components/CreateSubjectPage/CreateSubjectPage.vue' ) );
+const OverviewPage = defineAsyncComponent( () => import( '@/components/OverviewPage/OverviewPage.vue' ) );
+const ConfigEditor = defineAsyncComponent( () => import( '@/components/ConfigEditor/ConfigEditor.vue' ) );
+const SubjectCreatorButton = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorButton.vue' ) );
 
 const SUBJECT_CREATOR_TRIGGER_SELECTOR = '[data-mw-neowiki-action="open-subject-creator"]';
 const SUBJECT_CREATOR_BUTTON_SELECTOR = '.ext-neowiki-create-subject-button';
+const EDITING_CONTROL_SELECTOR = `[data-mw-neowiki-editing-control], ${ SUBJECT_CREATOR_TRIGGER_SELECTOR }`;
 
 export function registerSubjectCreatorClickHandler( pinia: Pinia, signal?: AbortSignal ): void {
 	document.addEventListener( 'click', ( event ) => {
@@ -277,6 +280,21 @@ function initializeConfigEditor(): void {
 	mountNeoWikiApp( app, configEditor );
 }
 
+/**
+ * Loads the editing code once the pointer or focus reaches an editing control: it then downloads while the viewer
+ * clicks it.
+ */
+export function prefetchEditingCodeOnIntent( signal?: AbortSignal ): void {
+	const prefetch = ( event: Event ): void => {
+		if ( event.target instanceof Element && event.target.closest( EDITING_CONTROL_SELECTOR ) !== null ) {
+			mw.loader.load( 'ext.neowiki' );
+		}
+	};
+
+	document.addEventListener( 'pointerover', prefetch, { signal } );
+	document.addEventListener( 'focusin', prefetch, { signal } );
+}
+
 const isTestEnvironment = typeof window !== 'undefined' &&
 	( window as unknown as { neoWikiTestMode?: boolean } ).neoWikiTestMode === true;
 
@@ -323,6 +341,7 @@ if ( !isTestEnvironment ) {
 		whenDocumentParsed( () => {
 			registrar.markUiStarted();
 			initializeUi();
+			prefetchEditingCodeOnIntent();
 		} );
 	} );
 }
