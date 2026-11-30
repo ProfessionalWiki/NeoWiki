@@ -4,6 +4,8 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Maintenance;
 
+use FileFetcher\CallbackFileFetcher;
+use FileFetcher\FileFetcher;
 use FileFetcher\SimpleFileFetcher;
 use Maintenance;
 use MediaWiki\MediaWikiServices;
@@ -29,6 +31,8 @@ class ImportDemoData extends Maintenance implements ImportPresenter {
 
 	// The demo Mapping page whose projection the EdmSparqlPage examples query: DemoData/Mapping/EDM.json.
 	private const string EDM_PROJECTION = 'EDM';
+
+	private const string RDF_BASE_URI_PLACEHOLDER = '${RDF_BASE_URI}';
 
 	/** @var string[] */
 	private array $failures = [];
@@ -59,6 +63,7 @@ class ImportDemoData extends Maintenance implements ImportPresenter {
 	private function newImportAction(): ImportPagesAction {
 		$user = $this->getUser();
 		$services = MediaWikiServices::getInstance();
+		$fileFetcher = $this->newFileFetcher();
 
 		return new ImportPagesAction(
 			presenter: $this,
@@ -79,37 +84,50 @@ class ImportDemoData extends Maintenance implements ImportPresenter {
 			),
 			schemaContentSource: new SchemaContentSource(
 				NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Schema',
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			subjectPageSource: new SubjectPageSource(
 				NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Subject',
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			pageContentSource: new PageContentSource(
 				$this->getPageDirectories(),
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			moduleContentSource: new PageContentSource(
 				[
 					NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Module',
 				],
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			mediaWikiContentSource: new PageContentSource(
 				[
 					NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/MediaWiki',
 				],
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			layoutContentSource: new LayoutContentSource(
 				NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Layout',
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			mappingContentSource: new MappingContentSource(
 				NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Mapping',
-				new SimpleFileFetcher()
+				$fileFetcher
 			),
 			graphStoreProjections: array_filter( NeoWikiExtension::getInstance()->getMappingDefinedStoreProjections() ),
+		);
+	}
+
+	private function newFileFetcher(): FileFetcher {
+		$fileFetcher = new SimpleFileFetcher();
+		$rdfBaseUri = NeoWikiExtension::getInstance()->getRdfNamespaces()->baseUri;
+
+		return new CallbackFileFetcher(
+			static fn ( string $path ): string => str_replace(
+				self::RDF_BASE_URI_PLACEHOLDER,
+				$rdfBaseUri,
+				$fileFetcher->fetchFile( $path )
+			)
 		);
 	}
 

@@ -237,6 +237,8 @@ if ( $mwIsDev ) {
 
 $wgNeoWikiEnableDevelopmentUI = $mwIsDev;
 
+$wgNeoWikiRdfBaseUri = getenv( 'NEOWIKI_RDF_BASE_URI' ) ?: null;
+
 // A graph store is configured only when the variable holding its address is set and not empty. The
 // bundled Makefile sets it for each store `services=` selects and empties it for the others.
 $neo4jHost = getenv( 'NEO4J_HOST' );

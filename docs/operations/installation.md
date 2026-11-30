@@ -211,6 +211,7 @@ These are the settings you are most likely to change. For the full list with des
 | `$wgNeoWikiDataLanguages` | Languages the wiki's data is in: see [Data languages](#data-languages) | `[]` (the content language) | No |
 | `$wgNeoWikiSparqlStores` | SPARQL 1.1 graph stores to keep in sync and query, e.g. QLever | `[]` | No |
 | `$wgNeoWikiAutoRebuildOnMappingChange` | Rebuilds every store holding a Mapping's projection when that Mapping changes | `false` | No |
+| `$wgNeoWikiRdfBaseUri` | Base of every IRI in the wiki's RDF (`NEOWIKI_RDF_BASE_URI` in Docker): see [RDF Export](../api/rdf-export.md#configuration) | `$wgCanonicalServer` (the wiki's URL) | No |
 
 ## Choosing page-first or subject-first
 

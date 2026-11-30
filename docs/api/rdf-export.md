@@ -19,6 +19,11 @@ For an end-to-end example comparing the native and ontology-mapped output, see t
 |---|---|---|
 | `$wgNeoWikiRdfBaseUri` | the wiki's canonical URL (`$wgCanonicalServer`) | Base URI under which all NeoWiki IRIs are minted. |
 
+Changing the base, or `$wgCanonicalServer` while the base is unset, changes every IRI: queries and external data that
+name the old IRIs no longer match. Then empty each SPARQL store and
+[rebuild it](../operations/maintenance.md#rebuilding-the-graph): a rebuild alone leaves the graphs named under the old
+base in place.
+
 ## IRI scheme
 
 All NeoWiki IRIs live under `$base` (`$wgNeoWikiRdfBaseUri`). Standard vocabulary (`rdf:`, `rdfs:`, `xsd:`,

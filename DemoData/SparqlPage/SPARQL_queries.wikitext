@@ -2,25 +2,25 @@ NeoWiki keeps a [https://neowiki.ai/docs/operations/installation#optional-sparql
 
 == Query with a parser function ==
 
-The <code><nowiki>{{#sparql_raw}}</nowiki></code> parser function runs a read-only SPARQL query and returns the raw [https://www.w3.org/TR/sparql11-results-json/ SPARQL JSON results]. IRIs are minted under the wiki's own URL, which the examples write as <code><nowiki>{{SERVER}}</nowiki></code> so they work on any wiki.
+The <code><nowiki>{{#sparql_raw}}</nowiki></code> parser function runs a read-only SPARQL query and returns the raw [https://www.w3.org/TR/sparql11-results-json/ SPARQL JSON results]. This wiki's IRIs start with its [https://neowiki.ai/docs/api/rdf-export#iri-scheme base URI], <code><nowiki>${RDF_BASE_URI}</nowiki></code>.
 
 <syntaxhighlight lang="mediawiki">
-{{#sparql_raw:SELECT ?museum ?visitors WHERE { ?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{{SERVER}}/schema/Museum> . ?m <http://www.w3.org/2000/01/rdf-schema#label> ?museum . ?m <{{SERVER}}/prop/Museum/Annual_visitors> ?visitors } ORDER BY DESC(?visitors) LIMIT 5}}
+{{#sparql_raw:SELECT ?museum ?visitors WHERE { ?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${RDF_BASE_URI}/schema/Museum> . ?m <http://www.w3.org/2000/01/rdf-schema#label> ?museum . ?m <${RDF_BASE_URI}/prop/Museum/Annual_visitors> ?visitors } ORDER BY DESC(?visitors) LIMIT 5}}
 </syntaxhighlight>
 
 Result:
 
-{{#sparql_raw:SELECT ?museum ?visitors WHERE { ?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{{SERVER}}/schema/Museum> . ?m <http://www.w3.org/2000/01/rdf-schema#label> ?museum . ?m <{{SERVER}}/prop/Museum/Annual_visitors> ?visitors } ORDER BY DESC(?visitors) LIMIT 5}}
+{{#sparql_raw:SELECT ?museum ?visitors WHERE { ?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${RDF_BASE_URI}/schema/Museum> . ?m <http://www.w3.org/2000/01/rdf-schema#label> ?museum . ?m <${RDF_BASE_URI}/prop/Museum/Annual_visitors> ?visitors } ORDER BY DESC(?visitors) LIMIT 5}}
 
-Each page's triples live in their own named graph, <code>{{SERVER}}/graph/native/page/&lt;pageid&gt;</code>, so a result can show which page it came from:
+Each page's triples live in their own named graph, <code><nowiki>${RDF_BASE_URI}/graph/native/page/</nowiki>&lt;pageid&gt;</code>, so a result can show which page it came from:
 
 <syntaxhighlight lang="mediawiki">
-{{#sparql_raw:SELECT ?graph ?person WHERE { GRAPH ?graph { ?p <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{{SERVER}}/schema/Person> . ?p <http://www.w3.org/2000/01/rdf-schema#label> ?person } } ORDER BY ?person LIMIT 5}}
+{{#sparql_raw:SELECT ?graph ?person WHERE { GRAPH ?graph { ?p <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${RDF_BASE_URI}/schema/Person> . ?p <http://www.w3.org/2000/01/rdf-schema#label> ?person } } ORDER BY ?person LIMIT 5}}
 </syntaxhighlight>
 
 Result:
 
-{{#sparql_raw:SELECT ?graph ?person WHERE { GRAPH ?graph { ?p <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <{{SERVER}}/schema/Person> . ?p <http://www.w3.org/2000/01/rdf-schema#label> ?person } } ORDER BY ?person LIMIT 5}}
+{{#sparql_raw:SELECT ?graph ?person WHERE { GRAPH ?graph { ?p <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <${RDF_BASE_URI}/schema/Person> . ?p <http://www.w3.org/2000/01/rdf-schema#label> ?person } } ORDER BY ?person LIMIT 5}}
 
 == Query from Lua ==
 
@@ -32,7 +32,7 @@ function p.largestMuseums( frame )
 		return "''This list needs a SPARQL store.''"
 	end
 
-	local base = mw.site.server
+	local base = '${RDF_BASE_URI}'
 	local result = nw.sparqlQuery(
 		'SELECT ?label ?visitors WHERE { ' ..
 		'?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <' .. base .. '/schema/Museum> . ' ..

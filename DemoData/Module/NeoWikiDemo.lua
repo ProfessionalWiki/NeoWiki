@@ -130,7 +130,7 @@ end
 -- The query, preceded by the prefixes of NeoWiki's native RDF vocabulary under this wiki's IRIs, and one for
 -- each capitalized prefix it uses, taken as a Schema name: Museum: in Museum:City names the Museum Schema's properties.
 local function withSparqlPrefixes( query )
-	local base = mw.site.server
+	local base = '${RDF_BASE_URI}'
 	local declared = {}
 	local prefixes = 'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> ' ..
 		'PREFIX neo-subj: <' .. base .. '/entity/> ' ..

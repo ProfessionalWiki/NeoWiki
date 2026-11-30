@@ -11,7 +11,7 @@ function p.largestMuseums( frame )
 		return "''This list needs a SPARQL store.''"
 	end
 
-	local base = mw.site.server
+	local base = '${RDF_BASE_URI}'
 	local result = nw.sparqlQuery(
 		'SELECT ?label ?visitors WHERE { ' ..
 		'?m <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <' .. base .. '/schema/Museum> . ' ..

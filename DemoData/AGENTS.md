@@ -85,6 +85,9 @@ Subject, relation, and option IDs:
 
 ## SPARQL gotchas
 
+- Start every IRI the wiki mints with `${RDF_BASE_URI}`, such as `${RDF_BASE_URI}/schema/Museum`, in wikitext and
+  Lua alike: the import replaces it in every file with the wiki's RDF base URI. That base can differ from the wiki's
+  URL, so use `{{SERVER}}` and `mw.site.server` only for links to the wiki itself, such as its REST API.
 - Schema and property names become IRIs with their spaces as underscores. Each Schema has its own property
   predicates, prefixed with its name. A relation is a triple straight to the target Subject:
 

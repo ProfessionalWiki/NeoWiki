@@ -39,6 +39,7 @@ services:
       - MARIADB_USER
       - MARIADB_PASSWORD
       - MW_SERVER
+      - NEOWIKI_RDF_BASE_URI
       - NEO4J_URL_EXTERNAL
       - NEO4J_USERNAME
       - NEO4J_PASSWORD
