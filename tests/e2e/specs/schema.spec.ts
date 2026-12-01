@@ -14,7 +14,7 @@ test( 'a new Schema saves a Relation property with its target Schema', async ( {
 	await dialog.getByRole( 'textbox', { name: 'Name', exact: true } ).fill( schemaName );
 	await dialog.getByRole( 'button', { name: 'Add property definition' } ).click();
 	await dialog.getByRole( 'textbox', { name: 'Name', exact: true } ).fill( 'Employer' );
-	await dialog.getByRole( 'combobox' ).first().click();
+	await typeSelect( dialog ).click();
 	await page.getByRole( 'option', { name: 'Relation' } ).click();
 	// The lookup searches as keys are typed; fill() would set the text without a search.
 	await dialog.getByRole( 'combobox', { name: 'Target schemas' } ).pressSequentially( targetName );
@@ -51,7 +51,7 @@ test( 'the property editor shows a menu that runs past the bottom of its pane', 
 	await page.setViewportSize( { width: 1280, height: 600 } );
 
 	const dialog = await openSchemaEditor( page, schemaName );
-	await dialog.getByRole( 'combobox' ).first().click();
+	await typeSelect( dialog ).click();
 	const lastOption = page.getByRole( 'option' ).last();
 	await lastOption.scrollIntoViewIfNeeded();
 
@@ -121,6 +121,11 @@ async function openSchemaEditor( page: Page, schemaName: string ): Promise<Locat
 
 function schemaCreator( page: Page ): Locator {
 	return page.getByRole( 'dialog', { name: /^Creating (.+ )?schema$/ } );
+}
+
+// Its label does not name the select, so it is found through the field.
+function typeSelect( dialog: Locator ): Locator {
+	return dialog.locator( '.cdx-field', { has: dialog.page().getByText( 'Type', { exact: true } ) } ).getByRole( 'combobox' );
 }
 
 async function scrollTo( scroller: Locator, top: number ): Promise<void> {

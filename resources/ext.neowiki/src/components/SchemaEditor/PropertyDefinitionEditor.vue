@@ -22,17 +22,6 @@
 			</template>
 		</CdxField>
 
-		<CdxField>
-			<template #label>
-				{{ $i18n( 'neowiki-property-editor-type' ).text() }}
-			</template>
-			<CdxSelect
-				:selected="localProperty.type"
-				:menu-items="typeOptions"
-				@update:selected="changePropertyType"
-			/>
-		</CdxField>
-
 		<LabelsInput
 			ref="labelsInput"
 			v-model:labels="localProperty.labels"
@@ -48,6 +37,24 @@
 				v-model="localProperty.description"
 			/>
 		</CdxField>
+
+		<CdxField>
+			<template #label>
+				{{ $i18n( 'neowiki-property-editor-type' ).text() }}
+			</template>
+			<CdxSelect
+				:selected="localProperty.type"
+				:menu-items="typeOptions"
+				@update:selected="changePropertyType"
+			/>
+		</CdxField>
+
+		<component
+			:is="componentRegistry.getAttributesEditor( localProperty.type )"
+			ref="attributesEditor"
+			:property="localProperty"
+			@update:property="updatePropertyAttributes"
+		/>
 
 		<CdxField
 			class="ext-neowiki-property-editor__required ext-neowiki-severity-row"
@@ -67,12 +74,6 @@
 			/>
 		</CdxField>
 
-		<component
-			:is="componentRegistry.getAttributesEditor( localProperty.type )"
-			ref="attributesEditor"
-			:property="localProperty"
-			@update:property="updatePropertyAttributes"
-		/>
 		<component
 			:is="componentRegistry.getValueEditingComponent( localProperty.type )"
 			v-if="takesInitialValue"
