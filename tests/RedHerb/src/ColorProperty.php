@@ -25,21 +25,28 @@ class ColorProperty extends PropertyDefinition {
 		PropertyCore $core,
 		private readonly array $allowedColors,
 	) {
-		foreach ( $allowedColors as $color ) {
-			if ( !self::isValidHex( $color ) ) {
-				throw InvalidFieldException::mustBe( 'allowedColors', 'a list of colors in the form #RRGGBB', $allowedColors );
-			}
+		if ( !self::areValidHex( $allowedColors ) ) {
+			throw InvalidFieldException::mustBe( 'allowedColors', 'a list of colors in the form #RRGGBB', $allowedColors );
 		}
 
-		if ( $core->default !== null && !self::isValidHex( $core->default ) ) {
+		// The Schema editor stores a default as it stores a value: as a list of parts.
+		$defaultColors = is_array( $core->default ) ? $core->default : [ $core->default ];
+
+		if ( $core->default !== null && !self::areValidHex( $defaultColors ) ) {
 			throw InvalidFieldException::mustBe( 'default', 'a color in the form #RRGGBB', $core->default );
 		}
 
 		parent::__construct( $core );
 	}
 
-	private static function isValidHex( mixed $value ): bool {
-		return is_string( $value ) && preg_match( self::HEX_COLOR_REGEX, $value ) === 1;
+	private static function areValidHex( array $values ): bool {
+		foreach ( $values as $value ) {
+			if ( !is_string( $value ) || preg_match( self::HEX_COLOR_REGEX, $value ) !== 1 ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public function getPropertyType(): string {

@@ -121,13 +121,21 @@ class ColorPropertyTest extends TestCase {
 		$this->assertSame( [ '#ABCDEF' ], $property->getAllowedColors() );
 	}
 
-	public function testConstructorAcceptsValidHexDefault(): void {
+	/**
+	 * @dataProvider validDefaultProvider
+	 */
+	public function testValidDefaultIsKept( string|array $default ): void {
 		$property = new ColorProperty(
-			core: new PropertyCore( description: '', required: false, default: '#abcdef' ),
+			core: new PropertyCore( description: '', required: false, default: $default ),
 			allowedColors: [],
 		);
 
-		$this->assertSame( '#abcdef', $property->getDefault() );
+		$this->assertSame( $default, $property->getDefault() );
+	}
+
+	public static function validDefaultProvider(): iterable {
+		yield 'a color' => [ '#abcdef' ];
+		yield 'a list of parts, as the Schema editor writes it' => [ [ '#3366CC' ] ];
 	}
 
 	/**
@@ -160,6 +168,7 @@ class ColorPropertyTest extends TestCase {
 		yield 'invalid char' => [ '#gggggg' ];
 		yield 'empty string' => [ '' ];
 		yield 'not a string' => [ 42 ];
+		yield 'a list holding a non-color' => [ [ 'red' ] ];
 	}
 
 	public function testValuePartsAreHexColors(): void {
