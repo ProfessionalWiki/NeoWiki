@@ -152,8 +152,8 @@ const announcementRef = ref<LiveAnnouncementExposes | null>( null );
 
 const propertyArray = computed( (): PropertyDefinition[] => [ ...props.properties ] );
 
-// Positions count the rows as the list shows them: the Schema's first, then the Label row where it is shown, then
-// the properties.
+// Positions count the rows as the list shows them: the Schema's first, then the Subject label row where it is shown,
+// then the properties.
 const SCHEMA_POSITION = 0;
 const LABEL_POSITION = 1;
 

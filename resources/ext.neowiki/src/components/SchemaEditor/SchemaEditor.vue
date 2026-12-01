@@ -166,8 +166,8 @@ function openingRow(): PropertyListRow {
 	return props.opensOnSchema ? SCHEMA_ROW : defaultRow();
 }
 
-// The first property's row, else the Label row, else the Schema's own, which is always there. Dependent Subjects
-// have no label.
+// The first property's row, else the Subject label row, else the Schema's own, which is always there. Dependent
+// Subjects have no label.
 function defaultRow(): PropertyListRow {
 	const firstProperty = [ ...currentSchema.value.getPropertyDefinitions() ][ 0 ];
 
