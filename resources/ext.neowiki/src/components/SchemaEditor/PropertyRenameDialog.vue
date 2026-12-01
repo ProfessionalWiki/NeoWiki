@@ -33,43 +33,57 @@
 		</CdxField>
 
 		<!-- Below the name, so that what typing the name changes here does not move the field being typed in. -->
-		<CdxMessage
-			v-if="breaking"
-			class="ext-neowiki-property-rename-dialog__consequences"
-			type="warning"
-		>
-			<p>{{ warning }}</p>
-			<p>{{ $i18n( 'neowiki-property-rename-use-label' ).text() }}</p>
-		</CdxMessage>
+		<template v-if="breaking">
+			<CdxMessage
+				class="ext-neowiki-property-rename-dialog__consequences"
+				type="warning"
+			>
+				<strong>{{ $i18n( 'neowiki-property-rename-breaking-title' ).text() }}</strong>
+				<ul>
+					<li>{{ subjectsWarning }}</li>
+					<li>{{ $i18n( 'neowiki-property-rename-breaking-references' ).text() }}</li>
+				</ul>
+			</CdxMessage>
+			<p class="ext-neowiki-property-rename-dialog__use-label">
+				{{ $i18n( 'neowiki-property-rename-use-label' ).text() }}
+			</p>
+
+			<!-- Not a CdxField: its label cannot hold the button that copies the text to type. -->
+			<div class="ext-neowiki-property-rename-dialog__confirmation">
+				<I18nSlot
+					class="ext-neowiki-property-rename-dialog__confirmation-label"
+					message-key="neowiki-property-rename-confirm"
+				>
+					<button
+						type="button"
+						class="ext-neowiki-property-rename-dialog__confirmation-text"
+						:title="copyLabel"
+						:aria-label="copyLabel"
+						@click="copyConfirmation"
+					>
+						<code>{{ confirmation }}</code>
+						<CdxIcon
+							:icon="cdxIconCopy"
+							size="small"
+						/>
+					</button>
+				</I18nSlot>
+				<CdxTextInput
+					ref="confirmationInput"
+					v-model="typedConfirmation"
+					input-type="text"
+					autocomplete="off"
+					:aria-label="$i18n( 'neowiki-property-rename-confirm', confirmation ).text()"
+					@keydown.enter="renameOnEnter"
+				/>
+			</div>
+		</template>
 		<CdxMessage
 			v-else
 			class="ext-neowiki-property-rename-dialog__consequences"
 		>
-			{{ $i18n( restoresSavedName ? 'neowiki-property-rename-restores' : 'neowiki-property-rename-safe' ).text() }}
+			{{ $i18n( subjectsMayUseSchema ? 'neowiki-property-rename-restores' : 'neowiki-property-rename-safe' ).text() }}
 		</CdxMessage>
-
-		<CdxField
-			v-if="breaking"
-			class="ext-neowiki-property-rename-dialog__confirmation"
-		>
-			<template #label>
-				<I18nSlot message-key="neowiki-property-rename-confirm">
-					<code>{{ confirmation }}</code>
-				</I18nSlot>
-			</template>
-			<div class="ext-neowiki-property-rename-dialog__confirmation-input">
-				<CdxTextInput
-					v-model="typedConfirmation"
-					input-type="text"
-					autocomplete="off"
-					@keydown.enter="renameOnEnter"
-				/>
-				<CdxButton @click="copyConfirmation">
-					<CdxIcon :icon="cdxIconCopy" />
-					{{ $i18n( 'neowiki-property-rename-copy' ).text() }}
-				</CdxButton>
-			</div>
-		</CdxField>
 
 		<p class="ext-neowiki-property-rename-dialog__on-save">
 			{{ $i18n( 'neowiki-property-rename-on-save' ).text() }}
@@ -80,7 +94,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue';
 import {
-	CdxButton,
 	CdxDialog,
 	CdxField,
 	CdxIcon,
@@ -149,17 +162,17 @@ const subjectCount = computed( (): number | null => {
 	return count === null || count === 0 ? null : count;
 } );
 
-const warning = computed( (): string => subjectCount.value === null ?
-	mw.message( 'neowiki-property-rename-breaking', props.property.savedName ).text() :
+const subjectsWarning = computed( (): string => subjectCount.value === null ?
+	mw.message( 'neowiki-property-rename-breaking-subjects', props.property.savedName ).text() :
 	mw.message(
-		'neowiki-property-rename-breaking-count',
+		'neowiki-property-rename-breaking-subjects-count',
 		mw.language.convertNumber( subjectCount.value ),
 		props.property.savedName
 	).text() );
 
 const renameAllowed = computed( (): boolean => nameError.value === null &&
 	newName.value !== props.property.currentName &&
-	( !breaking.value || typedConfirmation.value === confirmation.value ) );
+	( !breaking.value || typedConfirmation.value.trim() === confirmation.value ) );
 
 const primaryAction = computed( (): PrimaryDialogAction => ( {
 	label: mw.msg( 'neowiki-property-rename-button' ),
@@ -192,12 +205,18 @@ function onUpdateOpen( open: boolean ): void {
 	}
 }
 
-function copyConfirmation(): Promise<void> {
-	return copyToClipboard(
+const copyLabel = computed( (): string => mw.msg( 'neowiki-property-rename-copy', confirmation.value ) );
+
+const confirmationInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
+
+async function copyConfirmation(): Promise<void> {
+	await copyToClipboard(
 		confirmation.value,
 		mw.msg( 'neowiki-property-rename-copied', confirmation.value ),
 		mw.msg( 'neowiki-property-rename-copy-error', confirmation.value )
 	);
+
+	confirmationInput.value?.focus();
 }
 </script>
 
@@ -208,22 +227,45 @@ function copyConfirmation(): Promise<void> {
 	&__consequences {
 		margin-block-start: @spacing-100;
 
-		p {
-			margin: 0;
+		ul {
+			margin: @spacing-25 0 0;
+			padding-inline-start: @spacing-125;
+			list-style: disc;
+		}
 
-			& + p {
-				margin-block-start: @spacing-50;
-			}
+		li {
+			margin: 0;
 		}
 	}
 
-	&__confirmation-input {
-		display: flex;
-		gap: @spacing-50;
+	&__use-label {
+		margin: @spacing-50 0 0;
+	}
 
-		.cdx-text-input {
-			flex: 1 1 auto;
-			min-width: 0;
+	&__confirmation {
+		margin-block-start: @spacing-100;
+	}
+
+	&__confirmation-label {
+		display: block;
+		padding-block-end: @spacing-25;
+		font-weight: @font-weight-bold;
+	}
+
+	&__confirmation-text {
+		display: inline-flex;
+		align-items: center;
+		gap: @spacing-25;
+		appearance: none;
+		border: 0;
+		padding: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+
+		&:hover code {
+			background-color: @background-color-interactive;
 		}
 	}
 

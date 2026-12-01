@@ -68,6 +68,10 @@ describe( 'PropertyRenameDialog', () => {
 		await confirmationInput( wrapper )!.setValue( text );
 	}
 
+	function textToType( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement> {
+		return wrapper.findAll<HTMLButtonElement>( 'button' ).find( ( button ) => button.text() === 'Company/Founded' )!;
+	}
+
 	it( 'opens with the property\'s name selected, so that typing replaces it', async () => {
 		const wrapper = await mountDialog( true );
 
@@ -89,7 +93,7 @@ describe( 'PropertyRenameDialog', () => {
 
 		await typeName( wrapper, 'Date founded' );
 
-		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breaking-count3Founded' );
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breaking-subjects-count3Founded' );
 		expect( confirmationInput( wrapper ) ).toBeDefined();
 	} );
 
@@ -105,8 +109,8 @@ describe( 'PropertyRenameDialog', () => {
 
 		await typeName( wrapper, 'Date founded' );
 
-		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breakingFounded' );
-		expect( wrapper.text() ).not.toContain( 'neowiki-property-rename-breaking-count' );
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breaking-subjectsFounded' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-property-rename-breaking-subjects-count' );
 	} );
 
 	it( 'keeps Rename disabled until the confirmation matches the Schema and saved name exactly', async () => {
@@ -127,20 +131,39 @@ describe( 'PropertyRenameDialog', () => {
 		expect( renameButton( wrapper ).element.disabled ).toBe( false );
 	} );
 
+	it( 'enables Rename when spaces surround the confirmation typed', async () => {
+		const wrapper = await mountDialog( true );
+		await typeName( wrapper, 'Date founded' );
+
+		await typeConfirmation( wrapper, ' Company/Founded  ' );
+
+		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
 	it( 'names the confirmation field after the text to type', async () => {
 		const wrapper = await mountDialog( true );
 
 		expect( accessibleName( confirmationInput( wrapper )!.element ) ).toContain( 'Company/Founded' );
 	} );
 
-	it( 'copies the text to type', async () => {
+	it( 'copies the text to type when it is clicked', async () => {
 		const writeText = vi.fn().mockResolvedValue( undefined );
 		vi.stubGlobal( 'navigator', { clipboard: { writeText } } );
 		const wrapper = await mountDialog( true );
 
-		await wrapper.findAll( 'button' ).find( ( button ) => button.text() === 'neowiki-property-rename-copy' )!.trigger( 'click' );
+		await textToType( wrapper ).trigger( 'click' );
 
 		expect( writeText ).toHaveBeenCalledWith( 'Company/Founded' );
+	} );
+
+	it( 'puts the focus in the confirmation field once the text to type is copied, ready for pasting', async () => {
+		vi.stubGlobal( 'navigator', { clipboard: { writeText: vi.fn().mockResolvedValue( undefined ) } } );
+		const wrapper = await mountDialog( true );
+
+		await textToType( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		expect( document.activeElement ).toBe( confirmationInput( wrapper )!.element );
 	} );
 
 	it( 'treats renaming a property back to its saved name as safe', async () => {
@@ -151,6 +174,14 @@ describe( 'PropertyRenameDialog', () => {
 		expect( wrapper.text() ).toContain( 'neowiki-property-rename-restores' );
 		expect( confirmationInput( wrapper ) ).toBeUndefined();
 		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'says that no Subject uses the Schema when a property of such a Schema is renamed back', async () => {
+		const wrapper = await mountDialog( false, { ...FOUNDED, currentName: 'Date founded' } );
+
+		await typeName( wrapper, 'Founded' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-safe' );
 	} );
 
 	it( 'keeps Rename disabled while the name is unchanged', async () => {
