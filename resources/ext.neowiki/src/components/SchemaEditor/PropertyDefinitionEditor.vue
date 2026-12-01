@@ -48,6 +48,7 @@
 			</template>
 			<CdxTextArea
 				v-model="localProperty.description"
+				rows="3"
 			/>
 		</CdxField>
 

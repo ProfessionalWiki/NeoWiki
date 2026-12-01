@@ -30,6 +30,7 @@
 				<CdxTextArea
 					v-model="schemaDescription"
 					:placeholder="$i18n( 'neowiki-schema-editor-description-placeholder' ).text()"
+					rows="3"
 					@update:model-value="onChange"
 				/>
 				<template #label>
