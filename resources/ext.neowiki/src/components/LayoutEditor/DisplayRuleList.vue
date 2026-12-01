@@ -280,6 +280,12 @@ function onRowKeydown( event: KeyboardEvent, groupRows: UnifiedRow[], index: num
 		}
 	} else if ( event.key === 'Enter' || event.key === ' ' ) {
 		event.preventDefault();
+
+		// A key held on the back button, which goes back on its keydown, autorepeats on the row that gets the focus.
+		if ( event.repeat ) {
+			return;
+		}
+
 		onRowActivated( groupRows[ index ] );
 	}
 }

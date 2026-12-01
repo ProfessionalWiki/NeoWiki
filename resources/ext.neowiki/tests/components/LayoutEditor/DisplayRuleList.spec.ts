@@ -508,6 +508,14 @@ describe( 'DisplayRuleList', () => {
 			expect( wrapper.emitted( 'open' ) ).toEqual( [ [ 'Beta' ] ] );
 		} );
 
+		it( 'ignores the autorepeat of a key held down on a row', async () => {
+			const wrapper = mountWithDisplayAttributes();
+
+			await rowOf( wrapper, 'Beta' ).trigger( 'keydown', { key: 'Enter', repeat: true } );
+
+			expect( wrapper.emitted( 'open' ) ).toBeUndefined();
+		} );
+
 		it( 'leaves Enter on a control in a row to that control', async () => {
 			const wrapper = mountWithDisplayAttributes();
 

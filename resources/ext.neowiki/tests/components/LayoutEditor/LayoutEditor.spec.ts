@@ -15,7 +15,7 @@ import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newDisplayRules, newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, listenForDialogKeys, pressKey, setupMwMock } from '../../VueTestHelpers.ts';
 
 // Attached, because where the focus goes is part of what is asserted.
 enableAutoUnmount( afterEach );
@@ -293,6 +293,37 @@ describe( 'LayoutEditor', () => {
 			expect( previewProp( wrapper, 'selectedProperty' ) ).toBeNull();
 		} );
 
+		it( 'goes back to the properties on Escape, with focus on the row it was opened from', async () => {
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+			await openFromList( wrapper, 'Visitors' );
+
+			await pressKey( 'Escape' );
+			await flushPromises();
+
+			expect( ruleEditor( wrapper ).exists() ).toBe( false );
+			expect( document.activeElement ).toBe( row( wrapper, 'Visitors' ).element );
+		} );
+
+		it( 'keeps the Escape that goes back to the properties from the dialog around the editor', async () => {
+			await openFromList( await mountEditor( MUSEUM_OVERVIEW ), 'Visitors' );
+			const dialogKeyup = listenForDialogKeys();
+
+			await pressKey( 'Escape' );
+
+			expect( dialogKeyup ).not.toHaveBeenCalled();
+		} );
+
+		it( 'goes back to the properties on Escape pressed in the preview', async () => {
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+			await openFromList( wrapper, 'Visitors' );
+
+			await preview( wrapper ).trigger( 'keydown', { key: 'Escape' } );
+			await preview( wrapper ).trigger( 'keyup', { key: 'Escape' } );
+			await flushPromises();
+
+			expect( ruleEditor( wrapper ).exists() ).toBe( false );
+		} );
+
 		it( 'goes back to the properties to select one without Display Attributes clicked in the preview', async () => {
 			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
 			await openFromList( wrapper, 'Visitors' );
@@ -339,6 +370,16 @@ describe( 'LayoutEditor', () => {
 		await preview( wrapper ).vm.$emit( 'hover', 'Description' );
 
 		expect( row( wrapper, 'Description' ).classes() ).toContain( 'ext-neowiki-display-rule-list__item--hovered' );
+	} );
+
+	it( 'leaves Escape to the dialog around the editor while the properties show', async () => {
+		const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+		( row( wrapper, 'Website' ).element as HTMLElement ).focus();
+		const dialogKeyup = listenForDialogKeys();
+
+		await pressKey( 'Escape' );
+
+		expect( dialogKeyup ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'marks in the preview the property pointed at in the list', async () => {

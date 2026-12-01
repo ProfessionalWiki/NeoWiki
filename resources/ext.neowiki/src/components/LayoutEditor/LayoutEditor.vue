@@ -3,6 +3,7 @@
 		class="ext-neowiki-layout-editor"
 		:start-pane="{ ...SETTINGS_PANE_SIZE, resizeLabel: $i18n( 'neowiki-layout-editor-resize' ).text() }"
 		:stacks-below-desktop="true"
+		@keyup.esc="goBackOnEscape"
 	>
 		<template #start>
 			<div class="ext-neowiki-layout-editor__settings">
@@ -230,6 +231,16 @@ const openedDefinition = computed( (): PropertyDefinition | undefined =>
 	schemaProperties.value.find( ( property ) => property.name.toString() === openedProperty.value ) );
 
 const openedDisplayAttributes = computed( (): Record<string, unknown> => attributesIn( rulesInEffect.value, openedProperty.value! ) );
+
+// While a property's settings show, the Escape keyup that closes Codex dialogs goes back to the properties instead.
+async function goBackOnEscape( event: KeyboardEvent ): Promise<void> {
+	if ( openedProperty.value === null ) {
+		return;
+	}
+
+	event.stopPropagation();
+	await closeDisplayAttributes();
+}
 
 async function openDisplayAttributes( name: string ): Promise<void> {
 	selectedProperty.value = name;
