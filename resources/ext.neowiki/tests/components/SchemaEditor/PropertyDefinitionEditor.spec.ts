@@ -3,14 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { newRelationProperty } from '@/domain/propertyTypes/Relation';
-import { CdxCheckbox, CdxSelect } from '@wikimedia/codex';
+import { CdxCheckbox, CdxSelect, type MenuItemData } from '@wikimedia/codex';
 import PropertyDefinitionEditor, { type PropertyDefinitionEditorExposes } from '@/components/SchemaEditor/PropertyDefinitionEditor.vue';
 import NumberInput from '@/components/Value/NumberInput.vue';
 import DateInput from '@/components/Value/DateInput.vue';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import { newTextProperty, TextProperty } from '@/domain/propertyTypes/Text';
 import { newNumberProperty } from '@/domain/propertyTypes/Number';
-import { newDateProperty } from '@/domain/propertyTypes/Date';
+import { DateType, newDateProperty } from '@/domain/propertyTypes/Date';
+import { EdtfType } from '@/domain/propertyTypes/Edtf';
+import { NeoWikiExtension } from '@/NeoWikiExtension';
+import { Service } from '@/NeoWikiServices';
+import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
+import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
+import { PropertyTypeRegistry } from '@/domain/PropertyType';
+import { ViewTypeRegistry } from '@/ViewTypeRegistry';
 import { newDateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
@@ -66,6 +73,33 @@ describe( 'PropertyDefinitionEditor', () => {
 	async function setRequired( wrapper: VueWrapper, required: boolean ): Promise<void> {
 		await wrapper.findComponent( '.ext-neowiki-property-editor__required' ).findComponent( CdxCheckbox ).vm.$emit( 'update:modelValue', required );
 	}
+
+	function newWrapperOnWikiWithEdtf(): VueWrapper {
+		setupMwMock( { config: { wgUserLanguage: 'en', wgNeoWikiEnabledPropertyTypes: [ EdtfType.typeName ] } } );
+
+		// A registry of its own, since registering EDTF date in the shared one would offer it to every other test.
+		const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
+		registerEnabledPropertyTypes(
+			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry() ),
+			OPTIONAL_PROPERTY_TYPES,
+		);
+
+		return createTestWrapper(
+			PropertyDefinitionEditor,
+			{ property: newTextProperty(), otherPropertyNames: [], nameLocked: false },
+			{ [ Service.ComponentRegistry ]: componentRegistry },
+		);
+	}
+
+	function offeredTypes( wrapper: VueWrapper ): string[] {
+		return ( wrapper.findComponent( CdxSelect ).props( 'menuItems' ) as MenuItemData[] ).map( ( item ) => String( item.value ) );
+	}
+
+	it( 'offers EDTF date right after Date on a wiki that turns it on', () => {
+		const types = offeredTypes( newWrapperOnWikiWithEdtf() );
+
+		expect( types.indexOf( EdtfType.typeName ) ).toBe( types.indexOf( DateType.typeName ) + 1 );
+	} );
 
 	it( 'keeps the definition when its own type is picked again', async () => {
 		const wrapper = newWrapper( newDateProperty( { name: 'Born', minimum: '1990' } ) );

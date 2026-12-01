@@ -102,6 +102,7 @@ import { type SchemaSummary, subjectsAreDependentIn } from '@/application/Schema
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { canonicalPropertyName, propertyNameProblemBeside } from '@/domain/propertyNameRules.ts';
 import { propertyNameProblemMessage } from '@/components/SchemaEditor/propertyNameProblemMessage.ts';
+import { inTypeSelectorOrder } from '@/components/SchemaEditor/typeSelectorOrder.ts';
 
 const props = defineProps<{
 	property: PropertyDefinition;
@@ -255,7 +256,7 @@ const componentRegistry = NeoWikiServices.getComponentRegistry();
 // offered for selection, but when it is the property's current type it is shown
 // as a disabled entry so the select does not render empty.
 const typeOptions = computed( (): MenuItemData[] => {
-	const options: MenuItemData[] = componentRegistry.getLabelsAndIcons().map( ( { value, label, icon } ) => ( {
+	const options: MenuItemData[] = inTypeSelectorOrder( componentRegistry.getLabelsAndIcons() ).map( ( { value, label, icon } ) => ( {
 		value: value,
 		label: mw.message( label ).text(),
 		icon: icon
