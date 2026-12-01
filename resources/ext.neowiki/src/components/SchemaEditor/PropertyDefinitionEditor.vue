@@ -7,6 +7,12 @@
 		>
 			<template #label>
 				{{ $i18n( 'neowiki-property-editor-name' ).text() }}
+				<CdxIcon
+					v-if="nameLocked"
+					v-tooltip="$i18n( 'neowiki-property-editor-name-locked' ).text()"
+					:icon="cdxIconInfo"
+					size="small"
+				/>
 			</template>
 			<CdxTextInput
 				ref="nameInput"
@@ -18,7 +24,9 @@
 				v-if="nameLocked"
 				#description
 			>
-				{{ $i18n( 'neowiki-property-editor-name-locked' ).text() }}
+				<span class="ext-neowiki-property-editor__name-locked">
+					{{ $i18n( 'neowiki-property-editor-name-locked' ).text() }}
+				</span>
 			</template>
 		</CdxField>
 
@@ -336,3 +344,12 @@ function unparseableInputMessage(): string | null {
 
 defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage } );
 </script>
+
+<style lang="less">
+@import ( reference ) '@/assets/mixins.less';
+
+/* Mouse users get it from the tooltip of the name's info icon, which screen readers cannot reach. */
+.ext-neowiki-property-editor__name-locked {
+	.ext-neowiki-visually-hidden();
+}
+</style>
