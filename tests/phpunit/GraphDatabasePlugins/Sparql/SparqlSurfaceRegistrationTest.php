@@ -35,6 +35,30 @@ class SparqlSurfaceRegistrationTest extends NeoWikiIntegrationTestCase {
 		$this->assertStringContainsString( '(neowiki-sparql-raw-error-not-configured)', $html );
 	}
 
+	public function testGalleryExplainsItCannotRunWithoutStore(): void {
+		$this->clearSparqlStores();
+
+		$html = $this->parseWikitextOn(
+			'NoSparqlStoreGalleryPage',
+			'{{#gallery: SELECT ?item ?title ?image WHERE { ?item rdfs:label ?title } }}',
+			$this->parserOptionsShowingMessageKeys()
+		);
+
+		$this->assertStringContainsString( '(neowiki-gallery-error-not-configured)', $html );
+	}
+
+	public function testGalleryPlacesItsPlaceholderWhenStoreConfigured(): void {
+		$this->configureSparqlStore();
+
+		$html = $this->parseWikitextOn(
+			'SparqlStoreGalleryPage',
+			'{{#gallery: SELECT ?item ?title ?image WHERE { ?item rdfs:label ?title } }}'
+		);
+
+		$this->assertStringContainsString( 'class="ext-neowiki-gallery"', $html );
+		$this->assertStringContainsString( 'data-mw-neowiki-gallery-query=', $html );
+	}
+
 	public function testLuaFunctionOfferedWhenStoreConfigured(): void {
 		$this->configureSparqlStore();
 

@@ -1,4 +1,6 @@
 import { RightsBasedSubjectPermissionHints } from '@/persistence/RightsBasedSubjectPermissionHints.ts';
+import type { SparqlQueryRunner } from '@/application/SparqlQueryRunner.ts';
+import { RestSparqlQueryRunner } from '@/persistence/RestSparqlQueryRunner.ts';
 import { CurrentPageSubjectPermissionHints } from '@/persistence/CurrentPageSubjectPermissionHints.ts';
 import { SubjectPermissionHints } from '@/application/SubjectPermissionHints.ts';
 import { RightsFetcher, UserObjectBasedRightsFetcher } from '@/persistence/UserObjectBasedRightsFetcher.ts';
@@ -281,6 +283,13 @@ export class NeoWikiExtension {
 	public newMappingPermissionHints(): MappingPermissionHints {
 		return new RightsBasedMappingPermissionHints(
 			this.getUserObjectBasedRightsFetcher(),
+		);
+	}
+
+	public newSparqlQueryRunner(): SparqlQueryRunner {
+		return new RestSparqlQueryRunner(
+			this.getMediaWiki().util.wikiScript( 'rest' ),
+			this.newHttpClient(),
 		);
 	}
 

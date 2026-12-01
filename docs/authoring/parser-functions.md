@@ -12,6 +12,7 @@ NeoWiki provides these parser functions for use in wikitext.
 | Show the page's Main Subject in full, where you choose | [`{{#main_subject}}`](#main_subject) |
 | Insert one property's value inline as text | [`{{#neowiki_value}}`](#neowiki_value) |
 | Add a button that creates a Subject | [`{{#create_subject}}`](#create_subject) |
+| Show the images a SPARQL query finds as a gallery | [`{{#gallery}}`](#gallery) |
 | Run a custom Cypher query and see the raw results | [`{{#cypher_raw}}`](#cypher_raw) |
 | Run a custom SPARQL query and see the raw results | [`{{#sparql_raw}}`](#sparql_raw) |
 
@@ -23,8 +24,8 @@ For definitions of terms like Subject, Schema, and Layout, see the [Glossary](..
 
 Every parser function reads as the user the page is parsed for. Subjects that user cannot read are
 treated as absent. `{{#cypher_raw}}` and `{{#sparql_raw}}` need the `neowiki-query` right.
-`{{#view}}` and `{{#main_subject}}` only place a marker at parse time; the Subject they show is fetched
-per viewer over the REST API, under that viewer's permissions. Output of the other functions is
+`{{#view}}`, `{{#main_subject}}` and `{{#gallery}}` only place a marker at parse time; what they show is
+fetched per viewer over the REST API, under that viewer's permissions. Output of the other functions is
 cached separately for readers with different groups or rights, so it tracks page access only where
 page access follows those; where a hook grants it per account, per IP or per session, see
 [Restricted content](../operations/restricted-content.md).
@@ -207,6 +208,68 @@ Renders a button that opens the Subject creator without leaving the page.
 Positional arguments, unknown named arguments, a Schema that does not exist or whose Subjects are
 [dependent](../glossary.md#dependent-subject), and an unusable page title produce a visible parser error. An empty value
 counts as absent.
+
+## `{{#gallery}}`
+
+Runs a SPARQL query for each reader and shows the images it finds as a grid, each with its title below it. Runs
+only when a [SPARQL store](../operations/installation.md#optional-sparql-graph-stores) is configured; on a wiki
+without one, it shows an error saying so.
+
+### Syntax
+
+```
+{{#gallery: <sparqlQuery>}}
+{{#gallery: <sparqlQuery> | size=<pixels>}}
+```
+
+### Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `<sparqlQuery>` (positional) | Required. A SPARQL `SELECT` query selecting the [columns](#columns) below. |
+| `size=<pixels>` | Width of each thumbnail in pixels, a whole number from 50 to 1000, optionally followed by `px`. Defaults to 160. Any other value produces a visible parser error. |
+
+### Columns
+
+The query selects these variables; the others it selects are ignored.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `?title` | Yes | Shown below the image, and as its alternative text. |
+| `?image` | Yes | The image URL. |
+| `?page` | No | Name of the page the title and image link to. |
+| `?item` | No | A Subject IRI (`neo-subj:…`), linked to through Special:Subject where the row has no `?page`. |
+| `?caption` | No | Shown below the title. |
+
+A row without a title or an image is left out.
+
+### Notes
+
+- The query may use the `rdfs:`, `neo:`, `neo-subj:` and `neo-schema:` prefixes, and a Schema's name as the prefix
+  of its properties, such as `Artwork:Image`, without declaring them. A prefix the query declares keeps its
+  declaration.
+- A `|` in the query, such as a SPARQL path alternative, needs no escaping; `}}` ends the function, so write a
+  query's closing braces with a space between them.
+- Readers need the `neowiki-query` right, which every reader has by default (see [Permissions](#permissions)).
+  Without it, or when the query fails, the gallery shows the reason in place of the images.
+- Pages are projected into named graphs, so which of them an unscoped query reaches depends on the store — see
+  [RDF Export](../api/rdf-export.md#iri-scheme).
+- Rendering happens client-side, so the gallery appears once the page's JavaScript has loaded.
+- The visual editor offers no form for a parser function's parameters. To edit the query and size in one, call
+  `{{#gallery: {{{query|}}} | size={{{size|}}} }}` from a template whose `query` and `size` parameters are
+  documented with [TemplateData](https://www.mediawiki.org/wiki/Extension:TemplateData).
+
+### Examples
+
+The artworks located at the Subject `sEpfwJLnxyQy6vR`, linked to their pages and captioned with their creator:
+
+```
+{{#gallery: SELECT DISTINCT ?title ?image ?page ?caption WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnxyQy6vR ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+  OPTIONAL { ?item Artwork:Creator ?c . ?c rdfs:label ?caption }
+} ORDER BY ?title }}
+```
 
 ## `{{#cypher_raw}}`
 

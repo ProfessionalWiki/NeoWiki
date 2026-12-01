@@ -8,3 +8,15 @@ It is home to the world's largest collection of Impressionist and Post-Impressio
 == Annual attendance ==
 
 {{#invoke:NeoWikiDemo|subjectTable|schema=Annual attendance|columns=Year, Visitors|sortBy=Year|numberColumns=Visitors}}
+
+== Collection ==
+
+{{Gallery
+| size = 180
+| query = SELECT DISTINCT ?item ?title ?image ?page ?caption WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnx3Kze3t ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+  OPTIONAL { ?item Artwork:Creator ?c . ?c rdfs:label ?creator . ?item Artwork:Year ?year }
+  BIND( CONCAT( ?creator, ", ", STR( ?year ) ) AS ?caption )
+} ORDER BY ?title
+}}

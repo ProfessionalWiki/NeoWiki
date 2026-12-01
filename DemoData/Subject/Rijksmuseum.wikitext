@@ -1,3 +1,15 @@
 The '''Rijksmuseum''' is the Dutch national museum of arts and history, in [[Amsterdam]]. Founded in 1800 in The Hague and moved to Amsterdam in 1808, it has occupied its Pierre Cuypers-designed building since 1885.
 
 The museum holds around one million objects from 1200 to 2000, including masterpieces by Rembrandt, [[Johannes Vermeer|Vermeer]], and Frans Hals. It is best known for "The Night Watch" and a comprehensive survey of Dutch Golden Age painting.
+
+== Collection ==
+
+{{Gallery
+| size = 180
+| query = SELECT DISTINCT ?item ?title ?image ?page ?caption WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnxyQy6vR ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+  OPTIONAL { ?item Artwork:Creator ?c . ?c rdfs:label ?creator . ?item Artwork:Year ?year }
+  BIND( CONCAT( ?creator, ", ", STR( ?year ) ) AS ?caption )
+} ORDER BY ?title
+}}

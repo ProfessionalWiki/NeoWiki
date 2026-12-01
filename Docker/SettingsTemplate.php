@@ -203,6 +203,8 @@ wfLoadExtension( 'CodeEditor' );
 wfLoadExtension( 'SyntaxHighlight_GeSHi' );
 wfLoadExtension( 'Scribunto' );
 wfLoadExtension( 'ParserFunctions' );
+// Documents template parameters, which the visual editor shows as a form (Template:Gallery).
+wfLoadExtension( 'TemplateData' );
 
 // Empty MW_SMTP_HOST means "no SMTP at all": the dev stack sets it when the
 // mailcatcher service is deselected. Unset means "use the mode's default".

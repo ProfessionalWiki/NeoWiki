@@ -16,6 +16,7 @@ partners, knowledge managers, MediaWiki ecosystem evaluators, and live-demo audi
 | `SparqlPage/<Name>.wikitext` | Pages demoing the SPARQL surfaces in the native vocabulary. Imported only when the queried store holds the `native` projection (elsewhere `{{#sparql_raw}}` is unregistered or the queries return no rows). | Main namespace, `<Name>` |
 | `EdmSparqlPage/<Name>.wikitext` | Pages demoing SPARQL over the EDM ontology projection, including joins with the native one. Imported only when the queried store holds both projections. | Main namespace, `<Name>` |
 | `Module/<Name>.lua` | Scribunto modules | `Module:<Name>` |
+| `Template/<Name>.wikitext` | Templates, such as `Gallery`, documented with TemplateData for the visual editor | `Template:<Name>` |
 | `MediaWiki/<Name>.wikitext` | Interface pages, such as `Sidebar` (the main menu) | `MediaWiki:<Name>` |
 | `MediaWiki/<Name>.css` | Site CSS, per skin (`Vector-2022.css`) or for every skin (`Common.css`) | `MediaWiki:<Name>.css` |
 

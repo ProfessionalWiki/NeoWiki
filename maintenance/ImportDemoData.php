@@ -95,6 +95,12 @@ class ImportDemoData extends Maintenance implements ImportPresenter {
 				],
 				new SimpleFileFetcher()
 			),
+			templateContentSource: new PageContentSource(
+				[
+					NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/Template',
+				],
+				new SimpleFileFetcher()
+			),
 			mediaWikiContentSource: new PageContentSource(
 				[
 					NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/DemoData/MediaWiki',

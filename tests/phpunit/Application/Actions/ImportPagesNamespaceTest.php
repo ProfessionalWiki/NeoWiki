@@ -40,6 +40,21 @@ class ImportPagesNamespaceTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( [ 'Module:SubjectRow' ], $presenter->created );
 	}
 
+	public function testTemplateFilesImportIntoTheTemplateNamespace(): void {
+		$presenter = $this->runImport( templateFiles: [ 'Gallery.wikitext' => '{{#gallery: {{{query|}}} }}' ] );
+
+		$this->assertSame( [ 'Template:Gallery' ], $presenter->created );
+	}
+
+	public function testTemplateFilesImportAsWikitext(): void {
+		$this->runImport( templateFiles: [ 'Gallery.wikitext' => '{{#gallery: {{{query|}}} }}' ] );
+
+		$this->assertSame(
+			CONTENT_MODEL_WIKITEXT,
+			$this->saver->savedContent['Gallery']['main']->getModel()
+		);
+	}
+
 	public function testMediaWikiFilesImportIntoTheMediaWikiNamespace(): void {
 		$presenter = $this->runImport( mediaWikiFiles: [ 'Sidebar.wikitext' => '* Demo tour' ] );
 
@@ -65,11 +80,13 @@ class ImportPagesNamespaceTest extends MediaWikiIntegrationTestCase {
 	 * @param array<string, string> $pageFiles Source files (name => content) per source directory.
 	 * @param array<string, string> $moduleFiles
 	 * @param array<string, string> $mediaWikiFiles
+	 * @param array<string, string> $templateFiles
 	 */
 	private function runImport(
 		array $pageFiles = [],
 		array $moduleFiles = [],
 		array $mediaWikiFiles = [],
+		array $templateFiles = [],
 	): ImportPresenterSpy {
 		$presenter = new ImportPresenterSpy();
 		$this->saver = new PageContentSaverStub(
@@ -86,6 +103,7 @@ class ImportPagesNamespaceTest extends MediaWikiIntegrationTestCase {
 			subjectPageSource: $this->createMock( SubjectPageSource::class ),
 			pageContentSource: $this->newPageContentSource( $pageFiles ),
 			moduleContentSource: $this->newPageContentSource( $moduleFiles ),
+			templateContentSource: $this->newPageContentSource( $templateFiles ),
 			mediaWikiContentSource: $this->newPageContentSource( $mediaWikiFiles ),
 			layoutContentSource: $this->createMock( LayoutContentSource::class ),
 			mappingContentSource: $this->createMock( MappingContentSource::class ),

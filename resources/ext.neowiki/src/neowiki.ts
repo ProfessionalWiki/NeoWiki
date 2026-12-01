@@ -22,6 +22,7 @@ import CreateSubjectPage from '@/components/CreateSubjectPage/CreateSubjectPage.
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
 import OverviewPage from '@/components/OverviewPage/OverviewPage.vue';
 import ConfigEditor from '@/components/ConfigEditor/ConfigEditor.vue';
+import QueryGallery from '@/components/Gallery/QueryGallery.vue';
 import type { ConfigEditorJsConfig } from '@/components/ConfigEditor/configEditing.ts';
 import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
@@ -279,6 +280,26 @@ function initializeSubjectCreatorButtons(): void {
 	} );
 }
 
+/**
+ * Mounts a gallery, which runs its query for the reader, on every `{{#gallery}}` placeholder.
+ */
+function initializeGalleries(): void {
+	const placeholders = document.querySelectorAll( '.ext-neowiki-gallery[data-mw-neowiki-gallery-query]' );
+
+	if ( placeholders.length === 0 ) {
+		return;
+	}
+
+	const queryRunner = NeoWikiExtension.getInstance().newSparqlQueryRunner();
+
+	placeholders.forEach( ( element ) => {
+		const dataset = ( element as HTMLElement ).dataset;
+		const query = dataset.mwNeowikiGalleryQuery ?? '';
+		const size = dataset.mwNeowikiGallerySize ? Number( dataset.mwNeowikiGallerySize ) : undefined;
+		mountNeoWikiApp( createMwApp( QueryGallery, { query, queryRunner, size } ), element );
+	} );
+}
+
 function initializeOverviewPage(): void {
 	const overviewPage = document.getElementById( 'ext-neowiki-overview' );
 
@@ -331,6 +352,7 @@ function initializeUi(): void {
 		initializeCreateSubjectPage,
 		initializeSubjectPage,
 		initializeSubjectCreatorButtons,
+		initializeGalleries,
 		initializeOverviewPage,
 		initializeConfigEditor,
 	].forEach( ( initialize ) => queueMicrotask( initialize ) );

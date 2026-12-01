@@ -53,6 +53,12 @@
 
 	"neowiki-sparql-raw-error-json-encode": "Error message shown when JSON encoding of SPARQL query results fails.",
 	"neowiki-sparql-raw-error-not-configured": "Error shown on the <code>{{#sparql_raw}}</code> parser function when the wiki has no SPARQL store configured.",
+	"neowiki-gallery-error-not-configured": "Error shown in place of the <code>{{#gallery}}</code> parser function when the wiki has no SPARQL store configured.",
+	"neowiki-gallery-error-empty-query": "Error shown in place of the <code>{{#gallery}}</code> parser function when it is given no query.",
+	"neowiki-gallery-error-invalid-size": "Error shown in place of the <code>{{#gallery}}</code> parser function when its size= argument is not a whole number of pixels from 50 to 1000.\n\nParameters:\n* $1 - the size given",
+	"neowiki-gallery-empty": "Shown by the <code>{{#gallery}}</code> parser function when its query finds no rows holding a title and an image.",
+	"neowiki-gallery-error-missing-columns": "Error shown by the <code>{{#gallery}}</code> parser function when its SPARQL query does not select the variables ?title and ?image. Do not translate ?title and ?image.",
+	"neowiki-gallery-error-query-failed": "Error shown by the <code>{{#gallery}}</code> parser function when its SPARQL query fails.\n\nParameters:\n* $1 - the reason the wiki or the SPARQL store gives, in English",
 
 	"neowiki-sparql-error-permission-denied": "Error shown on the <code>{{#sparql_raw}}</code> parser function when the user the page is parsed for lacks the <code>neowiki-query</code> right.",
 	"neowiki-sparql-error-empty-query": "Error shown on the <code>{{#sparql_raw}}</code> parser function and the <code>nw.sparqlQuery()</code> Lua function when the supplied SPARQL query is empty or only whitespace.",

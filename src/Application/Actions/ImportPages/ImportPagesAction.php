@@ -42,6 +42,7 @@ class ImportPagesAction {
 		private readonly SubjectPageSource $subjectPageSource,
 		private readonly PageContentSource $pageContentSource,
 		private readonly PageContentSource $moduleContentSource,
+		private readonly PageContentSource $templateContentSource,
 		private readonly PageContentSource $mediaWikiContentSource,
 		private readonly LayoutContentSource $layoutContentSource,
 		private readonly MappingContentSource $mappingContentSource,
@@ -103,6 +104,15 @@ class ImportPagesAction {
 				'Module:' . self::stripFileExtension( $moduleName ),
 				[
 					'main' => $this->fileNameAndSourceToContent( $moduleName, $moduleContent ),
+				]
+			);
+		}
+
+		foreach ( $this->templateContentSource->getPageContentStrings() as $fileName => $sourceText ) {
+			$this->createPage(
+				'Template:' . self::stripFileExtension( $fileName ),
+				[
+					'main' => $this->fileNameAndSourceToContent( $fileName, $sourceText ),
 				]
 			);
 		}

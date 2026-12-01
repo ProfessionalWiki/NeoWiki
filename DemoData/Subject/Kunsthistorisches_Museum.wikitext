@@ -1,3 +1,15 @@
 The '''Kunsthistorisches Museum''' is an art museum in [[Vienna]], Austria, housed in a grand Ringstrasse palace opened in 1891 to display the imperial Habsburg collections. Its facade and domed interior rank among the major examples of late nineteenth-century historicist architecture.
 
 Its holdings span Egyptian and Near Eastern antiquities, Greek and Roman art, and an exceptional picture gallery with works by Bruegel, [[Johannes Vermeer|Vermeer]], [[Diego Velázquez|Velázquez]], Titian, and Raphael, including the world's largest Bruegel collection.
+
+== Collection ==
+
+{{Gallery
+| size = 180
+| query = SELECT DISTINCT ?item ?title ?image ?page ?caption WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnyuR5E4i ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+  OPTIONAL { ?item Artwork:Creator ?c . ?c rdfs:label ?creator . ?item Artwork:Year ?year }
+  BIND( CONCAT( ?creator, ", ", STR( ?year ) ) AS ?caption )
+} ORDER BY ?title
+}}

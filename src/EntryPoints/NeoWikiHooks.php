@@ -54,6 +54,7 @@ use ProfessionalWiki\NeoWiki\Application\Search\SubjectSearchHit;
 use ProfessionalWiki\NeoWiki\Application\SubjectPermissionHints;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\BackendFailureMessage;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
+use ProfessionalWiki\NeoWiki\Domain\Rdf\SparqlPrefixes;
 use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectDisplayName;
 use ProfessionalWiki\NeoWiki\EntryPoints\Content\SchemaContent;
 use ProfessionalWiki\NeoWiki\EntryPoints\Content\SubjectContent;
@@ -632,8 +633,18 @@ class NeoWikiHooks {
 		$sparqlPlugin = NeoWikiExtension::getInstance()->getFirstSparqlPlugin();
 		if ( $sparqlPlugin === null ) {
 			self::registerUnconfiguredQueryFunction( $parser, 'sparql_raw', 'neowiki-sparql-raw-error-not-configured' );
+			self::registerUnconfiguredQueryFunction( $parser, 'gallery', 'neowiki-gallery-error-not-configured' );
 		} else {
 			$sparqlPlugin->registerParserFunctions( $parser );
+			$parser->setFunctionHook(
+				'gallery',
+				static function ( Parser $parser, string ...$args ): string|array {
+					$parserFunction = new GalleryParserFunction(
+						new SparqlPrefixes( NeoWikiExtension::getInstance()->getRdfNamespaces() )
+					);
+					return $parserFunction->handle( $parser, ...$args );
+				}
+			);
 		}
 
 		$parser->setFunctionHook(

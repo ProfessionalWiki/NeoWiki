@@ -65,7 +65,10 @@ readonly class RdfNamespaces {
 		return new Iri( $this->propertyNamespace( self::localName( $schemaName->getText() ) ) . self::localName( $propertyName ) );
 	}
 
-	private function propertyNamespace( string $schemaLocalName ): string {
+	/**
+	 * The namespace of one Schema's property IRIs, given the Schema's name as its IRIs spell it ({@see localName()}).
+	 */
+	public function propertyNamespace( string $schemaLocalName ): string {
 		return $this->propertyIriBase() . $schemaLocalName . '/';
 	}
 

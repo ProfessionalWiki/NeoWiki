@@ -323,6 +323,7 @@ bootstrap: ## Clone MW core into Docker/mediawiki/ and prep gitignored files (id
 			extensions/ParserFunctions \
 			extensions/Scribunto \
 			extensions/SyntaxHighlight_GeSHi \
+			extensions/TemplateData \
 			extensions/VisualEditor \
 			extensions/WikiEditor \
 			skins/MonoBook \
