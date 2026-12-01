@@ -22,6 +22,7 @@ class ParserFunctionRegistrationTest extends NeoWikiIntegrationTestCase {
 
 			$this->assertContains( 'view', $names );
 			$this->assertContains( 'neowiki_value', $names );
+			$this->assertContains( 'subject_label', $names );
 			$this->assertContains( 'create_subject', $names );
 		} );
 	}

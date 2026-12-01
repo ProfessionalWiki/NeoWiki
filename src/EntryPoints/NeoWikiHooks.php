@@ -663,6 +663,16 @@ class NeoWikiHooks {
 		);
 
 		$parser->setFunctionHook(
+			'subject_label',
+			static function ( Parser $parser, string ...$args ): string|array {
+				$parserFunction = new SubjectLabelParserFunction(
+					NeoWikiExtension::getInstance()->newSubjectResolver( $parser )
+				);
+				return $parserFunction->handle( $parser, ...$args );
+			}
+		);
+
+		$parser->setFunctionHook(
 			'create_subject',
 			static function ( Parser $parser, string ...$args ): string|array {
 				$parserFunction = new CreateSubjectParserFunction(

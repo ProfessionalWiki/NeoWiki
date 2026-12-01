@@ -69,6 +69,29 @@ class SubjectResolver {
 		}
 	}
 
+	/**
+	 * A Subject of this wiki is named as on the page hosting it, as a relation target is.
+	 */
+	public function resolveDisplayNameById( string $subjectIdText ): ?string {
+		$subjectId = $this->subjectIdParser->parse( $subjectIdText );
+
+		if ( $subjectId === null ) {
+			return null;
+		}
+
+		try {
+			if ( $subjectId->isLocal() ) {
+				return $this->resolveDisplayNameOnHostingPage( $subjectId );
+			}
+
+			$subject = $this->subjectLookup->getSubject( $subjectId );
+
+			return $subject === null ? null : SubjectDisplayName::forSubjectWithoutPage( $subject );
+		} catch ( Exception ) {
+			return null;
+		}
+	}
+
 	public function resolveMainByPageName( string $pageName ): ?Subject {
 		$title = Title::newFromText( $pageName );
 
@@ -81,6 +104,17 @@ class SubjectResolver {
 
 	public function resolveMainByTitle( Title $title ): ?Subject {
 		return $this->getPageSubjectsByTitle( $title )?->getMainSubject();
+	}
+
+	public function resolveMainDisplayNameByTitle( Title $title ): ?string {
+		$pageSubjects = $this->getPageSubjectsByTitle( $title );
+		$mainSubject = $pageSubjects?->getMainSubject();
+
+		if ( $pageSubjects === null || $mainSubject === null ) {
+			return null;
+		}
+
+		return SubjectDisplayName::forSubject( $mainSubject, $pageSubjects, $title->getPrefixedText() );
 	}
 
 	/**
