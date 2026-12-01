@@ -72,6 +72,15 @@ class SubjectLabelParserFunction {
 	}
 
 	/**
+	 * Inline, since the label stands inside a sentence.
+	 */
+	private function renderError( Parser $parser, string $argument ): string {
+		return '<span class="error">'
+			. $parser->msg( 'neowiki-subject-label-error-unknown-arg', $argument )->escaped()
+			. '</span>';
+	}
+
+	/**
 	 * @param array<string, string> $named
 	 */
 	private function resolveLabel( Parser $parser, array $named ): ?string {
@@ -82,15 +91,6 @@ class SubjectLabelParserFunction {
 		$title = isset( $named[self::ARG_PAGE] ) ? Title::newFromText( $named[self::ARG_PAGE] ) : $parser->getTitle();
 
 		return $title === null ? null : $this->subjectResolver->resolveMainDisplayNameByTitle( $title );
-	}
-
-	/**
-	 * Inline, since the label stands inside a sentence.
-	 */
-	private function renderError( Parser $parser, string $argument ): string {
-		return '<span class="error">'
-			. $parser->msg( 'neowiki-subject-label-error-unknown-arg', $argument )->escaped()
-			. '</span>';
 	}
 
 }

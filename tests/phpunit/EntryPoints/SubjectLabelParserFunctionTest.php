@@ -16,6 +16,7 @@ use ProfessionalWiki\NeoWiki\Application\SubjectResolver;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageIdentifiers;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageSubjects;
+use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
 use ProfessionalWiki\NeoWiki\Domain\Subject\Subject;
 use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectMap;
 use ProfessionalWiki\NeoWiki\EntryPoints\SubjectLabelParserFunction;
@@ -142,21 +143,54 @@ class SubjectLabelParserFunctionTest extends TestCase {
 		$this->assertNoParseHtml( 'Douglas Adams', $result );
 	}
 
-	public function testTheSubjectParameterWinsOverThePageParameter(): void {
+	/**
+	 * @dataProvider subjectAndPageArgumentsProvider
+	 */
+	public function testTheSubjectParameterWinsOverThePageParameter( string ...$args ): void {
 		$repo = $this->repositoryWithSubject( TestSubject::build( label: 'Main Subject of the named page' ) );
 		$pf = $this->createPF(
 			$repo,
 			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
 		);
 
-		$result = $pf->handle( $this->createMockParser(), 'subject=' . self::TARGET_SUBJECT_ID, 'page=Other Page' );
+		$result = $pf->handle( $this->createMockParser(), ...$args );
 
 		$this->assertNoParseHtml( 'Subject named by ID', $result );
 	}
 
-	/**
-	 * Templates pass on their optional parameters, as in `page={{{page|}}}`.
-	 */
+	public static function subjectAndPageArgumentsProvider(): iterable {
+		yield 'subject first' => [ 'subject=' . self::TARGET_SUBJECT_ID, 'page=Other Page' ];
+		yield 'page first' => [ 'page=Other Page', 'subject=' . self::TARGET_SUBJECT_ID ];
+	}
+
+	public function testSpacesAroundTheEqualsSignAreIgnored(): void {
+		$repo = new InMemorySubjectContentRepository();
+		$pf = $this->createPF(
+			$repo,
+			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
+		);
+
+		$result = $pf->handle( $this->createMockParser(), 'subject = ' . self::TARGET_SUBJECT_ID );
+
+		$this->assertNoParseHtml( 'Subject named by ID', $result );
+	}
+
+	public function testAMainSubjectWithoutLabelOnAPageTitledByItsIdShowsItsSchemaName(): void {
+		$repo = new InMemorySubjectContentRepository();
+		$repo->setContentForPage(
+			ucfirst( self::SUBJECT_ID ),
+			new PageSubjects(
+				TestSubject::build( id: self::SUBJECT_ID, label: null, schemaName: new SchemaName( 'Company' ) ),
+				new SubjectMap()
+			)
+		);
+
+		$result = $this->createPF( $repo )
+			->handle( $this->createMockParser(), 'page=' . ucfirst( self::SUBJECT_ID ) );
+
+		$this->assertNoParseHtml( 'Company', $result );
+	}
+
 	public function testAnEmptyPageParameterReadsTheCurrentPage(): void {
 		$result = $this->createPF( $this->repositoryWithSubject( TestSubject::build( label: 'ACME Inc' ) ) )
 			->handle( $this->createMockParser(), 'page=' );
@@ -221,8 +255,6 @@ class SubjectLabelParserFunctionTest extends TestCase {
 	}
 
 	/**
-	 * The error stands inside the sentence that uses the label.
-	 *
 	 * @dataProvider unknownArgumentProvider
 	 */
 	public function testAnArgumentOtherThanPageOrSubjectGivesAnErrorNamingIt( string $argument, string $named ): void {

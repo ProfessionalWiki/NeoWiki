@@ -184,7 +184,8 @@ Returns a Subject's label as HTML-escaped plain text (see [Output is plain text]
 
 ### Notes
 
-- A Subject without a label shows its page name when it is that page's Main Subject, and its Schema name otherwise.
+- A Subject without a label shows its page name when it is that page's Main Subject and the page is not titled by a
+  Subject ID, and its Schema name otherwise.
 - Returns empty when the page has no Main Subject, the Subject does not exist, or its page is not readable (see
   [Permissions](#permissions)).
 
@@ -192,7 +193,8 @@ Returns a Subject's label as HTML-escaped plain text (see [Output is plain text]
 
 ```
 '''{{#subject_label: }}''' was founded in {{#neowiki_value: Founded at}}.
-* [[{{{1}}}|{{#subject_label: page={{{1}}} }}]]
+Parent company: [[ACME Inc|{{#subject_label: page=ACME Inc}}]]
+Process owner: {{#subject_label: subject=s1abc5def6ghi78}}
 ```
 
 Positional arguments and unknown named arguments produce a visible parser error. An empty value counts as absent.
