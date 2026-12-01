@@ -133,6 +133,7 @@ local function withSparqlPrefixes( query )
 	local base = mw.site.server
 	local declared = {}
 	local prefixes = 'PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> ' ..
+		'PREFIX neo: <' .. base .. '/ontology/> ' ..
 		'PREFIX neo-subj: <' .. base .. '/entity/> ' ..
 		'PREFIX neo-schema: <' .. base .. '/schema/> '
 
@@ -153,7 +154,7 @@ end
 
 -- Renders a SPARQL query's results as a wikitable, one column per selected variable, in the order
 -- the query selects them, with an underscore in a variable's name shown as a space. The query may use
--- the rdfs:, neo-subj: and neo-schema: prefixes, and a Schema's name as the prefix of its properties, such as
+-- the rdfs:, neo:, neo-subj: and neo-schema: prefixes, and a Schema's name as the prefix of its properties, such as
 -- Museum:City, without declaring them.
 -- Args: 1 = the query
 --       linkColumns=Col1, Col2 (optional, wraps those columns' cells in [[...]])
@@ -184,6 +185,22 @@ function p.query( frame )
 	end
 
 	return renderRowsAsTable( rows, columns, linkColumns )
+end
+
+-- Shows the images a SPARQL query finds through {{#gallery}}. The query may leave out the prefixes `query` declares.
+-- Args: query = the query
+--       size=Pixels (optional, the thumbnail width)
+function p.gallery( frame )
+	if not nw.sparqlQuery then
+		return "''This gallery needs a SPARQL store.''"
+	end
+
+	local query = mw.text.trim( frame.args.query or '' )
+
+	return frame:callParserFunction( '#gallery', {
+		query == '' and '' or withSparqlPrefixes( query ),
+		'size=' .. ( frame.args.size or '' ),
+	} )
 end
 
 local function statementValue( stmt )

@@ -137,6 +137,9 @@ $wgImageMagickConvertCommand = "/usr/bin/convert";
 # InstantCommons allows wiki to use images from https://commons.wikimedia.org
 $wgUseInstantCommons = false;
 
+# The demo's {{#gallery}} shows artworks from Wikimedia Commons.
+$wgAllowExternalImagesFrom = [ 'https://upload.wikimedia.org/' ];
+
 # Periodically send a pingback to https://www.mediawiki.org/ with basic data
 # about this MediaWiki instance. The Wikimedia Foundation shares this data
 # with MediaWiki developers to help guide future development efforts.
@@ -203,6 +206,8 @@ wfLoadExtension( 'CodeEditor' );
 wfLoadExtension( 'SyntaxHighlight_GeSHi' );
 wfLoadExtension( 'Scribunto' );
 wfLoadExtension( 'ParserFunctions' );
+// Documents template parameters, which the visual editor shows as a form (Template:Gallery).
+wfLoadExtension( 'TemplateData' );
 
 // Empty MW_SMTP_HOST means "no SMTP at all": the dev stack sets it when the
 // mailcatcher service is deselected. Unset means "use the mode's default".

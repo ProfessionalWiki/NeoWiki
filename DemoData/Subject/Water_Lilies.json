@@ -46,7 +46,7 @@
 				},
 				"Image": {
 					"propertyType": "url",
-					"value": [ "https://upload.wikimedia.org/wikipedia/commons/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg" ]
+					"value": [ "https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg/330px-Claude_Monet_-_Water_Lilies_-_1906%2C_Ryerson.jpg" ]
 				},
 				"Estimated value": {
 					"propertyType": "number",

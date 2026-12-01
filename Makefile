@@ -314,6 +314,7 @@ MW_BUNDLED_SUBMODULES := \
 	extensions/ParserFunctions \
 	extensions/Scribunto \
 	extensions/SyntaxHighlight_GeSHi \
+	extensions/TemplateData \
 	extensions/VisualEditor \
 	extensions/WikiEditor \
 	skins/MonoBook \

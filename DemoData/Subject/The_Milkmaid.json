@@ -46,7 +46,7 @@
 				},
 				"Image": {
 					"propertyType": "url",
-					"value": [ "https://upload.wikimedia.org/wikipedia/commons/2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg" ]
+					"value": [ "https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg/330px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg" ]
 				},
 				"Estimated value": {
 					"propertyType": "number",

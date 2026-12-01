@@ -25,4 +25,5 @@ An artwork's Creator and Located at fields offer the existing artists and museum
 * Schemas: [[Schema:Museum]], [[Schema:Artist]], [[Schema:Artwork]], [[Schema:Material]], [[Schema:Exhibition]], [[Schema:Annual attendance]], [[Schema:City]]
 * [[Special:Subject/sEpfwJLnxyQy6vR|The Rijksmuseum on Special:Subject]] shows its attendance figures inside it, and lists the artwork and exhibition held there under Referenced by.
 * See the source of one subject: [{{fullurl:Rijksmuseum|action=edit}} Edit Rijksmuseum]
+* Each museum page shows its artworks under Collection, from a SPARQL query in [[Template:Gallery]], which wraps the <code><nowiki>{{#gallery}}</nowiki></code> parser function. Edit one with the visual editor to change its query and thumbnail size in a form.
 * The featured museums are embedded with the <code><nowiki>{{#view}}</nowiki></code> parser function. The tables come from SPARQL queries via [[Module:NeoWikiDemo]].

@@ -1,0 +1,39 @@
+<includeonly>{{#invoke:NeoWikiDemo|gallery|query={{{query|}}}|size={{{size|}}}}}</includeonly><noinclude>
+Shows the images a SPARQL query finds as a gallery, through the <code><nowiki>{{#gallery}}</nowiki></code> parser function. Edit a page using it with the visual editor to change the query and the thumbnail size in a form. In source editing, write a <code>|</code> in the query as <code><nowiki>{{!}}</nowiki></code>.
+
+== Example ==
+
+<pre>
+{{Gallery
+| size = 180
+| query = SELECT DISTINCT ?title ?image ?page WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnxyQy6vR ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+} ORDER BY ?title
+}}
+</pre>
+
+<templatedata>
+{
+	"description": "Shows the images a SPARQL query finds as a gallery of thumbnails, each with its title below it.",
+	"format": "block",
+	"params": {
+		"query": {
+			"label": "SPARQL query",
+			"description": "Selects ?title and ?image, and optionally ?page, ?item and ?caption. rdfs:, neo:, neo-subj:, neo-schema: and Schema names such as Artwork: need no PREFIX.",
+			"type": "string",
+			"required": true,
+			"example": "SELECT ?title ?image WHERE { ?item Artwork:Image ?image ; rdfs:label ?title }"
+		},
+		"size": {
+			"label": "Thumbnail size",
+			"description": "Width of each thumbnail in pixels, from 50 to 1000.",
+			"type": "number",
+			"default": "160",
+			"suggested": true
+		}
+	},
+	"paramOrder": [ "size", "query" ]
+}
+</templatedata>
+</noinclude>
