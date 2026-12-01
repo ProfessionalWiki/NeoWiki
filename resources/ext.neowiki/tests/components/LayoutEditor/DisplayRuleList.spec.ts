@@ -449,6 +449,10 @@ describe( 'DisplayRuleList', () => {
 		}
 
 		function opens( row: DOMWrapper<Element> ): boolean {
+			return row.find( '.ext-neowiki-editor-list-item__end .cdx-icon' ).exists();
+		}
+
+		function keepsRoomForChevron( row: DOMWrapper<Element> ): boolean {
 			return row.find( '.ext-neowiki-editor-list-item__end' ).exists();
 		}
 
@@ -465,6 +469,18 @@ describe( 'DisplayRuleList', () => {
 			const wrapper = mountWithDisplayAttributes();
 
 			expect( [ 'Alpha', 'Beta', 'Gamma' ].map( ( name ) => opens( rowOf( wrapper, name ) ) ) ).toEqual( [ false, true, false ] );
+		} );
+
+		it( 'keeps room for a chevron on every row while any property has Display Attributes, even a hidden one', () => {
+			const wrapper = mountWithDisplayAttributes( newDisplayRules( 'Alpha', 'Gamma' ) );
+
+			expect( wrapper.findAll( '.ext-neowiki-display-rule-list__item' ).map( keepsRoomForChevron ) ).toEqual( [ true, true, true, true ] );
+		} );
+
+		it( 'keeps no room for a chevron where no property has Display Attributes', () => {
+			const wrapper = mountList( { schemaProperties, preview: NOTHING_MARKED, propertiesWithDisplayAttributes: [] } );
+
+			expect( wrapper.findAll( '.ext-neowiki-display-rule-list__item' ).map( keepsRoomForChevron ) ).toEqual( [ false, false, false, false ] );
 		} );
 
 		it( 'neither opens nor selects a property whose row\'s eye is clicked', async () => {

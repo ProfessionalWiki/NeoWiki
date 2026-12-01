@@ -74,10 +74,11 @@
 						{{ row.property.name.toString() }}
 					</span>
 					<template
-						v-if="opensDisplayAttributes( row )"
+						v-if="keepsRoomForChevrons"
 						#end
 					>
 						<CdxIcon
+							v-if="opensDisplayAttributes( row )"
 							:icon="cdxIconNext"
 							size="small"
 						/>
@@ -235,6 +236,9 @@ function lastShown( shown: boolean ): boolean {
 }
 
 const namesWithDisplayAttributes = computed( () => new Set( props.propertiesWithDisplayAttributes ) );
+
+// Rows without a chevron keep its room too, so that every row has its actions in the same place.
+const keepsRoomForChevrons = computed( (): boolean => namesWithDisplayAttributes.value.size > 0 );
 
 const unsavedNames = computed( () => new Set( props.unsavedProperties ) );
 

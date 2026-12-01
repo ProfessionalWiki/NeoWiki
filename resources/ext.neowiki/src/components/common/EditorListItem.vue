@@ -71,7 +71,7 @@ const slots = defineSlots<{
 	icon?(): unknown;
 	/** A second line under the label. */
 	description?(): unknown;
-	/** An icon that ends the row at all times, beside the actions. */
+	/** An icon that ends the row at all times, beside the actions. Rendering nothing, it still keeps the icon's room. */
 	end?(): unknown;
 	/** Shown at the row's end on hover, selection and keyboard focus, and at all times on a row nothing selects. */
 	actions?(): unknown;
@@ -211,6 +211,7 @@ const slots = defineSlots<{
 		z-index: 1;
 		display: flex;
 		flex: none;
+		min-width: @size-icon-small;
 	}
 
 	&--with-end &__actions {
