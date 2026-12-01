@@ -1,6 +1,6 @@
 import { DOMWrapper, mount, VueWrapper, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, ref } from 'vue';
+import { defineComponent, inject, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SchemaEditorDialog, { type SchemaSaveHandler } from '@/components/SchemaEditor/SchemaEditorDialog.vue';
 import SchemaEditor from '@/components/SchemaEditor/SchemaEditor.vue';
@@ -10,6 +10,8 @@ import DialogHeader from '@/components/common/DialogHeader.vue';
 import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
 import TargetSchemasInput from '@/components/SchemaEditor/Property/TargetSchemasInput.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
+import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog.vue';
+import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { CdxDialog } from '@wikimedia/codex';
 import { Schema } from '@/domain/Schema.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
@@ -28,14 +30,30 @@ const $i18n = createI18nMock();
 let editorSaveBlocker: SaveBlocker | null = null;
 let editorErrorsRevealed = false;
 
-// Shows the fields the dialog gives it for the Schema's own row, as the real editor does while that row is selected.
+// The name the stub's Rename button settles on, undefined until renaming settles.
+let renamedTo: string | null | undefined;
+
+// Shows the fields the dialog gives it for the Schema's own row, as the real editor does while that row is selected,
+// and a Rename button for its property "Founded" while the dialog offers renaming, as the real property editor does.
 const SchemaEditorStub = defineComponent( {
-	template: '<div class="schema-editor-stub"><slot name="schema" /></div>',
+	template: '<div class="schema-editor-stub"><slot name="schema" />' +
+		'<button v-if="renaming?.offered.value" class="rename-stub" @click="rename">Rename</button></div>',
 	props: {
 		initialSchema: { type: Object, required: true },
-		subjectsMayUseSchema: { type: Boolean, required: true },
 	},
 	emits: [ 'change' ],
+	setup() {
+		const renaming = inject( PropertyRenamingKey, undefined );
+
+		return {
+			renaming,
+			rename: async (): Promise<void> => {
+				renamedTo = await renaming!.rename(
+					{ savedName: 'Founded', currentName: 'Founded', otherPropertyNames: [ 'Website' ] },
+				);
+			},
+		};
+	},
 	methods: {
 		getSchema(): Schema {
 			return this.initialSchema as Schema;
@@ -80,10 +98,13 @@ describe( 'SchemaEditorDialog', () => {
 		return { subjects, nextCursor: null };
 	}
 	let mayEditControlledSubjects: boolean;
+	let mayRenameUsedProperties: boolean;
 
 	beforeEach( () => {
 		editorSaveBlocker = null;
 		editorErrorsRevealed = false;
+		renamedTo = undefined;
+		mayRenameUsedProperties = false;
 		onSave = vi.fn<SchemaSaveHandler>();
 		schemasWithSubjects = [];
 		mayEditControlledSubjects = false;
@@ -96,6 +117,7 @@ describe( 'SchemaEditorDialog', () => {
 		SchemaEditor: SchemaEditorStub,
 		SummaryAction: SummaryActionStub,
 		CloseConfirmationDialog: CloseConfirmationDialogStub,
+		PropertyRenameDialog: true,
 	};
 
 	function mountOn( initialSchema: Schema ): VueWrapper {
@@ -107,6 +129,7 @@ describe( 'SchemaEditorDialog', () => {
 				provide: {
 					[ Service.SubjectSummaryLookup ]: subjectSummaryLookup,
 					[ Service.SubjectPermissionHints ]: { canEditControlledSubjects: async () => mayEditControlledSubjects },
+					[ Service.SchemaPermissionHints ]: { canRenameUsedProperties: async () => mayRenameUsedProperties },
 				},
 			},
 		} );
@@ -219,13 +242,15 @@ describe( 'SchemaEditorDialog', () => {
 		} );
 	} );
 
-	describe( 'Subjects that may use the Schema', () => {
+	describe( 'Renaming a property', () => {
 		afterEach( () => {
 			vi.restoreAllMocks();
 		} );
 
-		function editorIsToldSubjectsMayUseSchema( wrapper: VueWrapper ): boolean | undefined {
-			return wrapper.findComponent( SchemaEditor ).props( 'subjectsMayUseSchema' );
+		// The Rename button of a property editor, which a user without the right to rename the properties of Schemas
+		// that Subjects use sees only once the wiki says no Subject uses the Schema.
+		function renameOffered( wrapper: VueWrapper ): boolean {
+			return wrapper.findComponent( SchemaEditor ).find( '.rename-stub' ).exists();
 		}
 
 		async function openedEditor(): Promise<VueWrapper> {
@@ -247,29 +272,43 @@ describe( 'SchemaEditorDialog', () => {
 			} ) );
 		}
 
-		it( 'tells the editor that Subjects may use a Schema the reader sees Subjects of', async () => {
-			schemasWithSubjects = [ 'TestSchema' ];
+		async function rename( wrapper: VueWrapper ): Promise<VueWrapper> {
+			await wrapper.findComponent( SchemaEditor ).get( '.rename-stub' ).trigger( 'click' );
+			await flushPromises();
 
-			expect( editorIsToldSubjectsMayUseSchema( await openedEditor() ) ).toBe( true );
-		} );
+			return wrapper.findComponent( PropertyRenameDialog );
+		}
 
-		it( 'tells the editor that no Subject uses a Schema the reader sees no Subjects of', async () => {
+		it( 'offers renaming once the wiki says the reader sees no Subjects of the Schema', async () => {
 			schemasWithSubjects = [ 'Other' ];
 
-			expect( editorIsToldSubjectsMayUseSchema( await openedEditor() ) ).toBe( false );
+			expect( renameOffered( await openedEditor() ) ).toBe( true );
 		} );
 
-		it( 'tells the editor that Subjects may use the Schema while the answer is on its way', async () => {
+		it( 'does not offer renaming a property of a Schema the reader sees Subjects of', async () => {
+			schemasWithSubjects = [ 'TestSchema' ];
+
+			expect( renameOffered( await openedEditor() ) ).toBe( false );
+		} );
+
+		it( 'offers renaming a property of a Schema Subjects use to a user with the right to', async () => {
+			schemasWithSubjects = [ 'TestSchema' ];
+			mayRenameUsedProperties = true;
+
+			expect( renameOffered( await openedEditor() ) ).toBe( true );
+		} );
+
+		it( 'does not offer renaming while the answer is on its way', async () => {
 			nextAnswerNeverLands();
 
-			expect( editorIsToldSubjectsMayUseSchema( await openedEditor() ) ).toBe( true );
+			expect( renameOffered( await openedEditor() ) ).toBe( false );
 		} );
 
-		it( 'tells the editor that Subjects may use the Schema when the wiki does not answer', async () => {
+		it( 'does not offer renaming when the wiki does not answer', async () => {
 			vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
 			vi.spyOn( subjectSummaryLookup, 'getSubjectSummaries' ).mockRejectedValueOnce( new Error( 'offline' ) );
 
-			expect( editorIsToldSubjectsMayUseSchema( await openedEditor() ) ).toBe( true );
+			expect( renameOffered( await openedEditor() ) ).toBe( false );
 		} );
 
 		it( 'asks again each time it opens', async () => {
@@ -279,16 +318,16 @@ describe( 'SchemaEditorDialog', () => {
 
 			await reopen( wrapper );
 
-			expect( editorIsToldSubjectsMayUseSchema( wrapper ) ).toBe( false );
+			expect( renameOffered( wrapper ) ).toBe( true );
 		} );
 
-		it( 'tells the editor that Subjects may use the Schema while the answer to a reopening is on its way', async () => {
+		it( 'does not offer renaming while the answer to a reopening is on its way', async () => {
 			const wrapper = await openedEditor();
 			nextAnswerNeverLands();
 
 			await reopen( wrapper );
 
-			expect( editorIsToldSubjectsMayUseSchema( wrapper ) ).toBe( true );
+			expect( renameOffered( wrapper ) ).toBe( false );
 		} );
 
 		it( 'goes by the latest answer when an earlier one lands late', async () => {
@@ -303,7 +342,7 @@ describe( 'SchemaEditorDialog', () => {
 			landEarlierAnswer( { subjects: [], nextCursor: null } );
 			await flushPromises();
 
-			expect( editorIsToldSubjectsMayUseSchema( wrapper ) ).toBe( true );
+			expect( renameOffered( wrapper ) ).toBe( false );
 		} );
 
 		it( 'goes by the Schema a host switches it to', async () => {
@@ -313,7 +352,48 @@ describe( 'SchemaEditorDialog', () => {
 			await wrapper.setProps( { initialSchema: newSchema( { title: 'Person' } ) } );
 			await flushPromises();
 
-			expect( editorIsToldSubjectsMayUseSchema( wrapper ) ).toBe( false );
+			expect( renameOffered( wrapper ) ).toBe( true );
+		} );
+
+		it( 'opens the rename dialog on the property, saying whether Subjects may use the Schema', async () => {
+			const renameDialog = await rename( await openedEditor() );
+
+			expect( renameDialog.props() ).toEqual( {
+				schemaName: 'TestSchema',
+				property: { savedName: 'Founded', currentName: 'Founded', otherPropertyNames: [ 'Website' ] },
+				subjectsMayUseSchema: false,
+			} );
+		} );
+
+		// From Codex 2.3 a dialog mounted inside another is teleported into it, where Escape closes both.
+		it( 'opens the rename dialog next to its own dialog rather than inside it', async () => {
+			const wrapper = await openedEditor();
+
+			await rename( wrapper );
+
+			expect( wrapper.findComponent( CdxDialog ).findComponent( PropertyRenameDialog ).exists() ).toBe( false );
+		} );
+
+		it( 'renames the property to the name chosen in the rename dialog, and closes it', async () => {
+			const wrapper = await openedEditor();
+			const renameDialog = await rename( wrapper );
+
+			renameDialog.vm.$emit( 'rename', 'Date founded' );
+			await flushPromises();
+
+			expect( renamedTo ).toBe( 'Date founded' );
+			expect( wrapper.findComponent( PropertyRenameDialog ).exists() ).toBe( false );
+		} );
+
+		it( 'keeps the name when the rename dialog closes without renaming', async () => {
+			const wrapper = await openedEditor();
+			const renameDialog = await rename( wrapper );
+
+			renameDialog.vm.$emit( 'close' );
+			await flushPromises();
+
+			expect( renamedTo ).toBeNull();
+			expect( wrapper.findComponent( PropertyRenameDialog ).exists() ).toBe( false );
 		} );
 	} );
 

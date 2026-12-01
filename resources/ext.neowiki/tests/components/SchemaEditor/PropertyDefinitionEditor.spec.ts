@@ -1,4 +1,5 @@
 import { DOMWrapper, flushPromises, VueWrapper } from '@vue/test-utils';
+import { ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -28,15 +29,15 @@ import SelectAttributesEditor from '@/components/SchemaEditor/Property/SelectAtt
 import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
 import { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { newNumberValue, newStringValue } from '@/domain/Value';
+import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import {
+	accessibleName,
 	createTestWrapper,
-	describedAs,
 	FieldProps,
 	findPropertyNameInput,
 	labelRows,
 	labelTextInputs,
 	precedes,
-	propertyNameIsLocked,
 	reportPartlyClearedDate,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
@@ -53,9 +54,9 @@ describe( 'PropertyDefinitionEditor', () => {
 
 	function newWrapper(
 		property: PropertyDefinition,
-		props: { otherPropertyNames?: string[]; nameLocked?: boolean } = {},
+		props: { otherPropertyNames?: string[] } = {},
 	): VueWrapper {
-		return createTestWrapper( PropertyDefinitionEditor, { property, otherPropertyNames: [], nameLocked: false, ...props } );
+		return createTestWrapper( PropertyDefinitionEditor, { property, otherPropertyNames: [], savedName: null, ...props } );
 	}
 
 	function unparseableInputMessage( wrapper: VueWrapper ): string | null {
@@ -87,7 +88,7 @@ describe( 'PropertyDefinitionEditor', () => {
 
 		return createTestWrapper(
 			PropertyDefinitionEditor,
-			{ property: newTextProperty(), otherPropertyNames: [], nameLocked: false },
+			{ property: newTextProperty(), otherPropertyNames: [], savedName: null },
 			{ [ Service.ComponentRegistry ]: componentRegistry },
 		);
 	}
@@ -696,49 +697,90 @@ describe( 'PropertyDefinitionEditor', () => {
 
 			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-property-editor-name-takenTitle' );
 		} );
+	} );
 
-		describe( 'locked names', () => {
-			function editorWithLockedName( props: { otherPropertyNames?: string[] } = {} ): VueWrapper {
-				return newWrapper( newTextProperty( { name: 'Birth date' } ), { nameLocked: true, ...props } );
-			}
+	describe( 'saved name', () => {
+		function renamingTo( newName: string | null, offered = true ): PropertyRenaming {
+			return { offered: ref( offered ), rename: vi.fn().mockResolvedValue( newName ) };
+		}
 
-			function editorWithChangeableName(): VueWrapper {
-				return newWrapper( newTextProperty( { name: 'Birth date' } ) );
-			}
+		function editorOnSavedName( renaming: PropertyRenaming | null, name = 'Founded' ): VueWrapper {
+			return createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property: newTextProperty( { name } ), otherPropertyNames: [ 'Website' ], savedName: 'Founded' },
+				renaming === null ? {} : { [ PropertyRenamingKey as symbol ]: renaming },
+			);
+		}
 
-			function nameDescription( wrapper: VueWrapper ): string[] {
-				return describedAs( wrapper, findPropertyNameInput( wrapper ) );
-			}
+		function renameButton( wrapper: VueWrapper ): DOMWrapper<Element> | undefined {
+			return wrapper.findAll( 'button' )
+				.find( ( button ) => accessibleName( button.element ) === 'neowiki-property-editor-rename-label' );
+		}
 
-			function nameHasInfoIcon( wrapper: VueWrapper ): boolean {
-				return wrapper.find( '.ext-neowiki-property-editor__name .cdx-label .cdx-icon' ).exists();
-			}
+		async function rename( wrapper: VueWrapper ): Promise<void> {
+			await renameButton( wrapper )!.trigger( 'click' );
+			await flushPromises();
+		}
 
-			it( 'keep a name the editor opens with from being typed over', () => {
-				expect( propertyNameIsLocked( editorWithLockedName() ) ).toBe( true );
+		it( 'heads the pane with the name rather than offering a field for it', () => {
+			const wrapper = editorOnSavedName( renamingTo( null ) );
+
+			expect( wrapper.find( 'h3' ).text() ).toBe( 'Founded' );
+			expect( findPropertyNameInput( wrapper ).exists() ).toBe( false );
+		} );
+
+		it( 'offers renaming beside the name while renaming is offered', () => {
+			expect( renameButton( editorOnSavedName( renamingTo( null ) ) )?.isVisible() ).toBe( true );
+		} );
+
+		it( 'does not show renaming while it is not offered', () => {
+			expect( renameButton( editorOnSavedName( renamingTo( null, false ) ) )?.isVisible() ?? false ).toBe( false );
+		} );
+
+		it( 'offers no renaming where nothing can rename the property', () => {
+			expect( renameButton( editorOnSavedName( null ) ) ).toBeUndefined();
+		} );
+
+		it( 'asks to rename the property under its saved and current names, beside the other names', async () => {
+			const renaming = renamingTo( null );
+
+			await rename( editorOnSavedName( renaming, 'Date founded' ) );
+
+			expect( renaming.rename ).toHaveBeenCalledWith( {
+				savedName: 'Founded',
+				currentName: 'Date founded',
+				otherPropertyNames: [ 'Website' ],
 			} );
+		} );
 
-			it( 'tell the user why the name cannot change', () => {
-				expect( nameDescription( editorWithLockedName() ) ).toEqual( [ 'neowiki-property-editor-name-locked' ] );
-			} );
+		it( 'renames the property to the name chosen in the rename dialog', async () => {
+			const wrapper = editorOnSavedName( renamingTo( 'Date founded' ) );
 
-			it( 'say nothing of a lock on a name that can change', () => {
-				expect( nameDescription( editorWithChangeableName() ) ).toEqual( [] );
-			} );
+			await rename( wrapper );
 
-			it( 'show an info icon beside the name', () => {
-				expect( nameHasInfoIcon( editorWithLockedName() ) ).toBe( true );
-			} );
+			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Date founded' );
+			expect( wrapper.find( 'h3' ).text() ).toBe( 'Date founded' );
+		} );
 
-			it( 'show no info icon beside a name that can change', () => {
-				expect( nameHasInfoIcon( editorWithChangeableName() ) ).toBe( false );
-			} );
+		// jsdom does not click a button on Enter; a browser does, on every autorepeat, unless the keydown is cancelled. A
+		// held Enter that renames in the dialog repeats on this button once the dialog closes.
+		it.each( [
+			[ 'lets a first Enter press the rename button', false, false ],
+			[ 'keeps the autorepeat of a held Enter from pressing the rename button', true, true ],
+		] )( '%s', ( _case, repeat, prevented ) => {
+			const keydown = new KeyboardEvent( 'keydown', { key: 'Enter', repeat, cancelable: true } );
 
-			it( 'show no error over a near-duplicate of another name', () => {
-				const wrapper = editorWithLockedName( { otherPropertyNames: [ 'birth date' ] } );
+			renameButton( editorOnSavedName( renamingTo( null ) ) )!.element.dispatchEvent( keydown );
 
-				expect( nameFieldProps( wrapper ).status ).toBe( 'default' );
-			} );
+			expect( keydown.defaultPrevented ).toBe( prevented );
+		} );
+
+		it( 'keeps the name when the rename dialog closes without renaming', async () => {
+			const wrapper = editorOnSavedName( renamingTo( null ) );
+
+			await rename( wrapper );
+
+			expect( wrapper.emitted( 'update:property-definition' ) ).toBeUndefined();
 		} );
 	} );
 } );

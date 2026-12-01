@@ -1,5 +1,5 @@
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest';
+import { describe, expect, it, vi, beforeEach, onTestFinished, type Mock } from 'vitest';
 import SchemaEditor, { type SchemaEditorExposes } from '@/components/SchemaEditor/SchemaEditor.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
 import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts';
@@ -24,7 +24,6 @@ import {
 	labelTextInputs,
 	pressKey,
 	pressOn,
-	propertyNameIsLocked,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
 	selectedText,
@@ -32,7 +31,8 @@ import {
 } from '../../VueTestHelpers.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import PaneDivider from '@/components/common/PaneDivider.vue';
-import { defineComponent, nextTick } from 'vue';
+import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
+import { defineComponent, nextTick, ref } from 'vue';
 import { createPinia } from 'pinia';
 
 // For the two tests whose selected property is a relation: the real editor mounts the schema
@@ -82,7 +82,6 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 	return mount( SchemaEditor, {
 		props: {
 			initialSchema: schema,
-			subjectsMayUseSchema: false,
 			...props,
 		},
 		slots: {
@@ -105,7 +104,7 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 // With the real property list, which focuses the row it is asked to select, attached to the document for the focus.
 function createWrapperWithPropertyList( schema: Schema, props: Record<string, unknown> = {} ): VueWrapper {
 	const wrapper = mount( SchemaEditor, {
-		props: { initialSchema: schema, subjectsMayUseSchema: false, ...props },
+		props: { initialSchema: schema, ...props },
 		slots: { name: SCHEMA_NAME_FIELD, schema: SCHEMA_FIELDS },
 		attachTo: document.body,
 		global: {
@@ -119,16 +118,19 @@ function createWrapperWithPropertyList( schema: Schema, props: Record<string, un
 	return wrapper;
 }
 
-function createWrapperWithPropertyEditor( schema: Schema, props: Record<string, unknown> = {} ): VueWrapper {
+function createWrapperWithPropertyEditor(
+	schema: Schema,
+	props: Record<string, unknown> = {},
+	provide: Record<symbol, unknown> = {},
+): VueWrapper {
 	return mount( SchemaEditor, {
 		props: {
 			initialSchema: schema,
-			subjectsMayUseSchema: false,
 			...props,
 		},
 		global: {
 			plugins: [ createPinia() ],
-			provide: NeoWikiTestServices.getServices(),
+			provide: { ...NeoWikiTestServices.getServices(), ...provide },
 			directives: {
 				tooltip: {},
 			},
@@ -303,6 +305,27 @@ describe( 'SchemaEditor', () => {
 		await flushPromises();
 
 		expect( document.activeElement ).not.toBe( wrapper.get( '.schema-name' ).element );
+	} );
+
+	// Its name is shown rather than typed, so its pane has no first field to take the focus.
+	it( 'leaves the focus on the row of a property the Schema opens with once it is clicked', async () => {
+		const wrapper = mount( SchemaEditor, {
+			props: { initialSchema: schemaWith( newTextProperty( { name: 'Alpha' } ), newTextProperty( { name: 'Beta' } ) ) },
+			attachTo: document.body,
+			global: {
+				plugins: [ createPinia() ],
+				provide: NeoWikiTestServices.getServices(),
+				directives: { tooltip: {} },
+				mocks: { $i18n: createI18nMock() },
+			},
+		} );
+		onTestFinished( () => wrapper.unmount() );
+		const betaRow = wrapper.findAll( '.ext-neowiki-property-list__item--property' )[ 1 ];
+
+		await betaRow.trigger( 'click' );
+		await flushPromises();
+
+		expect( document.activeElement ).toBe( betaRow.element );
 	} );
 
 	it( 'shows the Schema\'s row when the host asks', async () => {
@@ -777,7 +800,7 @@ describe( 'SchemaEditor', () => {
 		} );
 
 		it( 'keeps holding the text it cannot turn into a value while the property is renamed', async () => {
-			const wrapper = createWrapperWithPropertyEditor( schemaWithScore() );
+			const wrapper = createWrapperWithPropertyEditor( schemaWithScore(), { schemaIsNew: true } );
 			await reportUnparseableNumber( wrapper.findComponent( NumberInput ).find( 'input' ) );
 
 			await findPropertyNameInput( wrapper ).setValue( 'Points' );
@@ -883,7 +906,7 @@ describe( 'SchemaEditor', () => {
 					newTextProperty( { name: 'Score' } ),
 					newTextProperty( { name: 'Rank' } ),
 				] ),
-			} ) );
+			} ), { schemaIsNew: true } );
 			await findPropertyNameInput( wrapper ).setValue( 'Rank' );
 
 			await selectProperty( wrapper, 'Rank' );
@@ -917,7 +940,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { ctrlKey: true } );
+			await pressOn( wrapper.find( 'textarea' ), 'Enter', { ctrlKey: true } );
 			await afterQueuedTasks();
 			await flushPromises();
 
@@ -930,7 +953,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { metaKey: true } );
+			await pressOn( wrapper.find( 'textarea' ), 'Enter', { metaKey: true } );
 			await afterQueuedTasks();
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'New Property 1' );
@@ -961,7 +984,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { ctrlKey: true, repeat: true } );
+			await pressOn( wrapper.find( 'textarea' ), 'Enter', { ctrlKey: true, repeat: true } );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
 		} );
@@ -971,7 +994,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await pressOn( findPropertyNameInput( wrapper ), 'Enter' );
+			await pressOn( wrapper.find( 'textarea' ), 'Enter' );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
 		} );
@@ -982,7 +1005,7 @@ describe( 'SchemaEditor', () => {
 					newTextProperty( { name: 'Alpha' } ),
 					newTextProperty( { name: 'Beta' } ),
 				] ),
-			} ) );
+			} ), { schemaIsNew: true } );
 
 			await findPropertyNameInput( wrapper ).setValue( 'Beta' );
 			await flushPromises();
@@ -998,7 +1021,7 @@ describe( 'SchemaEditor', () => {
 					newTextProperty( { name: 'Beta' } ),
 					newTextProperty( { name: 'Gamma' } ),
 				] ),
-			} ) );
+			} ), { schemaIsNew: true } );
 
 			await selectProperty( wrapper, 'Beta' );
 
@@ -1056,9 +1079,13 @@ describe( 'SchemaEditor', () => {
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Title' );
 		} );
 
-		describe( 'while Subjects may use the Schema', () => {
+		describe( 'saved names', () => {
 			function editorOn( ...propertyNames: string[] ): VueWrapper {
-				return createWrapperWithPropertyEditor( schemaWithPropertiesNamed( ...propertyNames ), { subjectsMayUseSchema: true } );
+				return createWrapperWithPropertyEditor( schemaWithPropertiesNamed( ...propertyNames ) );
+			}
+
+			function nameIsTyped( wrapper: VueWrapper ): boolean {
+				return findPropertyNameInput( wrapper ).exists();
 			}
 
 			async function addProperty( wrapper: VueWrapper ): Promise<void> {
@@ -1066,36 +1093,43 @@ describe( 'SchemaEditor', () => {
 				await flushPromises();
 			}
 
-			it( 'locks the name of a property the Schema opens with', async () => {
-				const wrapper = editorOn( 'Title', 'Birth date', 'Score' );
-
-				await selectProperty( wrapper, 'Birth date' );
-
-				expect( propertyNameIsLocked( wrapper ) ).toBe( true );
-			} );
-
-			it( 'leaves the name of a property added since open to change', async () => {
-				const wrapper = editorOn( 'Birth date' );
-
-				await addProperty( wrapper );
-
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
-			} );
-
 			async function deleteProperty( wrapper: VueWrapper, name: string ): Promise<void> {
 				await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyDeleted', new PropertyName( name ) );
 			}
 
-			it( 'leaves the name of an added property open to change after a property with its generated name is deleted', async () => {
+			it( 'shows rather than offers to type the name of a property the Schema opens with', async () => {
+				const wrapper = editorOn( 'Title', 'Birth date', 'Score' );
+
+				await selectProperty( wrapper, 'Birth date' );
+
+				expect( nameIsTyped( wrapper ) ).toBe( false );
+				expect( wrapper.find( 'h3' ).text() ).toBe( 'Birth date' );
+			} );
+
+			it( 'offers to type the name of a property added since open', async () => {
+				const wrapper = editorOn( 'Birth date' );
+
+				await addProperty( wrapper );
+
+				expect( nameIsTyped( wrapper ) ).toBe( true );
+			} );
+
+			it( 'offers to type the name of a property the Schema being created opens with', () => {
+				const wrapper = createWrapperWithPropertyEditor( schemaWithPropertiesNamed( 'Birth date' ), { schemaIsNew: true } );
+
+				expect( nameIsTyped( wrapper ) ).toBe( true );
+			} );
+
+			it( 'offers to type the name of an added property after a property with its generated name is deleted', async () => {
 				const wrapper = editorOn( 'New Property 1', 'Title' );
 				await deleteProperty( wrapper, 'New Property 1' );
 
 				await addProperty( wrapper );
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
+				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'leaves a property added under the name of a deleted one open to change', async () => {
+			it( 'offers to type the name of a property added under the name of a deleted one', async () => {
 				const wrapper = editorOn( 'Birth date', 'Title' );
 				await deleteProperty( wrapper, 'Birth date' );
 				await addProperty( wrapper );
@@ -1104,45 +1138,99 @@ describe( 'SchemaEditor', () => {
 
 				await selectProperty( wrapper, 'Birth date' );
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
+				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'locks a deleted property\'s name in a Schema the host switches it to', async () => {
+			it( 'shows a deleted property\'s name in a Schema the host switches it to', async () => {
 				const wrapper = editorOn( 'Birth date', 'Title' );
 				await deleteProperty( wrapper, 'Birth date' );
 
 				await wrapper.setProps( { initialSchema: schemaWithPropertiesNamed( 'Birth date', 'Score' ) } );
 				await flushPromises();
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( true );
+				expect( nameIsTyped( wrapper ) ).toBe( false );
 			} );
 
-			it( 'leaves a name that breaks a rule open to change, since the wiki refuses the Schema with it', () => {
+			it( 'offers to type a name that breaks a rule, since the wiki refuses the Schema with it', () => {
 				const wrapper = editorOn( 'id', 'Title' );
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
+				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'keeps the earlier of two near-duplicate names locked, as renaming the later one is enough', () => {
+			it( 'shows the earlier of two near-duplicate names, as renaming the later one is enough', () => {
 				const wrapper = editorOn( 'Birth date', 'birth date', 'Title' );
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( true );
+				expect( nameIsTyped( wrapper ) ).toBe( false );
 			} );
 
-			it( 'leaves the later of two near-duplicate names open to change, since the wiki refuses the pair', async () => {
+			it( 'offers to type the later of two near-duplicate names, since the wiki refuses the pair', async () => {
 				const wrapper = editorOn( 'Birth date', 'birth date', 'Title' );
 
 				await selectProperty( wrapper, 'birth date' );
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
+				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'unlocks the names once no Subject turns out to use the Schema', async () => {
-				const wrapper = editorOn( 'Birth date' );
+			describe( 'renamed in the rename dialog', () => {
+				// Renames to each name in turn, and remembers what it was asked to rename.
+				function renamingTo( ...names: string[] ): PropertyRenaming & { rename: Mock } {
+					const rename = vi.fn();
+					names.forEach( ( name ) => rename.mockResolvedValueOnce( name ) );
 
-				await wrapper.setProps( { subjectsMayUseSchema: false } );
+					return { offered: ref( true ), rename };
+				}
 
-				expect( propertyNameIsLocked( wrapper ) ).toBe( false );
+				async function renameSelected( wrapper: VueWrapper ): Promise<void> {
+					await wrapper.findAll( 'button' )
+						.find( ( button ) => button.attributes( 'aria-label' ) === 'neowiki-property-editor-rename-label' )!
+						.trigger( 'click' );
+					await flushPromises();
+				}
+
+				async function editorRenamingBirthDate( renaming: PropertyRenaming ): Promise<VueWrapper> {
+					const wrapper = createWrapperWithPropertyEditor(
+						schemaWithPropertiesNamed( 'Title', 'Birth date', 'Score' ),
+						{},
+						{ [ PropertyRenamingKey as symbol ]: renaming },
+					);
+					await selectProperty( wrapper, 'Birth date' );
+
+					return wrapper;
+				}
+
+				it( 'renames the property in its place, staying on it', async () => {
+					const wrapper = await editorRenamingBirthDate( renamingTo( 'Date of birth' ) );
+
+					await renameSelected( wrapper );
+
+					expect( Object.keys( editedSchema( wrapper ).getPropertyDefinitions().asRecord() ) )
+						.toEqual( [ 'Title', 'Date of birth', 'Score' ] );
+					expect( selectedPropertyName( wrapper ) ).toBe( 'Date of birth' );
+				} );
+
+				it( 'keeps showing the name it has now', async () => {
+					const wrapper = await editorRenamingBirthDate( renamingTo( 'Date of birth' ) );
+
+					await renameSelected( wrapper );
+
+					expect( nameIsTyped( wrapper ) ).toBe( false );
+					expect( wrapper.find( 'h3' ).text() ).toBe( 'Date of birth' );
+				} );
+
+				it( 'renames it again from the name it was saved with', async () => {
+					const renaming = renamingTo( 'Date of birth', 'Born' );
+					const wrapper = await editorRenamingBirthDate( renaming );
+					await renameSelected( wrapper );
+					await selectProperty( wrapper, 'Score' );
+					await selectProperty( wrapper, 'Date of birth' );
+
+					await renameSelected( wrapper );
+
+					expect( renaming.rename ).toHaveBeenLastCalledWith( expect.objectContaining( {
+						savedName: 'Birth date',
+						currentName: 'Date of birth',
+					} ) );
+				} );
 			} );
 		} );
 	} );

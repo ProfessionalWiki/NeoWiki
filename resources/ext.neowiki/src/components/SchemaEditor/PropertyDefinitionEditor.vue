@@ -1,33 +1,40 @@
 <template>
 	<div class="ext-neowiki-property-editor">
+		<div
+			v-if="savedName !== null"
+			class="ext-neowiki-property-editor__header"
+		>
+			<h3 class="ext-neowiki-property-editor__name-heading">
+				{{ localProperty.name.toString() }}
+			</h3>
+			<!-- Holds its room while not offered, so that the fields below stay put when the offer comes. Native rather
+				than CdxButton, which clicks on the Enter keyup: the Enter that renames in the dialog is released here. -->
+			<button
+				v-if="renaming !== undefined"
+				class="cdx-button cdx-button--weight-quiet ext-neowiki-property-editor__rename"
+				type="button"
+				:style="renaming.offered.value ? undefined : { visibility: 'hidden' }"
+				:aria-label="$i18n( 'neowiki-property-editor-rename-label' ).text()"
+				@keydown.enter="ignoreAutorepeat"
+				@click="rename( savedName )"
+			>
+				{{ $i18n( 'neowiki-property-editor-rename' ).text() }}
+			</button>
+		</div>
 		<CdxField
+			v-else
 			class="ext-neowiki-property-editor__name"
 			:status="nameError === null ? 'default' : 'error'"
 			:messages="nameError === null ? {} : { error: nameError }"
 		>
 			<template #label>
 				{{ $i18n( 'neowiki-property-editor-name' ).text() }}
-				<CdxIcon
-					v-if="nameLocked"
-					v-tooltip="$i18n( 'neowiki-property-editor-name-locked' ).text()"
-					:icon="cdxIconInfo"
-					size="small"
-				/>
 			</template>
 			<CdxTextInput
 				ref="nameInput"
 				v-model="nameText"
 				input-type="text"
-				:readonly="nameLocked"
 			/>
-			<template
-				v-if="nameLocked"
-				#description
-			>
-				<span class="ext-neowiki-property-editor__name-locked">
-					{{ $i18n( 'neowiki-property-editor-name-locked' ).text() }}
-				</span>
-			</template>
 		</CdxField>
 
 		<LabelsInput
@@ -139,20 +146,25 @@ import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { computed, type Ref, ref, shallowRef, watch } from 'vue';
+import { computed, inject, type Ref, ref, shallowRef, watch } from 'vue';
 import { localTargetSchemaNames, type RelationProperty, RelationType, targetsDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
-import { canonicalPropertyName, propertyNameProblemBeside } from '@/domain/propertyNameRules.ts';
-import { propertyNameProblemMessage } from '@/components/SchemaEditor/propertyNameProblemMessage.ts';
+import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
+import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
+import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { inTypeSelectorOrder } from '@/components/SchemaEditor/typeSelectorOrder.ts';
 
 const props = defineProps<{
 	property: PropertyDefinition;
 	/** The names of the Schema's other properties, which this one cannot take. */
 	otherPropertyNames: string[];
-	/** Keeps the name the property has. */
-	nameLocked: boolean;
+	/**
+	 * The name the Schema was saved with, for a property it was saved with under a name the wiki accepts: such a name
+	 * is shown rather than typed, and changes only by renaming. Null for a property added since, or one whose name the
+	 * wiki refuses.
+	 */
+	savedName: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -186,28 +198,8 @@ const nameText = ref( openedName );
 
 const canonicalName = computed( (): string => canonicalPropertyName( nameText.value ) );
 
-const nameError = computed( (): string | null => {
-	// A locked name can only be a near-duplicate of another name, which the save names instead and which can change.
-	if ( props.nameLocked ) {
-		return null;
-	}
-
-	const name = canonicalName.value;
-
-	if ( name === '' ) {
-		return mw.message( 'neowiki-property-editor-name-required' ).text();
-	}
-
-	if ( props.otherPropertyNames.includes( name ) ) {
-		return mw.message( 'neowiki-property-editor-name-taken', name ).text();
-	}
-
-	// What the user types is stored in its canonical form, so only the name the editor opened with can be spelled
-	// otherwise.
-	const problem = propertyNameProblemBeside( nameText.value === openedName ? openedName : name, props.otherPropertyNames );
-
-	return problem === null ? null : propertyNameProblemMessage( problem );
-} );
+const nameError = computed( (): string | null =>
+	typedPropertyNameError( nameText.value, openedName, props.otherPropertyNames ) );
 
 // Typing the opened name back restores it as it is, even a name the wiki refuses: the save then says why, rather than
 // storing a name typed on the way.
@@ -223,12 +215,37 @@ const typedName = computed( (): string | null => {
 // property had it is taken once that property is deleted.
 watch( typedName, ( name ) => {
 	if ( name !== null ) {
-		localProperty.value = {
-			...localProperty.value,
-			name: new PropertyName( name )
-		};
+		renameTo( name );
 	}
 } );
+
+function renameTo( name: string ): void {
+	localProperty.value = {
+		...localProperty.value,
+		name: new PropertyName( name )
+	};
+}
+
+const renaming = inject( PropertyRenamingKey, undefined );
+
+async function rename( savedName: string ): Promise<void> {
+	const name = await renaming?.rename( {
+		savedName,
+		currentName: localProperty.value.name.toString(),
+		otherPropertyNames: props.otherPropertyNames
+	} ) ?? null;
+
+	if ( name !== null ) {
+		renameTo( name );
+	}
+}
+
+// A held Enter would open the dialog again once it renames, its focus back here.
+function ignoreAutorepeat( event: KeyboardEvent ): void {
+	if ( event.repeat ) {
+		event.preventDefault();
+	}
+}
 
 function updateRequired( required: boolean ): void {
 	updatePropertyAttributes( { required } );
@@ -381,9 +398,28 @@ defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusN
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
-@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-property-editor {
+	/* The button comes right after the name, which wraps beside it when long. */
+	&__header {
+		display: flex;
+		align-items: baseline;
+		gap: @spacing-50;
+	}
+
+	/* As the heading of the Subject label row's pane. */
+	&__name-heading {
+		min-width: 0;
+		margin: 0;
+		padding-block: 0;
+		font-size: @font-size-medium;
+		overflow-wrap: anywhere;
+	}
+
+	&__rename {
+		flex: none;
+	}
+
 	&__heading {
 		margin: @spacing-250 0 0;
 		padding: 0;
@@ -396,10 +432,5 @@ defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusN
 	&__display-attributes {
 		margin-top: @spacing-100;
 	}
-}
-
-/* Mouse users get it from the tooltip of the name's info icon, which screen readers cannot reach. */
-.ext-neowiki-property-editor__name-locked {
-	.ext-neowiki-visually-hidden();
 }
 </style>

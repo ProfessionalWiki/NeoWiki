@@ -1,0 +1,235 @@
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
+import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog.vue';
+import SummaryAction from '@/components/common/SummaryAction.vue';
+import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
+import { Service } from '@/NeoWikiServices.ts';
+import { accessibleName, createI18nMock, pressHeaderClose, selectedText, setupMwMock } from '../../VueTestHelpers.ts';
+
+enableAutoUnmount( afterEach );
+
+describe( 'PropertyRenameDialog', () => {
+	// How many Subjects each Schema has, as the wiki counts them.
+	let subjectCounts: () => Promise<Map<string, number>>;
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+		vi.unstubAllGlobals();
+	} );
+
+	beforeEach( () => {
+		subjectCounts = async () => new Map( [ [ 'Company', 3 ] ] );
+		setupMwMock( {
+			config: { wgNeoWikiSubjectCountsAvailable: true },
+			functions: [ 'config', 'message', 'msg', 'notify', 'language' ],
+			messages: { 'accesskey-save': 's' },
+		} );
+	} );
+
+	const FOUNDED: PropertyToRename = { savedName: 'Founded', currentName: 'Founded', otherPropertyNames: [ 'Website' ] };
+
+	async function mountDialog( subjectsMayUseSchema: boolean, property: PropertyToRename = FOUNDED ): Promise<VueWrapper> {
+		const wrapper = mount( PropertyRenameDialog, {
+			props: { schemaName: 'Company', property, subjectsMayUseSchema },
+			attachTo: document.body,
+			global: {
+				mocks: { $i18n: createI18nMock() },
+				stubs: { teleport: true },
+				provide: { [ Service.SubjectCountLookup ]: { getSubjectCounts: () => subjectCounts() } },
+			},
+		} );
+		await flushPromises();
+
+		return wrapper;
+	}
+
+	function inputNamed( wrapper: VueWrapper, name: string ): DOMWrapper<HTMLInputElement> | undefined {
+		return wrapper.findAll<HTMLInputElement>( 'input' ).find( ( input ) => accessibleName( input.element ).includes( name ) );
+	}
+
+	function nameInput( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> {
+		return inputNamed( wrapper, 'neowiki-property-rename-new-name' )!;
+	}
+
+	function confirmationInput( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> | undefined {
+		return inputNamed( wrapper, 'neowiki-property-rename-confirm' );
+	}
+
+	function renameButton( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement> {
+		return wrapper.findAll<HTMLButtonElement>( 'button' ).find( ( button ) => button.text() === 'neowiki-property-rename-button' )!;
+	}
+
+	async function typeName( wrapper: VueWrapper, name: string ): Promise<void> {
+		await nameInput( wrapper ).setValue( name );
+	}
+
+	async function typeConfirmation( wrapper: VueWrapper, text: string ): Promise<void> {
+		await confirmationInput( wrapper )!.setValue( text );
+	}
+
+	it( 'opens with the property\'s name selected, so that typing replaces it', async () => {
+		const wrapper = await mountDialog( true );
+
+		expect( selectedText( nameInput( wrapper ).element ) ).toBe( 'Founded' );
+	} );
+
+	it( 'says the rename is safe, and asks for no confirmation, when no Subject uses the Schema', async () => {
+		const wrapper = await mountDialog( false );
+
+		await typeName( wrapper, 'Date founded' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-safe' );
+		expect( confirmationInput( wrapper ) ).toBeUndefined();
+		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'warns how many Subjects use the Schema, and asks for confirmation, when Subjects may use it', async () => {
+		const wrapper = await mountDialog( true );
+
+		await typeName( wrapper, 'Date founded' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breaking-count3Founded' );
+		expect( confirmationInput( wrapper ) ).toBeDefined();
+	} );
+
+	it.each( [
+		[ 'is unknown', async (): Promise<Map<string, number>> => {
+			throw new Error( 'graph store down' );
+		} ],
+		[ 'lags behind with none', async (): Promise<Map<string, number>> => new Map() ],
+	] )( 'warns without a number while the count of Subjects %s', async ( _case, counts ) => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		subjectCounts = counts;
+		const wrapper = await mountDialog( true );
+
+		await typeName( wrapper, 'Date founded' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breakingFounded' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-property-rename-breaking-count' );
+	} );
+
+	it( 'keeps Rename disabled until the confirmation matches the Schema and saved name exactly', async () => {
+		const wrapper = await mountDialog( true );
+		await typeName( wrapper, 'Date founded' );
+
+		await typeConfirmation( wrapper, 'company/founded' );
+
+		expect( renameButton( wrapper ).element.disabled ).toBe( true );
+	} );
+
+	it( 'enables Rename once the confirmation matches the Schema and saved name', async () => {
+		const wrapper = await mountDialog( true );
+		await typeName( wrapper, 'Date founded' );
+
+		await typeConfirmation( wrapper, 'Company/Founded' );
+
+		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'names the confirmation field after the text to type', async () => {
+		const wrapper = await mountDialog( true );
+
+		expect( accessibleName( confirmationInput( wrapper )!.element ) ).toContain( 'Company/Founded' );
+	} );
+
+	it( 'copies the text to type', async () => {
+		const writeText = vi.fn().mockResolvedValue( undefined );
+		vi.stubGlobal( 'navigator', { clipboard: { writeText } } );
+		const wrapper = await mountDialog( true );
+
+		await wrapper.findAll( 'button' ).find( ( button ) => button.text() === 'neowiki-property-rename-copy' )!.trigger( 'click' );
+
+		expect( writeText ).toHaveBeenCalledWith( 'Company/Founded' );
+	} );
+
+	it( 'treats renaming a property back to its saved name as safe', async () => {
+		const wrapper = await mountDialog( true, { ...FOUNDED, currentName: 'Date founded' } );
+
+		await typeName( wrapper, 'Founded' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-restores' );
+		expect( confirmationInput( wrapper ) ).toBeUndefined();
+		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'keeps Rename disabled while the name is unchanged', async () => {
+		const wrapper = await mountDialog( false );
+
+		expect( renameButton( wrapper ).element.disabled ).toBe( true );
+	} );
+
+	it( 'says why the property cannot take the name typed', async () => {
+		const wrapper = await mountDialog( false );
+
+		await typeName( wrapper, 'Website' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-property-editor-name-takenWebsite' );
+		expect( renameButton( wrapper ).element.disabled ).toBe( true );
+	} );
+
+	it( 'renames the property to the canonical form of the name typed', async () => {
+		const wrapper = await mountDialog( false );
+		await typeName( wrapper, ' Date\u{00A0}founded' );
+
+		await renameButton( wrapper ).trigger( 'click' );
+
+		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
+	} );
+
+	// A browser presses the focused button with an Enter whose default is not prevented: once the dialog closes, that is
+	// the button that opened it.
+	it( 'renames on Enter, keeping the key from the button the focus returns to', async () => {
+		const wrapper = await mountDialog( false );
+		await typeName( wrapper, 'Date founded' );
+		const enter = new KeyboardEvent( 'keydown', { key: 'Enter', cancelable: true } );
+
+		nameInput( wrapper ).element.dispatchEvent( enter );
+
+		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
+		expect( enter.defaultPrevented ).toBe( true );
+	} );
+
+	it.each( [
+		[ 'the Enter that confirms an IME composition', { isComposing: true } ],
+		[ 'the autorepeat of a held Enter', { repeat: true } ],
+	] )( 'does not rename on %s', async ( _case, init ) => {
+		const wrapper = await mountDialog( false );
+		await typeName( wrapper, 'Date founded' );
+
+		await nameInput( wrapper ).trigger( 'keydown.enter', init );
+
+		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
+	} );
+
+	it( 'closes without renaming from its header', async () => {
+		const wrapper = await mountDialog( false );
+		await typeName( wrapper, 'Date founded' );
+
+		await pressHeaderClose( wrapper );
+
+		expect( wrapper.emitted( 'close' ) ).toHaveLength( 1 );
+		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
+	} );
+
+	it( 'keeps the save key from the dialog behind it while open', async () => {
+		const wrapper = mount(
+			{
+				components: { SummaryAction, PropertyRenameDialog },
+				template: '<SummaryAction help-text="" save-button-label="Save schema" :save-disabled="false" />' +
+					'<PropertyRenameDialog schema-name="Company" :property="property" :subjects-may-use-schema="false" />',
+				data: () => ( { property: FOUNDED } ),
+			},
+			{
+				global: {
+					mocks: { $i18n: createI18nMock() },
+					stubs: { teleport: true },
+					provide: { [ Service.SubjectCountLookup ]: { getSubjectCounts: () => subjectCounts() } },
+				},
+			},
+		);
+		await nextTick();
+
+		expect( wrapper.findAll( 'button' ).find( ( button ) => button.text() === 'Save schema' )!.attributes( 'accesskey' ) ).toBeUndefined();
+	} );
+} );
