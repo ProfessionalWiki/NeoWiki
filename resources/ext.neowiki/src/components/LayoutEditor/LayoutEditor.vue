@@ -41,6 +41,7 @@
 								<CdxTextArea
 									:model-value="description"
 									:placeholder="$i18n( 'neowiki-layout-editor-description-placeholder' ).text()"
+									rows="3"
 									@update:model-value="onDescriptionChanged"
 								/>
 							</CdxField>

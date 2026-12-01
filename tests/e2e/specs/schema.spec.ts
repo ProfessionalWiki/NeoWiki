@@ -51,6 +51,8 @@ test( 'the property editor shows a menu that runs past the bottom of its pane', 
 	await page.setViewportSize( { width: 1280, height: 600 } );
 
 	const dialog = await openSchemaEditor( page, schemaName );
+	// Lower in the pane, the menu may open upwards, and then never runs past the pane's bottom.
+	await typeSelect( dialog ).evaluate( ( select ) => select.scrollIntoView( { block: 'start' } ) );
 	await typeSelect( dialog ).click();
 	const lastOption = page.getByRole( 'option' ).last();
 	await lastOption.scrollIntoViewIfNeeded();

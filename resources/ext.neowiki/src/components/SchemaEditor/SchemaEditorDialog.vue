@@ -25,6 +25,7 @@
 						<CdxTextArea
 							v-model="description"
 							:placeholder="$i18n( 'neowiki-schema-editor-description-placeholder' ).text()"
+							rows="3"
 							@update:model-value="markChanged"
 						/>
 						<template #label>
