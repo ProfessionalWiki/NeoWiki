@@ -608,8 +608,16 @@ describe( 'PropertyDefinitionEditor', () => {
 				return newWrapper( newTextProperty( { name: 'Birth date' } ), { nameLocked: true, ...props } );
 			}
 
+			function editorWithChangeableName(): VueWrapper {
+				return newWrapper( newTextProperty( { name: 'Birth date' } ) );
+			}
+
 			function nameDescription( wrapper: VueWrapper ): string[] {
 				return describedAs( wrapper, findPropertyNameInput( wrapper ) );
+			}
+
+			function nameHasInfoIcon( wrapper: VueWrapper ): boolean {
+				return wrapper.find( '.ext-neowiki-property-editor__name .cdx-label .cdx-icon' ).exists();
 			}
 
 			it( 'keep a name the editor opens with from being typed over', () => {
@@ -621,9 +629,15 @@ describe( 'PropertyDefinitionEditor', () => {
 			} );
 
 			it( 'say nothing of a lock on a name that can change', () => {
-				const wrapper = newWrapper( newTextProperty( { name: 'Birth date' } ) );
+				expect( nameDescription( editorWithChangeableName() ) ).toEqual( [] );
+			} );
 
-				expect( nameDescription( wrapper ) ).toEqual( [] );
+			it( 'show an info icon beside the name', () => {
+				expect( nameHasInfoIcon( editorWithLockedName() ) ).toBe( true );
+			} );
+
+			it( 'show no info icon beside a name that can change', () => {
+				expect( nameHasInfoIcon( editorWithChangeableName() ) ).toBe( false );
 			} );
 
 			it( 'show no error over a near-duplicate of another name', () => {

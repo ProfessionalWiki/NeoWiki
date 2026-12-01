@@ -7,6 +7,12 @@
 		>
 			<template #label>
 				{{ $i18n( 'neowiki-property-editor-name' ).text() }}
+				<CdxIcon
+					v-if="nameLocked"
+					v-tooltip="$i18n( 'neowiki-property-editor-name-locked' ).text()"
+					:icon="cdxIconInfo"
+					size="small"
+				/>
 			</template>
 			<CdxTextInput
 				ref="nameInput"
@@ -18,8 +24,31 @@
 				v-if="nameLocked"
 				#description
 			>
-				{{ $i18n( 'neowiki-property-editor-name-locked' ).text() }}
+				<span class="ext-neowiki-property-editor__name-locked">
+					{{ $i18n( 'neowiki-property-editor-name-locked' ).text() }}
+				</span>
 			</template>
+		</CdxField>
+
+		<LabelsInput
+			ref="labelsInput"
+			v-model:labels="localProperty.labels"
+			:label="$i18n( 'neowiki-property-editor-labels' ).text()"
+			:description="$i18n( 'neowiki-property-editor-labels-description' ).text()"
+		/>
+
+		<CdxField :optional="true">
+			<template #label>
+				{{ $i18n( 'neowiki-property-editor-description' ).text() }}
+				<CdxIcon
+					v-tooltip="$i18n( 'neowiki-property-editor-description-info' ).text()"
+					:icon="cdxIconInfo"
+					size="small"
+				/>
+			</template>
+			<CdxTextArea
+				v-model="localProperty.description"
+			/>
 		</CdxField>
 
 		<CdxField>
@@ -33,21 +62,12 @@
 			/>
 		</CdxField>
 
-		<LabelsInput
-			ref="labelsInput"
-			v-model:labels="localProperty.labels"
-			:label="$i18n( 'neowiki-property-editor-labels' ).text()"
-			:description="$i18n( 'neowiki-property-editor-labels-description' ).text()"
+		<component
+			:is="componentRegistry.getAttributesEditor( localProperty.type )"
+			ref="attributesEditor"
+			:property="localProperty"
+			@update:property="updatePropertyAttributes"
 		/>
-
-		<CdxField>
-			<template #label>
-				{{ $i18n( 'neowiki-property-editor-description' ).text() }}
-			</template>
-			<CdxTextArea
-				v-model="localProperty.description"
-			/>
-		</CdxField>
 
 		<CdxField
 			class="ext-neowiki-property-editor__required ext-neowiki-severity-row"
@@ -68,12 +88,6 @@
 		</CdxField>
 
 		<component
-			:is="componentRegistry.getAttributesEditor( localProperty.type )"
-			ref="attributesEditor"
-			:property="localProperty"
-			@update:property="updatePropertyAttributes"
-		/>
-		<component
 			:is="componentRegistry.getValueEditingComponent( localProperty.type )"
 			v-if="takesInitialValue"
 			ref="defaultValueInput"
@@ -91,7 +105,8 @@ import { activeConstraints, withInitialSeverities } from '@/domain/initialConstr
 import type { Severity } from '@/domain/Severity.ts';
 import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/LabelsInput.vue';
-import { CdxCheckbox, CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import { CdxCheckbox, CdxField, CdxIcon, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
@@ -329,3 +344,12 @@ function unparseableInputMessage(): string | null {
 
 defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage } );
 </script>
+
+<style lang="less">
+@import ( reference ) '@/assets/mixins.less';
+
+/* Mouse users get it from the tooltip of the name's info icon, which screen readers cannot reach. */
+.ext-neowiki-property-editor__name-locked {
+	.ext-neowiki-visually-hidden();
+}
+</style>
