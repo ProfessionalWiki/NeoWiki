@@ -182,6 +182,7 @@
 	"neowiki-select-unknown-option": "(unknown option)",
 
 	"neowiki-property-editor-description": "Description",
+	"neowiki-property-editor-description-info": "Shown to editors as help when they enter a value, and on the Schema's page.",
 	"neowiki-edit-schema": "Edit schema",
 	"neowiki-editing-schema": "Editing $1 schema",
 	"neowiki-save-schema": "Save schema",
