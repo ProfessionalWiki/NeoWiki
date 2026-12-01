@@ -1,4 +1,4 @@
-import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
+import { flushPromises, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -18,7 +18,6 @@ import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
 import { ViewTypeRegistry } from '@/ViewTypeRegistry';
-import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import { newDateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
@@ -30,7 +29,6 @@ import RelationAttributesEditor from '@/components/SchemaEditor/Property/Relatio
 import { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { newNumberValue, newStringValue } from '@/domain/Value';
 import {
-	createI18nMock,
 	createTestWrapper,
 	describedAs,
 	FieldProps,
@@ -86,14 +84,11 @@ describe( 'PropertyDefinitionEditor', () => {
 			OPTIONAL_PROPERTY_TYPES,
 		);
 
-		return mount( PropertyDefinitionEditor, {
-			props: { property: newTextProperty(), otherPropertyNames: [], nameLocked: false },
-			global: {
-				provide: { ...NeoWikiTestServices.getServices(), [ Service.ComponentRegistry ]: componentRegistry },
-				directives: { tooltip: {} },
-				mocks: { $i18n: createI18nMock() },
-			},
-		} );
+		return createTestWrapper(
+			PropertyDefinitionEditor,
+			{ property: newTextProperty(), otherPropertyNames: [], nameLocked: false },
+			{ [ Service.ComponentRegistry ]: componentRegistry },
+		);
 	}
 
 	function offeredTypes( wrapper: VueWrapper ): string[] {

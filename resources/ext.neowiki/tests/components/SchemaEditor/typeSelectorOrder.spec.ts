@@ -17,7 +17,7 @@ function typesNeoWikiRegisters(): string[] {
 describe( 'inTypeSelectorOrder', () => {
 
 	it( 'lists the types of other extensions after NeoWiki\'s own, in the order they registered', () => {
-		expect( typesInSelectorOrder( [ 'color', 'text', 'shape', 'number' ] ).slice( 2 ) ).toEqual( [ 'color', 'shape' ] );
+		expect( typesInSelectorOrder( [ 'shape', 'text', 'color', 'number' ] ) ).toEqual( [ 'text', 'number', 'shape', 'color' ] );
 	} );
 
 	it( 'lists every Property Type NeoWiki registers before a type another extension registered first', () => {

@@ -296,13 +296,14 @@ export function unparseableAttributeMessage( attributesEditor: VueWrapper ): str
 export function createTestWrapper<TComponent extends DefineComponent<any, any, any>>(
 	component: Component,
 	props: InstanceType<TComponent>['$props'],
+	services: Record<string, unknown> = {},
 ): VueWrapper<InstanceType<TComponent>> {
 	return mount(
 		component,
 		{
 			props: props,
 			global: {
-				provide: NeoWikiTestServices.getServices(),
+				provide: { ...NeoWikiTestServices.getServices(), ...services },
 				directives: {
 					tooltip: {},
 				},
