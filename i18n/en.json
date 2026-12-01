@@ -88,7 +88,7 @@
 	"neowiki-property-editor-rename-label": "Rename property",
 	"neowiki-property-rename-title": "Rename property",
 	"neowiki-property-rename-new-name": "New name",
-	"neowiki-property-rename-safe": "No Subjects use this Schema, so no values are stored under this name.",
+	"neowiki-property-rename-safe": "No Subjects use this Schema, so renaming is safe unless Layouts, Mappings or queries use the current name.",
 	"neowiki-property-rename-restores": "This is the property's saved name, so the values stored under it keep showing.",
 	"neowiki-property-rename-breaking-title": "Renaming breaks existing references",
 	"neowiki-property-rename-breaking-subjects-count": "{{PLURAL:$1|One Subject uses|$1 Subjects use}} this Schema. {{PLURAL:$1|It|They}} will stop showing values stored under \"$2\".",
