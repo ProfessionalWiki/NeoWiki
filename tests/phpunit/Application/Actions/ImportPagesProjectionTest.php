@@ -67,6 +67,7 @@ class ImportPagesProjectionTest extends NeoWikiIntegrationTestCase {
 			subjectPageSource: $this->createMock( SubjectPageSource::class ),
 			pageContentSource: $this->createMock( PageContentSource::class ),
 			moduleContentSource: $this->createMock( PageContentSource::class ),
+			templateContentSource: $this->createMock( PageContentSource::class ),
 			mediaWikiContentSource: $this->createMock( PageContentSource::class ),
 			layoutContentSource: $this->createConfiguredMock(
 				LayoutContentSource::class,

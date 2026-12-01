@@ -56,6 +56,7 @@ class ImportPagesActionTest extends \MediaWikiIntegrationTestCase {
 			$this->subjectPageSource,
 			$this->pageContentSource,
 			$this->moduleContentSource,
+			$this->createMock( PageContentSource::class ),
 			$this->mediaWikiContentSource,
 			$this->layoutContentSource,
 			$this->mappingContentSource,

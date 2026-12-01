@@ -125,6 +125,7 @@ class ImportPagesDeletionTest extends MediaWikiIntegrationTestCase {
 			subjectPageSource: $this->createMock( SubjectPageSource::class ),
 			pageContentSource: $pageContentSource,
 			moduleContentSource: $this->createMock( PageContentSource::class ),
+			templateContentSource: $this->createMock( PageContentSource::class ),
 			mediaWikiContentSource: $this->createMock( PageContentSource::class ),
 			layoutContentSource: $this->createMock( LayoutContentSource::class ),
 			mappingContentSource: $this->createMock( MappingContentSource::class ),
