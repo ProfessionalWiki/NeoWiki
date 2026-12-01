@@ -28,6 +28,7 @@ use ProfessionalWiki\NeoWiki\Tests\ParseTimePermissionFixtures;
  * @covers \ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder
  * @covers \ProfessionalWiki\NeoWiki\Application\SubjectResolver
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\NeoWikiValueParserFunction
+ * @covers \ProfessionalWiki\NeoWiki\EntryPoints\SubjectLabelParserFunction
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\Scribunto\ScribuntoLuaLibrary
  * @group Database
  */
@@ -103,6 +104,13 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 		$this->assertContains(
 			self::READ_PAGE,
 			$this->pagesTheParseDependsOn( '{{#neowiki_value: Motto | page=' . self::READ_PAGE . ' }}' )
+		);
+	}
+
+	public function testReadingALabelByPageNameDependsOnThatPage(): void {
+		$this->assertContains(
+			self::READ_PAGE,
+			$this->pagesTheParseDependsOn( '{{#subject_label: page=' . self::READ_PAGE . ' }}' )
 		);
 	}
 

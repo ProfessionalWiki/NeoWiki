@@ -11,6 +11,7 @@ NeoWiki provides these parser functions for use in wikitext.
 | Render a Subject visually on the page | [`{{#view}}`](#view) |
 | Show the page's Main Subject in full, where you choose | [`{{#main_subject}}`](#main_subject) |
 | Insert one property's value inline as text | [`{{#neowiki_value}}`](#neowiki_value) |
+| Insert a Subject's label inline as text | [`{{#subject_label}}`](#subject_label) |
 | Add a button that creates a Subject | [`{{#create_subject}}`](#create_subject) |
 | Run a custom Cypher query and see the raw results | [`{{#cypher_raw}}`](#cypher_raw) |
 | Run a custom SPARQL query and see the raw results | [`{{#sparql_raw}}`](#sparql_raw) |
@@ -96,7 +97,8 @@ Any argument produces a visible parser error.
 
 ## `{{#neowiki_value}}`
 
-Returns the value of a single property from a Subject, formatted as a string.
+Returns the value of a single property from a Subject, formatted as a string. For the Subject's label, use
+[`{{#subject_label}}`](#subject_label).
 
 ### Syntax
 
@@ -160,6 +162,42 @@ Passing a value to another extension's parser function:
 ```
 {{#read-confirmation: audience={{#neowiki_value: Target audience}}}}
 ```
+
+## `{{#subject_label}}`
+
+Returns a Subject's label as HTML-escaped plain text (see [Output is plain text](#output-is-plain-text)).
+
+### Syntax
+
+```
+{{#subject_label: }}
+{{#subject_label: page=<pageName> }}
+{{#subject_label: subject=<subjectId> }}
+```
+
+### Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `page` | Read the Main Subject of the named page. Defaults to the current page. |
+| `subject` | Read the Subject with the given ID. Takes precedence over `page`. |
+
+### Notes
+
+- A Subject without a label shows its page name when it is that page's Main Subject and the page is not titled by a
+  Subject ID, and its Schema name otherwise.
+- Returns empty when the page has no Main Subject, the Subject does not exist, or its page is not readable (see
+  [Permissions](#permissions)).
+
+### Examples
+
+```
+'''{{#subject_label: }}''' was founded in {{#neowiki_value: Founded at}}.
+Parent company: [[ACME Inc|{{#subject_label: page=ACME Inc}}]]
+Process owner: {{#subject_label: subject=s1abc5def6ghi78}}
+```
+
+Positional arguments and unknown named arguments produce a visible parser error. An empty value counts as absent.
 
 ## `{{#create_subject}}`
 

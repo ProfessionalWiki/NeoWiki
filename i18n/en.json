@@ -300,6 +300,7 @@
 	"neowiki-view-error-conflicting-subject": "Subject specified both positionally and as a named subject argument.",
 	"neowiki-view-error-unknown-arg": "Unknown argument: $1",
 	"neowiki-main-subject-error-argument": "Unexpected argument: $1. This parser function takes no arguments: it always shows the page's Main Subject.",
+	"neowiki-subject-label-error-unknown-arg": "Unknown argument: $1. Choose the Subject with page= or subject=.",
 
 	"neowiki-schema-editor-summary-default": "Update schema via NeoWiki UI",
 	"neowiki-schema-editor-success": "Updated $1 schema",

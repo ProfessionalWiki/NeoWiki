@@ -64,6 +64,7 @@
 	"neowiki-view-error-conflicting-subject": "Error shown when {{#view}} receives a Subject ID as both a positional argument and a named <code>subject=</code> argument.",
 	"neowiki-view-error-unknown-arg": "Error shown when {{#view}} receives an unrecognized named argument. $1 is the offending argument name.",
 	"neowiki-main-subject-error-argument": "Error shown where {{#main_subject}} stands when it is called with an argument. Parameters:\n* $1 - the first argument given",
+	"neowiki-subject-label-error-unknown-arg": "Error shown inline where {{#subject_label}} stands when it is called with an argument other than <code>page=</code> or <code>subject=</code>. Do not translate <code>page=</code> and <code>subject=</code>. Parameters:\n* $1 - the offending argument, or its name when it has one",
 
 	"neowiki-page-tools-label": "Heading for the NeoWiki section in the MediaWiki sidebar (shown as a group label in legacy skins and inside the page tools menu in modern Vector).",
 	"neowiki-page-tools-create-subject": "Label for the link in the NeoWiki section of the sidebar that opens the Subject creator on the page being viewed, with that page preselected. The dialog creates the page's Main Subject if it has none, or another Subject otherwise. Pages that cannot open the creator link to [[Special:CreateSubject]] instead, under {{msg-mw|neowiki-sidebar-create-subject}}, which reads the same.",
