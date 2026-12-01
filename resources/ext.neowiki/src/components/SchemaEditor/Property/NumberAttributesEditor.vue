@@ -65,6 +65,7 @@
 				:model-value="precisionInput"
 				input-type="number"
 				min="0"
+				max="100"
 				@update:model-value="updatePrecision"
 				@unparseable-change="precisionUnparseable = $event"
 			/>
@@ -75,7 +76,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { CdxField } from '@wikimedia/codex';
-import { NumberProperty } from '@/domain/propertyTypes/Number.ts';
+import { isValidPrecision, NumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
 import type { Severity } from '@/domain/Severity.ts';
 import { AttributesEditorEmits, AttributesEditorExposes, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
@@ -116,9 +117,6 @@ watch( () => props.property.precision, ( newVal ) => {
 const parseNumber = ( value: string ): number | undefined =>
 	value ? Number( value ) : undefined;
 
-const isValidPrecision = ( value: number | undefined ): boolean =>
-	value === undefined || value >= 0;
-
 const updateMinimum = ( value: string ): void => {
 	minimumInput.value = value;
 
@@ -153,13 +151,13 @@ const updatePrecision = ( value: string ): void => {
 	precisionInput.value = value;
 	const numValue = parseNumber( value );
 
-	if ( isValidPrecision( numValue ) ) {
+	if ( numValue === undefined || isValidPrecision( numValue ) ) {
 		precisionError.value = null;
 		emit( 'update:property', { precision: numValue } );
 		return;
 	}
 
-	precisionError.value = mw.message( 'neowiki-property-editor-precision-non-negative' ).text();
+	precisionError.value = mw.message( 'neowiki-property-editor-precision-whole-number' ).text();
 };
 
 defineExpose<AttributesEditorExposes>( {

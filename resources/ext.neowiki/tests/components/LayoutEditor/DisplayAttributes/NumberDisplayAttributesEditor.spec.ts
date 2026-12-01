@@ -13,7 +13,7 @@ describe( 'NumberDisplayAttributesEditor', () => {
 	beforeEach( () => {
 		setupMwMock( {
 			messages: {
-				'neowiki-property-editor-precision-non-negative': 'Precision cannot be negative.',
+				'neowiki-property-editor-precision-whole-number': 'Enter a whole number from 0 to 100.',
 			},
 			functions: [ 'config', 'message' ],
 		} );
@@ -91,12 +91,12 @@ describe( 'NumberDisplayAttributesEditor', () => {
 		expect( emittedAttributes( wrapper ) ).toStrictEqual( [ { precision: undefined } ] );
 	} );
 
-	it( 'refuses a negative precision, saying why', async () => {
+	it.each( [ '-1', '101', '2.5' ] )( 'refuses a precision of %s, saying why', async ( precision ) => {
 		const wrapper = newWrapper( { displayAttributes: { precision: 1 } } );
 
-		await typePrecision( wrapper, '-1' );
+		await typePrecision( wrapper, precision );
 
-		expect( precisionField( wrapper ).messages ).toEqual( { error: 'Precision cannot be negative.' } );
+		expect( precisionField( wrapper ).messages ).toEqual( { error: 'Enter a whole number from 0 to 100.' } );
 		expect( emittedAttributes( wrapper ) ).toEqual( [] );
 	} );
 

@@ -17,7 +17,7 @@ describe( 'NumberAttributesEditor', () => {
 	beforeEach( () => {
 		setupMwMock( {
 			messages: {
-				'neowiki-property-editor-precision-non-negative': 'Precision cannot be negative.',
+				'neowiki-property-editor-precision-whole-number': 'Enter a whole number from 0 to 100.',
 				'neowiki-property-editor-min-exceeds-max': 'Minimum cannot exceed maximum.',
 			},
 			functions: [ 'config', 'message' ],
@@ -147,14 +147,14 @@ describe( 'NumberAttributesEditor', () => {
 	} );
 
 	describe( 'precision validation', () => {
-		it( 'shows error and does not emit when precision is negative', async () => {
+		it.each( [ '-1', '101', '2.5' ] )( 'shows error and does not emit when precision is %s, no whole number from 0 to 100', async ( precision ) => {
 			const wrapper = newWrapper();
 			const inputs = wrapper.findAllComponents( CdxTextInput );
 
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', '-5' );
+			await inputs[ 2 ].vm.$emit( 'update:modelValue', precision );
 
 			expect( getPrecisionFieldProps( wrapper ).status ).toBe( 'error' );
-			expect( getPrecisionFieldProps( wrapper ).messages ).toEqual( { error: 'Precision cannot be negative.' } );
+			expect( getPrecisionFieldProps( wrapper ).messages ).toEqual( { error: 'Enter a whole number from 0 to 100.' } );
 			expect( wrapper.emitted( 'update:property' ) ).toBeFalsy();
 		} );
 
@@ -265,16 +265,16 @@ describe( 'NumberAttributesEditor', () => {
 			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { precision: 3 } ] );
 		} );
 
-		it( 'emits undefined when input is cleared', async () => {
-			const wrapper = newWrapper( {
-				property: newNumberProperty( { minimum: 10 } ),
-			} );
-			const inputs = wrapper.findAllComponents( CdxTextInput );
+		it.each( [
+			[ 'minimum', '.number-attributes__minimum' ],
+			[ 'maximum', '.number-attributes__maximum' ],
+			[ 'precision', '.number-attributes__precision' ],
+		] as const )( 'emits undefined when the %s is cleared', async ( attribute, field ) => {
+			const wrapper = newWrapper( { property: newNumberProperty( { minimum: 10, maximum: 50, precision: 2 } ) } );
 
-			await inputs[ 0 ].vm.$emit( 'update:modelValue', '' );
+			await wrapper.find( `${ field } input` ).setValue( '' );
 
-			expect( wrapper.emitted( 'update:property' ) ).toBeTruthy();
-			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { minimum: undefined } ] );
+			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { [ attribute ]: undefined } ] ] );
 		} );
 	} );
 

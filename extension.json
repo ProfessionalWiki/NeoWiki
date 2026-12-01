@@ -745,7 +745,7 @@
 				"neowiki-property-editor-minimum",
 				"neowiki-property-editor-maximum",
 				"neowiki-property-editor-precision",
-				"neowiki-property-editor-precision-non-negative",
+				"neowiki-property-editor-precision-whole-number",
 				"neowiki-property-editor-min-exceeds-max",
 				"neowiki-property-editor-min-precision",
 				"neowiki-property-editor-min-precision-year",
