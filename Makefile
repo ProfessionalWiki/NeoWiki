@@ -308,7 +308,18 @@ _dev-tools-impl:
 # Only the bundled extensions/skins that Docker/SettingsTemplate.php loads are
 # fetched as submodules, not MediaWiki's full bundle, to keep the clone fast and
 # small. When you wfLoadExtension/wfLoadSkin something new there, add its
-# submodule to the list below.
+# submodule to this list: an existing clone fetches it on its next bootstrap.
+MW_BUNDLED_SUBMODULES := \
+	extensions/CodeEditor \
+	extensions/ParserFunctions \
+	extensions/Scribunto \
+	extensions/SyntaxHighlight_GeSHi \
+	extensions/VisualEditor \
+	extensions/WikiEditor \
+	skins/MonoBook \
+	skins/Timeless \
+	skins/Vector
+
 .PHONY: bootstrap
 bootstrap: ## Clone MW core into Docker/mediawiki/ and prep gitignored files (idempotent)
 	@if [ ! -d Docker/mediawiki/.git ]; then \
@@ -317,17 +328,11 @@ bootstrap: ## Clone MW core into Docker/mediawiki/ and prep gitignored files (id
 			--branch "$${MW_BRANCH:-REL1_43}" \
 			"$${MW_GIT_URL:-https://github.com/wikimedia/mediawiki}" \
 			Docker/mediawiki; \
-		echo "Fetching the bundled extensions/skins NeoWiki loads..."; \
-		git -C Docker/mediawiki submodule update --init --recursive --depth 1 \
-			extensions/CodeEditor \
-			extensions/ParserFunctions \
-			extensions/Scribunto \
-			extensions/SyntaxHighlight_GeSHi \
-			extensions/VisualEditor \
-			extensions/WikiEditor \
-			skins/MonoBook \
-			skins/Timeless \
-			skins/Vector; \
+	fi
+	@missing="$$(git -C Docker/mediawiki submodule status $(MW_BUNDLED_SUBMODULES) 2>/dev/null | sed -n 's/^-[0-9a-f]* //p')"; \
+	if [ -n "$$missing" ]; then \
+		echo "Fetching the bundled extensions/skins NeoWiki loads:" $$missing; \
+		git -C Docker/mediawiki submodule update --init --recursive --depth 1 $$missing; \
 	fi
 	@touch Docker/LocalSettings.local.php
 
