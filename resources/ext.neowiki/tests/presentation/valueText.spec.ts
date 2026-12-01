@@ -31,6 +31,10 @@ describe( 'valueText', () => {
 		expect( valueText( newNumberProperty( { precision: 2 } ), newNumberValue( 2024 ) ) ).toBe( '2024.00' );
 	} );
 
+	it( 'reads a number as entered when the precision of its property is out of range', () => {
+		expect( valueText( newNumberProperty( { precision: 101 } ), newNumberValue( 2024.5 ) ) ).toBe( '2024.5' );
+	} );
+
 	it( 'reads a yes-or-no value as a word', () => {
 		expect( valueText( newBooleanProperty(), newBooleanValue( true ) ) ).toBe( 'neowiki-boolean-true' );
 	} );

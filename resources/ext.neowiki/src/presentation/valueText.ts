@@ -1,6 +1,6 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { type Value, ValueType } from '@/domain/Value';
-import type { NumberProperty } from '@/domain/propertyTypes/Number';
+import { formatNumberForDisplay, type NumberProperty } from '@/domain/propertyTypes/Number';
 import { resolveSelectLabel, type SelectProperty, SelectType } from '@/domain/propertyTypes/Select';
 import { DateType, formatDateForDisplay } from '@/domain/propertyTypes/Date';
 import { DateTimeType, formatDateTimeForDisplay } from '@/domain/propertyTypes/DateTime';
@@ -16,7 +16,7 @@ export function valueText( property: PropertyDefinition, value: Value ): string 
 		case ValueType.String:
 			return joined( value.parts.filter( isText ).map( ( part ) => stringText( property, part ) ) );
 		case ValueType.Number:
-			return numberText( property as NumberProperty, value.number );
+			return formatNumberForDisplay( value.number, ( property as NumberProperty ).precision );
 		case ValueType.Boolean:
 			return mw.message( value.boolean ? 'neowiki-boolean-true' : 'neowiki-boolean-false' ).text();
 		case ValueType.MonolingualText:
@@ -37,10 +37,6 @@ function stringText( property: PropertyDefinition, part: string ): string {
 		default:
 			return part;
 	}
-}
-
-function numberText( property: NumberProperty, number: number ): string {
-	return property.precision === undefined ? number.toString() : number.toFixed( property.precision );
 }
 
 function isText( text: string ): boolean {

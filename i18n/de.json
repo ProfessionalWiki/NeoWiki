@@ -72,7 +72,6 @@
 	"neowiki-property-editor-minimum": "Minimum",
 	"neowiki-property-editor-maximum": "Maximum",
 	"neowiki-property-editor-precision": "Genauigkeit",
-	"neowiki-property-editor-precision-non-negative": "Die Genauigkeit darf nicht negativ sein.",
 	"neowiki-property-editor-min-exceeds-max": "Das Minimum darf das Maximum nicht überschreiten.",
 	"neowiki-property-editor-character-length": "Zeichenanzahl",
 	"neowiki-property-editor-length-whole-number": "Muss eine ganze Zahl von mindestens 1 sein.",

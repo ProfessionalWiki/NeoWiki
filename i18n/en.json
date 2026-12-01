@@ -91,7 +91,7 @@
 	"neowiki-property-editor-minimum": "Minimum",
 	"neowiki-property-editor-maximum": "Maximum",
 	"neowiki-property-editor-precision": "Precision",
-	"neowiki-property-editor-precision-non-negative": "Precision cannot be negative.",
+	"neowiki-property-editor-precision-whole-number": "Enter a whole number from 0 to 100.",
 	"neowiki-property-editor-min-exceeds-max": "Minimum cannot exceed maximum.",
 	"neowiki-property-editor-min-precision": "Minimum detail",
 	"neowiki-property-editor-min-precision-year": "A year (1984)",

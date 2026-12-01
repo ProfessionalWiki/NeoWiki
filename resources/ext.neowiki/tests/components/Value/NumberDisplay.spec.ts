@@ -54,6 +54,7 @@ describe( 'NumberDisplay', () => {
 		[ 0, 0, '0' ],
 		[ 0, 3, '0.000' ],
 		[ -0, 2, '0.00' ],
+		[ 0.5, 100, '0.5' + '0'.repeat( 99 ) ],
 
 		// Rounding
 		[ 0.51, 0, '1' ],
@@ -66,6 +67,15 @@ describe( 'NumberDisplay', () => {
 		} );
 
 		expect( wrapper.text() ).toBe( expected );
+	} );
+
+	test.each( [ -1, 101, 2.5 ] )( 'ignores a precision of %s, showing the number as entered', ( precision: number ): void => {
+		const wrapper = createWrapper( {
+			value: newNumberValue( 3.14159 ),
+			property: newNumberProperty( { precision } ),
+		} );
+
+		expect( wrapper.text() ).toBe( '3.14159' );
 	} );
 
 	it( 'returns empty string for wrong value type', () => {

@@ -19,6 +19,7 @@
 				:model-value="precisionInput"
 				input-type="number"
 				min="0"
+				max="100"
 				:placeholder="property.precision?.toString()"
 				@update:model-value="updatePrecision"
 				@unparseable-change="precisionUnparseable = $event"
@@ -48,7 +49,7 @@
 import { computed, nextTick, ref } from 'vue';
 import { CdxButton, CdxField, CdxIcon } from '@wikimedia/codex';
 import { cdxIconUndo } from '@wikimedia/codex-icons';
-import type { NumberProperty } from '@/domain/propertyTypes/Number.ts';
+import { isValidPrecision, type NumberProperty } from '@/domain/propertyTypes/Number.ts';
 import type { DisplayAttributesEditorEmits, DisplayAttributesEditorProps } from './DisplayAttributesEditorContract.ts';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
@@ -76,8 +77,8 @@ function updatePrecision( text: string ): void {
 
 	const precision = Number( text );
 
-	if ( precision < 0 ) {
-		precisionError.value = mw.message( 'neowiki-property-editor-precision-non-negative' ).text();
+	if ( !isValidPrecision( precision ) ) {
+		precisionError.value = mw.message( 'neowiki-property-editor-precision-whole-number' ).text();
 		return;
 	}
 

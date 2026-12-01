@@ -36,6 +36,17 @@ export class NumberType extends BasePropertyType<NumberProperty, NumberValue> {
 
 }
 
+export function formatNumberForDisplay( number: number, precision: number | undefined ): string {
+	return precision !== undefined && isValidPrecision( precision ) ? number.toFixed( precision ) : number.toString();
+}
+
+/**
+ * `toFixed` shows at most 100 digits after the decimal point.
+ */
+export function isValidPrecision( precision: number ): boolean {
+	return Number.isInteger( precision ) && precision >= 0 && precision <= 100;
+}
+
 type NumberPropertyAttributes = Omit<Partial<NumberProperty>, 'name'> & {
 	name?: string | PropertyName;
 };
