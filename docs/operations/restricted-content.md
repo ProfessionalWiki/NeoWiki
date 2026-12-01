@@ -17,7 +17,7 @@ reading ([Permissions](../api/rest-api.md#permissions)).
 | `{{#view}}` | The storing page's `read`, per viewer over REST | Nothing rendered |
 | Links in Recent changes and watchlists to a page titled by a Subject id, which show its Main Subject's label | The linked page's `read`, per viewer | The page title |
 | `{{#neowiki_value}}`, `{{#subject_label}}` and the `nw.` accessors | The storing page's `read`, as the parsing user | Empty output, `nil`, or an empty table |
-| `{{#cypher_raw}}`, `{{#sparql_raw}}`, `nw.query`, `nw.sparqlQuery` | The parsing user's [`neowiki-query`](../api/query-api.md#permissions), a whole-store read | An error box; in Lua, no results |
+| `{{#cypher_raw}}`, `{{#sparql_raw}}`, `{{#gallery}}`, `nw.query`, `nw.sparqlQuery` | The parsing user's [`neowiki-query`](../api/query-api.md#permissions), a whole-store read | An error box; in Lua, no results |
 | `POST /query/cypher`, `POST /query/sparql` | The caller's `neowiki-query` | `403` |
 | Graph-store status and rebuilds | The caller's `neowiki-admin` (`sysop` by default) | `403` |
 | Subject counts on Special:Schemas and `GET /subject-counts` | The reader's `neowiki-query`: the counts include Subjects on pages they cannot read | No counts; `GET /subject-counts` answers `403` |
@@ -38,11 +38,11 @@ $wgGroupPermissions['user']['neowiki-query'] = true;
 Check `Special:ListGroupRights`, then load a page with a raw query while logged out. OAuth consumers and bot
 passwords need no separate change.
 
-Saves, job-queue parses and Parsoid's REST renders run as the anonymous user, so a page using `{{#cypher_raw}}` or
-`{{#sparql_raw}}` shows an error box in place of the results to readers without the right, and `nw.query` and
-`nw.sparqlQuery` return no rows to them. Category membership a module derives from query results is recorded from
-those empty results. Readers who hold the right get [their own cached parse](../authoring/parser-functions.md) and see
-results.
+Saves, job-queue parses and Parsoid's REST renders run as the anonymous user, so a page using `{{#cypher_raw}}`,
+`{{#sparql_raw}}` or `{{#gallery}}` shows an error box in place of the results to readers without the right, and
+`nw.query` and `nw.sparqlQuery` return no rows to them. Category membership a module derives from query results is
+recorded from those empty results. Readers who hold the right get
+[their own cached parse](../authoring/parser-functions.md) and see results.
 
 ## Removing the Lua library
 

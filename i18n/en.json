@@ -290,6 +290,11 @@
 
 	"neowiki-sparql-raw-error-json-encode": "Failed to encode query result as JSON",
 	"neowiki-sparql-raw-error-not-configured": "This wiki has no SPARQL store, so SPARQL queries cannot run here.",
+	"neowiki-gallery-error-not-configured": "This wiki has no SPARQL store, so the gallery cannot run its query.",
+	"neowiki-gallery-error-invalid-size": "The gallery size must be a whole number of pixels from $2 to $3, not \"$1\".",
+	"neowiki-gallery-empty": "The query found no images.",
+	"neowiki-gallery-images-not-allowed": "{{PLURAL:$1|One image the query found is|$1 images the query found are}} not shown, as this wiki does not allow images from {{PLURAL:$1|its site|their sites}}.",
+	"neowiki-gallery-error-missing-columns": "The gallery query must select ?title and ?image.",
 
 	"neowiki-sparql-error-permission-denied": "You do not have permission to run SPARQL queries.",
 	"neowiki-sparql-error-empty-query": "The SPARQL query must not be empty.",

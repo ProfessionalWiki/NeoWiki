@@ -459,10 +459,11 @@ rebuilt: see [stale stores](maintenance.md#stale-stores), which also covers `$wg
 
 ### Querying a SPARQL store
 
-When at least one store is configured, three read-only query surfaces become available and target the **first**
+When at least one store is configured, four read-only query surfaces become available and target the **first**
 configured store:
 
-- The [`{{#sparql_raw}}`](../authoring/parser-functions.md#sparql_raw) parser function.
+- The [`{{#sparql_raw}}`](../authoring/parser-functions.md#sparql_raw) and
+  [`{{#gallery}}`](../authoring/parser-functions.md#gallery) parser functions.
 - The [`nw.sparqlQuery()`](../authoring/lua-api.md#nwsparqlquerysparql) Lua function.
 - The [`POST /neowiki/v0/query/sparql`](../api/query-api.md#sparql-query-endpoint) REST endpoint.
 

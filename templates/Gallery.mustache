@@ -1,0 +1,28 @@
+<div class="ext-neowiki-gallery" style="--ext-neowiki-gallery-size:{{size}}px">
+	{{#hasTiles}}
+	<ul class="ext-neowiki-gallery__grid">
+		{{#tiles}}
+		<li class="ext-neowiki-gallery__item">
+			{{#hasLink}}
+			<a class="ext-neowiki-gallery__image-frame" href="{{link}}" tabindex="-1" aria-hidden="true">
+				<img class="ext-neowiki-gallery__image" src="{{imageUrl}}" alt="{{title}}" loading="lazy">
+			</a>
+			<div class="ext-neowiki-gallery__title"><a href="{{link}}">{{title}}</a></div>
+			{{/hasLink}}
+			{{^hasLink}}
+			<div class="ext-neowiki-gallery__image-frame" aria-hidden="true">
+				<img class="ext-neowiki-gallery__image" src="{{imageUrl}}" alt="{{title}}" loading="lazy">
+			</div>
+			<div class="ext-neowiki-gallery__title">{{title}}</div>
+			{{/hasLink}}
+			{{#hasCaption}}
+			<div class="ext-neowiki-gallery__caption">{{caption}}</div>
+			{{/hasCaption}}
+		</li>
+		{{/tiles}}
+	</ul>
+	{{/hasTiles}}
+	{{#notes}}
+	<p class="ext-neowiki-gallery__note">{{.}}</p>
+	{{/notes}}
+</div>

@@ -632,6 +632,7 @@ class NeoWikiHooks {
 		$sparqlPlugin = NeoWikiExtension::getInstance()->getFirstSparqlPlugin();
 		if ( $sparqlPlugin === null ) {
 			self::registerUnconfiguredQueryFunction( $parser, 'sparql_raw', 'neowiki-sparql-raw-error-not-configured' );
+			self::registerUnconfiguredQueryFunction( $parser, 'gallery', 'neowiki-gallery-error-not-configured' );
 		} else {
 			$sparqlPlugin->registerParserFunctions( $parser );
 		}

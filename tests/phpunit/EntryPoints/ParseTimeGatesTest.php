@@ -22,6 +22,7 @@ use ProfessionalWiki\NeoWiki\Tests\ParseTimePermissionFixtures;
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\NeoWikiValueParserFunction
  * @covers \ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\EntryPoints\ParserFunction\CypherRawParserFunction
  * @covers \ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\EntryPoints\ParserFunction\SparqlRawParserFunction
+ * @covers \ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\EntryPoints\ParserFunction\GalleryParserFunction
  * @group Database
  */
 class ParseTimeGatesTest extends NeoWikiIntegrationTestCase {
@@ -105,6 +106,15 @@ class ParseTimeGatesTest extends NeoWikiIntegrationTestCase {
 
 		$this->assertStringContainsString( 'You do not have permission to run SPARQL queries.', $html );
 		$this->assertStringNotContainsString( 'mw-neowiki-sparql-result', $html );
+	}
+
+	public function testAnonymousParseWithoutTheQueryRightRendersAGalleryErrorEvenThoughTheRequestIsASysops(): void {
+		$this->configureAnUnreachableSparqlStore();
+		$this->grantTheQueryRightToSysopsOnly();
+
+		$html = $this->parseAs( ParserOptions::newFromAnon(), '{{#gallery: SELECT ?title ?image WHERE { ?s ?p ?o } }}' );
+
+		$this->assertStringContainsString( 'You do not have permission to run SPARQL queries.', $html );
 	}
 
 }

@@ -13,6 +13,7 @@ NeoWiki provides these parser functions for use in wikitext.
 | Insert one property's value inline as text | [`{{#neowiki_value}}`](#neowiki_value) |
 | Insert a Subject's label inline as text | [`{{#subject_label}}`](#subject_label) |
 | Add a button that creates a Subject | [`{{#create_subject}}`](#create_subject) |
+| Show the images a SPARQL query finds as a gallery | [`{{#gallery}}`](#gallery) |
 | Run a custom Cypher query and see the raw results | [`{{#cypher_raw}}`](#cypher_raw) |
 | Run a custom SPARQL query and see the raw results | [`{{#sparql_raw}}`](#sparql_raw) |
 
@@ -23,7 +24,7 @@ For definitions of terms like Subject, Schema, and Layout, see the [Glossary](..
 ## Permissions
 
 Every parser function reads as the user the page is parsed for. Subjects that user cannot read are
-treated as absent. `{{#cypher_raw}}` and `{{#sparql_raw}}` need the `neowiki-query` right.
+treated as absent. `{{#cypher_raw}}`, `{{#sparql_raw}}` and `{{#gallery}}` need the `neowiki-query` right.
 `{{#view}}` and `{{#main_subject}}` only place a marker at parse time; the Subject they show is fetched
 per viewer over the REST API, under that viewer's permissions. Output of the other functions is
 cached separately for readers with different groups or rights, so it tracks page access only where
@@ -245,6 +246,68 @@ Renders a button that opens the Subject creator without leaving the page.
 Positional arguments, unknown named arguments, a Schema that does not exist or whose Subjects are
 [dependent](../glossary.md#dependent-subject), and an unusable page title produce a visible parser error. An empty value
 counts as absent.
+
+## `{{#gallery}}`
+
+Runs a SPARQL query and shows the images it finds as a grid, each with its title below it. Runs only when a
+[SPARQL store](../operations/installation.md#optional-sparql-graph-stores) is configured; on a wiki without one, it
+shows an error saying so.
+
+### Syntax
+
+```
+{{#gallery: <sparqlQuery>}}
+{{#gallery: <sparqlQuery> | size=<pixels>}}
+```
+
+### Parameters
+
+| Parameter | Description |
+|-----------|-------------|
+| `<sparqlQuery>` (positional) | Required. A SPARQL `SELECT` query selecting the [columns](#columns) below. |
+| `size=<pixels>` | Width of each thumbnail in pixels, a whole number from 50 to 1000, optionally followed by `px`. Defaults to 160. Any other value produces a visible parser error. |
+
+### Columns
+
+The query selects these variables; the others it selects are ignored.
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `?title` | Yes | Shown below the image, and as its alternative text. |
+| `?image` | Yes | The image URL. |
+| `?page` | No | Name of the page the title and image link to. |
+| `?item` | No | A Subject IRI of this wiki, linked to through Special:Subject where the row has no `?page`. |
+| `?caption` | No | Shown below the title. |
+
+A row without a title or an image is left out. The gallery shows an image from another site only where
+`$wgAllowExternalImages` or `$wgAllowExternalImagesFrom` allows it, and says how many images it does not show.
+
+### Notes
+
+- A `|` in the query, such as a SPARQL path alternative, needs no escaping, but MediaWiki drops the spaces around it:
+  inside a string, write it as `{{!}}`. `}}` ends the function, so write a query's closing braces with a space
+  between them.
+- Requires the `neowiki-query` right (see [Permissions](#permissions)). Without it, or when the query fails, the
+  gallery shows the reason in place of the images.
+- Pages are projected into named graphs, so which of them an unscoped query reaches depends on the store — see
+  [RDF Export](../api/rdf-export.md#iri-scheme).
+
+### Examples
+
+The artworks located at the Subject `sEpfwJLnxyQy6vR`, linked to their pages and captioned with their creator, on a
+wiki whose [base URI](../api/rdf-export.md#iri-scheme) is `https://wiki.example`:
+
+```
+{{#gallery: PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX neo: <https://wiki.example/ontology/>
+PREFIX neo-subj: <https://wiki.example/entity/>
+PREFIX Artwork: <https://wiki.example/prop/Artwork/>
+SELECT DISTINCT ?title ?image ?page ?caption WHERE {
+  ?item Artwork:Located_at neo-subj:sEpfwJLnxyQy6vR ; rdfs:label ?title ; Artwork:Image ?image .
+  OPTIONAL { ?p neo:hasSubject ?item ; neo:pageName ?page }
+  OPTIONAL { ?item Artwork:Creator ?c . ?c rdfs:label ?caption }
+} ORDER BY ?title }}
+```
 
 ## `{{#cypher_raw}}`
 

@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql;
 
+use MediaWiki\Html\TemplateParser;
 use MediaWiki\Http\HttpRequestFactory;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Permissions\Authority;
@@ -14,12 +15,14 @@ use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\ProjectionR
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\SparqlQueryLimits;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\SparqlQueryService;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\EntryPoints\Lua\SparqlQueryRunner;
+use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\EntryPoints\ParserFunction\GalleryParserFunction;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\EntryPoints\ParserFunction\SparqlRawParserFunction;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\HttpSparqlQueryEndpoint;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\HttpSparqlUpdateEndpoint;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\SparqlProjectionStore;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedRawQueryAuthorizer;
 use ProfessionalWiki\NeoWiki\Infrastructure\Rdf\HardfRdfSerializer;
+use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 use ProfessionalWiki\NeoWiki\SparqlStoreConfig;
 use Psr\Log\LoggerInterface;
 
@@ -39,7 +42,7 @@ readonly class SparqlPlugin {
 	public function __construct(
 		private SparqlStoreConfig $store,
 		ProjectionResolver $projectionResolver,
-		RdfNamespaces $namespaces,
+		private RdfNamespaces $namespaces,
 		private HttpRequestFactory $httpRequestFactory,
 		LoggerInterface $logger,
 	) {
@@ -94,10 +97,25 @@ readonly class SparqlPlugin {
 				return $this->newRawParserFunction( $parser )->handle( $parser, $query );
 			}
 		);
+		$parser->setFunctionHook(
+			'gallery',
+			function ( Parser $parser, string ...$args ): array {
+				return $this->newGalleryParserFunction( $parser )->handle( $parser, ...$args );
+			}
+		);
 	}
 
 	public function newRawParserFunction( Parser $parser ): SparqlRawParserFunction {
 		return new SparqlRawParserFunction( $this->newParseTimeQueryService( $parser ), SparqlQueryLimits::defaultTier() );
+	}
+
+	private function newGalleryParserFunction( Parser $parser ): GalleryParserFunction {
+		return new GalleryParserFunction(
+			$this->newParseTimeQueryService( $parser ),
+			SparqlQueryLimits::defaultTier(),
+			$this->namespaces->subjectIriBase(),
+			new TemplateParser( NeoWikiExtension::getInstance()->getNeoWikiRootDirectory() . '/templates' ),
+		);
 	}
 
 	public function newLuaQueryRunner( Parser $parser ): SparqlQueryRunner {
