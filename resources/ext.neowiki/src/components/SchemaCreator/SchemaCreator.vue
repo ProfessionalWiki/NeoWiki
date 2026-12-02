@@ -55,7 +55,7 @@
 						</template>
 					</CdxCheckbox>
 					<!-- Outside the checkbox's label, which would take its name into the checkbox's own. A toggle rather
-						than a tooltip: a tap shows it too, and Escape is left to the dialog. -->
+						than a tooltip: a tap shows it too, and Escape is left to what is around it. -->
 					<CdxButton
 						weight="quiet"
 						:aria-label="$i18n( 'neowiki-schema-creator-dependent-info-label' ).text()"
@@ -101,6 +101,7 @@ import { Schema } from '@/domain/Schema.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useControlledSubjectRight } from '@/composables/useControlledSubjectRight.ts';
+import { focusOnceDialogOpens } from '@/codex/dialogFirstFocus.ts';
 import type { SaveBlocker } from '@/components/common/SaveBlocker.ts';
 
 const props = withDefaults( defineProps<{
@@ -138,11 +139,10 @@ const schemaEditorRef = ref<SchemaEditorExposes | null>( null );
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let requestSequence = 0;
 
-// The name, the first of the fields the editor opens on, is the field to fill in first. A task later: Codex focuses
-// the dialog's first focusable element, the Schema's row, one or two ticks after it opens, and would otherwise win.
-// Focusing it sooner would also stop Codex returning the focus on close.
+// The name, the first of the fields the editor opens on, is the field to fill in first, rather than the Schema's row,
+// the first focusable element, which Codex focuses.
 onMounted( async () => {
-	setTimeout( () => schemaEditorRef.value?.showSchema() );
+	focusOnceDialogOpens( () => schemaEditorRef.value?.showSchema() );
 
 	// A duplicate starts with what the duplicated Schema declares, which a user who may not make the declaration
 	// could not save.

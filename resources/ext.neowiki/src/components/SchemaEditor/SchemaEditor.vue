@@ -4,14 +4,17 @@
 		:start-pane="{ ...PROPERTY_LIST_SIZE, resizeLabel: $i18n( 'neowiki-schema-editor-resize-property-list' ).text() }"
 		:stacks-below-desktop="true"
 		@keydown.capture="onKeydown"
+		@keyup.capture="onKeyup"
 	>
 		<template #start>
 			<PropertyList
+				ref="propertyList"
 				:properties="currentSchema.getPropertyDefinitions()"
 				:selection="selection"
 				:shows-label-row="!subjectsAreDependent"
 				:status-of="statusOf"
 				@select="moveSelectionTo"
+				@open="openRow"
 				@add-property="addProperty"
 				@property-deleted="onPropertyDeleted"
 				@property-reordered="onPropertyReordered"
@@ -45,7 +48,6 @@
 				:property="selectedProperty as PropertyDefinition"
 				:other-property-names="otherPropertyNames"
 				:name-locked="selectedNameLocked"
-				:select-name="selectedPropertyName === createdPropertyName"
 				@update:property-definition="onPropertyUpdated"
 			/>
 			<template v-else>
@@ -64,7 +66,7 @@
 import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
 import { Schema } from '@/domain/Schema.ts';
 import { ComponentPublicInstance, computed, nextTick, provide, ref, watch } from 'vue';
-import PropertyList from '@/components/SchemaEditor/PropertyList.vue';
+import PropertyList, { type PropertyListExposes } from '@/components/SchemaEditor/PropertyList.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
 import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts';
 import PropertyDefinitionEditor, { type PropertyDefinitionEditorExposes } from '@/components/SchemaEditor/PropertyDefinitionEditor.vue';
@@ -78,6 +80,8 @@ import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
 import { propertyNameProblemBeside, propertyNameProblemsInSchema } from '@/domain/propertyNameRules.ts';
 import { propertyNameProblemMessage } from '@/components/SchemaEditor/propertyNameProblemMessage.ts';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
+import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
+import { isComposing } from '@/composables/useKeyPress.ts';
 
 const props = withDefaults( defineProps<{
 	initialSchema: Schema;
@@ -185,18 +189,21 @@ watch( () => props.initialSchema, ( schema ) => {
 } );
 
 const detail = ref<HTMLElement | null>( null );
+const propertyList = ref<PropertyListExposes | null>( null );
 
-// The first of the Schema's fields takes the focus once the Schema's row is chosen, as a property's name does when its
-// editor mounts: a tick after the change renders, after the list has focused the row. Not on opening, which is no
-// change: the host decides where the focus goes then.
-watch( selection, async ( row ) => {
-	if ( row.kind !== 'schema' ) {
-		return;
+useEscapeLayer( detail, true, () => propertyList.value?.focusSelectedRow() );
+
+// The selected row's first field takes the focus once the row is opened. The Label row's pane has no field, so the
+// focus goes to the row.
+function focusDetail(): void {
+	if ( selection.value.kind === 'property' ) {
+		propertyDefinitionEditor.value?.focusName( selectedPropertyName.value === createdPropertyName.value );
+	} else if ( selection.value.kind === 'schema' ) {
+		focusSchemaFields();
+	} else {
+		propertyList.value?.focusSelectedRow();
 	}
-
-	await nextTick();
-	focusSchemaFields();
-} );
+}
 
 function focusSchemaFields(): void {
 	if ( detail.value !== null ) {
@@ -260,6 +267,23 @@ function moveSelectionTo( row: PropertyListRow ): void {
 	}
 }
 
+async function openRow( row: PropertyListRow ): Promise<void> {
+	if ( isSelected( row ) ) {
+		focusDetail();
+		return;
+	}
+
+	moveSelectionTo( row );
+
+	if ( !isSelected( row ) ) {
+		propertyList.value?.focusSelectedRow();
+		return;
+	}
+
+	await nextTick();
+	focusDetail();
+}
+
 // Leaving the selected row rebuilds the fields in its pane, which would drop text they cannot
 // read while the user can still see it: the user is told to deal with that text first.
 function leaveSelectedRow( leave: () => void ): void {
@@ -283,6 +307,7 @@ function addProperty(): void {
 		currentSchema.value = currentSchema.value.withAddedPropertyDefinition( newProperty );
 		createdPropertyName.value = newProperty.name.toString();
 		select( propertyRow( newProperty.name.toString() ) );
+		nextTick( focusDetail );
 		emit( 'change' );
 	} );
 }
@@ -307,27 +332,54 @@ function generateUniquePropertyName(): PropertyName {
 	return new PropertyName( `New Property ${ counter }` );
 }
 
-// Caught on its way down, as Codex menus and chip inputs stop Enter, and acted on once the focused
-// control is done with it, so a chip still being typed is committed rather than dropped.
+// Ctrl+Enter or Cmd+Enter adds a property. Caught on its way down, as Codex menus and chip inputs stop Enter, and
+// acted on once the focused control is done with that keydown, so a chip still being typed is committed rather than
+// dropped. On the keydown, as a Mac browser sends no keyup for a key released while Cmd is down. Its keyup, where one
+// comes, goes no further: the focused button would click on it.
+let addingProperty = false;
+
 function onKeydown( event: KeyboardEvent ): void {
-	if ( isAddPropertyShortcut( event ) ) {
+	if ( event.key !== 'Enter' || isComposing( event ) ) {
+		return;
+	}
+
+	const shortcut = event.ctrlKey || event.metaKey;
+
+	if ( shortcut ) {
 		event.preventDefault();
-		setTimeout( addProperty );
+	}
+
+	if ( !event.repeat ) {
+		addingProperty = shortcut;
+
+		if ( shortcut ) {
+			setTimeout( addProperty );
+		}
 	}
 }
 
-// Not the Enter that confirms an IME composition, nor the autorepeat of a held key.
-function isAddPropertyShortcut( event: KeyboardEvent ): boolean {
-	return event.key === 'Enter' && ( event.ctrlKey || event.metaKey ) && !event.isComposing && !event.repeat;
+function onKeyup( event: KeyboardEvent ): void {
+	if ( event.key === 'Enter' && addingProperty ) {
+		addingProperty = false;
+		event.stopPropagation();
+	}
 }
 
 function onPropertyDeleted( name: PropertyName ): void {
+	const deletedSelected = selectedPropertyName.value === name.toString();
+	const names = propertyNames.value;
+	const index = names.indexOf( name.toString() );
+
 	currentSchema.value = currentSchema.value.withRemovedPropertyDefinition( name );
 	deletedPropertyNames.value = [ ...deletedPropertyNames.value, name.toString() ];
 
-	if ( selectedPropertyName.value === name.toString() ) {
-		select( defaultRow() );
+	if ( deletedSelected ) {
+		const neighbour = names[ index + 1 ] ?? names[ index - 1 ];
+		select( neighbour === undefined ? defaultRow() : propertyRow( neighbour ) );
 	}
+
+	// The focus was on the deleted row or its button, which are gone.
+	propertyList.value?.focusSelectedRow();
 
 	touchedPropertyNames.value.delete( name.toString() );
 	emit( 'change' );
@@ -501,7 +553,7 @@ const revealErrors = (): void => {
 	const blocker = saveBlocker();
 
 	if ( blocker !== null ) {
-		moveSelectionTo( blocker.propertyName === undefined ? SCHEMA_ROW : propertyRow( blocker.propertyName ) );
+		openRow( blocker.propertyName === undefined ? SCHEMA_ROW : propertyRow( blocker.propertyName ) );
 	}
 };
 
@@ -509,7 +561,9 @@ defineExpose<SchemaEditorExposes>( {
 	getSchema: (): Schema => currentSchema.value as Schema,
 	saveBlocker,
 	revealErrors,
-	showSchema: (): void => isSelected( SCHEMA_ROW ) ? focusSchemaFields() : moveSelectionTo( SCHEMA_ROW )
+	showSchema: (): void => {
+		openRow( SCHEMA_ROW );
+	}
 } );
 </script>
 

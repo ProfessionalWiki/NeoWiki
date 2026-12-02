@@ -18,8 +18,7 @@
 			:aria-controls="menuId"
 			aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
 			data-mw-neowiki-reorder-handle=""
-			@click="onClick"
-			@pointerdown="keyHandledClick = false"
+			@click="menuButton.onClick"
 			@keydown="onKeydown"
 			@blur="expanded = false"
 		>
@@ -45,14 +44,12 @@ import { computed, ref, watch } from 'vue';
 import { CdxButton, CdxIcon, CdxMenu, useFloatingMenu, useGeneratedId } from '@wikimedia/codex';
 import { cdxIconDraggable } from '@wikimedia/codex-icons';
 import { isReorderMove, positionAfter, REORDER_HANDLE_SELECTOR, reorderMenuItems, type ReorderMove } from '@/components/common/reordering.ts';
+import { useMenuButton } from '@/codex/menuButtonEnter.ts';
+import { altArrowStep } from '@/composables/useListKeys.ts';
 
 /**
  * The handle an item of a reorderable list is dragged by. Clicked, it offers moves that need no
  * dragging; Alt+ArrowUp and Alt+ArrowDown move the item one place.
- *
- * A menu button of its own, since CdxMenuButton fumbles Enter before Codex 2.5 (MediaWiki 1.46): it reopens
- * the menu after a move, or closes it without one. Switch back to CdxMenuButton once the oldest MediaWiki
- * NeoWiki supports ships Codex 2.5, keeping the Alt+arrows and the Tab rule below.
  */
 const props = defineProps<{
 	/** The item's place in the list, from 0. */
@@ -93,57 +90,18 @@ function onSelected( value: string | number | null ): void {
 	}
 }
 
-// CdxButton clicks itself on the keyup of an Enter or Space it has kept from the browser. That click belongs
-// to a key handled already, so it is spent; a pointer press is never one.
-let keyHandledClick = false;
+const menuButton = useMenuButton( menuRef, expanded, onSelected );
 
-function onClick(): void {
-	if ( keyHandledClick ) {
-		keyHandledClick = false;
-	} else {
-		expanded.value = !expanded.value;
-	}
-}
-
-// Enter and Space make the move highlighted with the keyboard, or else open or close the menu. Tab is kept
-// from the menu, which would make the highlighted move; the focus still leaves, which closes the menu.
 function onKeydown( event: KeyboardEvent ): void {
-	const move = altArrowMove( event );
+	const step = altArrowStep( event );
 
-	if ( move !== null ) {
-		event.preventDefault();
-		event.stopPropagation();
-		moveTo( move );
+	if ( step === null ) {
+		menuButton.onKeydown( event );
 		return;
 	}
 
-	if ( event.key === 'Enter' || event.key === ' ' ) {
-		keyHandledClick = true;
-
-		if ( !highlightedWithKeyboard() ) {
-			event.preventDefault();
-			expanded.value = !expanded.value;
-			return;
-		}
-	}
-
-	if ( event.key !== 'Tab' ) {
-		menuRef.value?.delegateKeyNavigation( event );
-	}
-}
-
-function highlightedWithKeyboard(): boolean {
-	return expanded.value &&
-		menuRef.value?.getHighlightedMenuItem() !== null &&
-		menuRef.value?.getHighlightedViaKeyboard() === true;
-}
-
-function altArrowMove( event: KeyboardEvent ): ReorderMove | null {
-	if ( !event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ) {
-		return null;
-	}
-
-	return { ArrowUp: 'move-up' as const, ArrowDown: 'move-down' as const }[ event.key ] ?? null;
+	event.preventDefault();
+	moveTo( step === -1 ? 'move-up' : 'move-down' );
 }
 
 let refocusOnArrival = false;

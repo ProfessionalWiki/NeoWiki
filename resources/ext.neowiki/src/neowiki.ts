@@ -7,7 +7,7 @@ import '@/codex/accordion-focus.less';
 import '@/codex/menu-footer.less';
 import '@/codex/dialog-spacing.less';
 import '@/codex/dialog-fade.less';
-import { keepMenuEscapesFromDialogs } from '@/codex/menuEscape.ts';
+import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
 import { CdxTooltip } from '@wikimedia/codex';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
@@ -345,7 +345,7 @@ function whenDocumentParsed( callback: () => void ): void {
 }
 
 if ( !isTestEnvironment ) {
-	keepMenuEscapesFromDialogs();
+	closeInnermostLayerOnEscape();
 
 	const registrar = newFrontendRegistrar();
 	registerEnabledPropertyTypes( registrar, OPTIONAL_PROPERTY_TYPES );

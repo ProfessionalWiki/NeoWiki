@@ -18,7 +18,7 @@ import {
 	createI18nMock,
 	createTestWrapper,
 	dialogOfAnotherExtension,
-	guardMenuEscapes,
+	installEscapeLayers,
 	listenForDialogKeys,
 	openMenuAndPressEscape,
 	reportUnparseableNumber,
@@ -144,7 +144,7 @@ describe( 'SubjectEditor', () => {
 		} );
 
 		it( 'keeps the Escape that closes the menu of one of its fields from that dialog', async () => {
-			guardMenuEscapes();
+			installEscapeLayers();
 			const dialogKeyup = listenForDialogKeys();
 			const wrapper = createTestWrapper( SubjectEditor, { statements: statusSchema.blankStatements(), schema: statusSchema } );
 			dialogOfAnotherExtension().append( wrapper.element );

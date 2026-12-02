@@ -1,5 +1,7 @@
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, markRaw } from 'vue';
+import { CdxSelect } from '@wikimedia/codex';
 import { createPinia, setActivePinia } from 'pinia';
 import LayoutEditor, { type LayoutEditorExposes } from '@/components/LayoutEditor/LayoutEditor.vue';
 import LayoutPreview from '@/components/LayoutEditor/LayoutPreview.vue';
@@ -15,7 +17,7 @@ import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newDisplayRules, newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, listenForDialogKeys, pressKey, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, installEscapeLayers, listenForDialogKeys, openMenuAndPressEscape, pressKey, setupMwMock } from '../../VueTestHelpers.ts';
 
 // Attached, because where the focus goes is part of what is asserted.
 enableAutoUnmount( afterEach );
@@ -40,6 +42,7 @@ describe( 'LayoutEditor', () => {
 
 	beforeEach( () => {
 		setupMwMock();
+		installEscapeLayers();
 		pinia = createPinia();
 		setActivePinia( pinia );
 
@@ -322,6 +325,22 @@ describe( 'LayoutEditor', () => {
 			await flushPromises();
 
 			expect( ruleEditor( wrapper ).exists() ).toBe( false );
+		} );
+
+		it( 'stays open on the Escape that closes a menu in its fields', async () => {
+			const fieldsWithMenu = markRaw( defineComponent( {
+				components: { CdxSelect },
+				template: '<CdxSelect :selected="null" :menu-items="[ { value: \'hex\' }, { value: \'rgb\' } ]" />',
+			} ) );
+			vi.spyOn( NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(), 'getDisplayAttributesEditor' )
+				.mockReturnValue( fieldsWithMenu );
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+			await openFromList( wrapper, 'Visitors' );
+
+			await openMenuAndPressEscape( ruleEditor( wrapper ).find<HTMLElement>( '[role="combobox"]' ).element );
+			await flushPromises();
+
+			expect( ruleEditor( wrapper ).exists() ).toBe( true );
 		} );
 
 		it( 'goes back to the properties to select one without Display Attributes clicked in the preview', async () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, VueWrapper } from '@vue/test-utils';
 import { CdxButton, CdxMenu } from '@wikimedia/codex';
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
-import { setupMwMock } from '../../VueTestHelpers.ts';
+import { dispatchKey, setupMwMock } from '../../VueTestHelpers.ts';
 
 // useFloatingMenu drives FloatingUI against real geometry, which jsdom lacks. The button and the menu
 // stay real, so the tests hold whichever of the two acts on a key.
@@ -37,7 +37,16 @@ function menuValues( wrapper: VueWrapper ): unknown[] {
 }
 
 async function press( wrapper: VueWrapper, key: string ): Promise<void> {
-	rdfTrigger( wrapper ).dispatchEvent( new KeyboardEvent( 'keydown', { key, bubbles: true, cancelable: true } ) );
+	await sendOn( wrapper, 'keydown', key );
+}
+
+async function pressAndRelease( wrapper: VueWrapper, key: string ): Promise<void> {
+	await sendOn( wrapper, 'keydown', key );
+	await sendOn( wrapper, 'keyup', key );
+}
+
+async function sendOn( wrapper: VueWrapper, type: 'keydown' | 'keyup', key: string ): Promise<void> {
+	dispatchKey( rdfTrigger( wrapper ), type, key );
 	await wrapper.vm.$nextTick();
 	await wrapper.vm.$nextTick();
 }
@@ -100,17 +109,30 @@ describe( 'DataExportButtons', () => {
 		const wrapper = mountButtons();
 
 		await press( wrapper, 'ArrowDown' );
-		await press( wrapper, 'Enter' );
+		await pressAndRelease( wrapper, 'Enter' );
 
 		expect( openSpy ).toHaveBeenCalledWith( 'RDF:native:turtle', '_blank', expect.anything() );
+		expect( menuIsOpen( wrapper ) ).toBe( false );
 	} );
 
-	it.each( [ 'Enter', ' ' ] )( 'opens the RDF menu on %j', async ( key ) => {
+	it.each( [ 'Enter', ' ' ] )( 'opens the RDF menu once %j on it is released', async ( key ) => {
 		const wrapper = mountButtons();
 
 		await press( wrapper, key );
+		expect( menuIsOpen( wrapper ) ).toBe( false );
 
+		await sendOn( wrapper, 'keyup', key );
 		expect( menuIsOpen( wrapper ) ).toBe( true );
+	} );
+
+	it( 'leaves the RDF menu closed on a pointer click after the arrow keys highlighted an item', async () => {
+		const wrapper = mountButtons();
+		await press( wrapper, 'ArrowDown' );
+
+		await click( wrapper );
+
+		expect( openSpy ).not.toHaveBeenCalled();
+		expect( menuIsOpen( wrapper ) ).toBe( false );
 	} );
 
 	it( 'closes the RDF menu on Escape', async () => {
@@ -139,14 +161,5 @@ describe( 'DataExportButtons', () => {
 		await wrapper.vm.$nextTick();
 
 		expect( menuIsOpen( wrapper ) ).toBe( false );
-	} );
-
-	it( 'keeps the RDF menu open through the click a keyboard activation synthesises', async () => {
-		const wrapper = mountButtons();
-
-		await press( wrapper, 'Enter' );
-		await click( wrapper, 0 );
-
-		expect( menuIsOpen( wrapper ) ).toBe( true );
 	} );
 } );

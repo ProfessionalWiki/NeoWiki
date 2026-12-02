@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import LanguagePicker from '@/components/common/LanguagePicker.vue';
 import {
 	emittedTags,
+	installEscapeLayers,
 	listenForDialogKeys,
 	pickInLanguageSearch,
 	press,
 	pressKey,
+	sendKey,
 	setupMwMock,
 } from '../../VueTestHelpers.ts';
 
@@ -81,6 +83,7 @@ describe( 'LanguagePicker', () => {
 
 	beforeEach( () => {
 		readsIn( 'en' );
+		installEscapeLayers();
 	} );
 
 	afterEach( () => {
@@ -297,8 +300,8 @@ describe( 'LanguagePicker', () => {
 		await openPicker( picker );
 		await type( picker, 'Basq' );
 		await pressKey( 'ArrowDown' );
-		search( picker ).element.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Enter', isComposing: true, bubbles: true } ) );
-		await picker.vm.$nextTick();
+		await sendKey( 'keydown', 'Enter', { isComposing: true } );
+		await sendKey( 'keyup', 'Enter' );
 
 		expect( emittedTags( picker ) ).toEqual( [] );
 	} );

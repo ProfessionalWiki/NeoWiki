@@ -137,9 +137,17 @@ describe( 'ReorderHandle', () => {
 		expect( handleButton( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'true' );
 	} );
 
+	it( 'highlights its first move when ArrowDown opens its menu', async () => {
+		const wrapper = newHandle( 2, 4 );
+
+		await press( wrapper, 'ArrowDown' );
+		await pressAndRelease( wrapper, 'Enter' );
+
+		expect( moves( wrapper ) ).toEqual( [ [ 0 ] ] );
+	} );
+
 	it( 'makes the move highlighted in its menu on Enter, and closes the menu', async () => {
 		const wrapper = newHandle( 2, 4 );
-		await press( wrapper, 'ArrowDown' );
 		await press( wrapper, 'ArrowDown' );
 		await press( wrapper, 'ArrowDown' );
 

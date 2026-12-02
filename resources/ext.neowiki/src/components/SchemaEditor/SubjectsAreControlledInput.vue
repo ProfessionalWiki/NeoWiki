@@ -17,7 +17,7 @@
 				</template>
 			</CdxCheckbox>
 			<!-- Outside the checkbox's label, which would take its name into the checkbox's own. A toggle rather
-				than a tooltip: a tap shows it too, and Escape is left to the dialog. -->
+				than a tooltip: a tap shows it too, and Escape is left to what is around it. -->
 			<CdxButton
 				weight="quiet"
 				:aria-label="$i18n( 'neowiki-schema-editor-controlled-info-label' ).text()"

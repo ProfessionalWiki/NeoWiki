@@ -19,8 +19,8 @@
 				aria-haspopup="listbox"
 				:aria-expanded="expanded"
 				:aria-controls="menuId"
-				@click="onTriggerClick"
-				@keydown="onTriggerKeydown"
+				@click="menuButton.onClick"
+				@keydown="menuButton.onKeydown"
 			>
 				<CdxIcon :icon="cdxIconDownload" />
 				{{ props.rdfLabel }}
@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import {
 	CdxButton,
 	CdxIcon,
@@ -53,6 +53,7 @@ import type { MenuItemValue } from '@wikimedia/codex';
 import { cdxIconDownload } from '@wikimedia/codex-icons';
 import { rdfMenuItems } from '@/presentation/DataExportMenu.ts';
 import type { ExportUrls } from '@/presentation/DataExportMenu.ts';
+import { useMenuButton } from '@/codex/menuButtonEnter.ts';
 
 const props = defineProps<ExportUrls & {
 	jsonLabel: string;
@@ -84,16 +85,6 @@ useFloatingMenu(
 
 const menuItems = computed( () => rdfMenuItems( props.projections, props.rdfUrl ) );
 
-function onTriggerClick( event: MouseEvent ): void {
-	// Enter/Space on a native button also dispatch a click, but with detail 0; those are handled
-	// in onTriggerKeydown, so only genuine pointer clicks (detail > 0) toggle the menu here.
-	// Without this guard, keyboard activation would both open (here) and act (keydown).
-	if ( event.detail === 0 ) {
-		return;
-	}
-	expanded.value = !expanded.value;
-}
-
 function onSelect( url: MenuItemValue | null ): void {
 	if ( url === null ) {
 		return;
@@ -101,37 +92,7 @@ function onSelect( url: MenuItemValue | null ): void {
 	window.open( String( url ), '_blank', 'noopener' );
 }
 
-function onTriggerKeydown( event: KeyboardEvent ): void {
-	if ( event.key === 'Escape' ) {
-		if ( expanded.value ) {
-			event.preventDefault();
-			expanded.value = false;
-		}
-		return;
-	}
-
-	if ( expanded.value ) {
-		// Once open, the menu owns navigation and selection. It preventDefaults the keys it
-		// handles, so the trigger's synthesised click never double-fires.
-		menuRef.value?.delegateKeyNavigation( event );
-		return;
-	}
-
-	// Closed: open on the standard menu activation keys. Enter/Space just open; the arrow and
-	// Home/End keys open and then hand the same key to the menu so it highlights the right item.
-	if ( event.key === 'Enter' || event.key === ' ' ) {
-		event.preventDefault();
-		expanded.value = true;
-	} else if ( [ 'ArrowDown', 'ArrowUp', 'Home', 'End' ].includes( event.key ) ) {
-		event.preventDefault();
-		expanded.value = true;
-		nextTick()
-			.then( () => menuRef.value?.delegateKeyNavigation( event ) )
-			.catch( ( error ) => {
-				console.error( 'Failed to hand the opening key to the export menu:', error );
-			} );
-	}
-}
+const menuButton = useMenuButton( menuRef, expanded, onSelect );
 
 function onFocusOut( event: FocusEvent ): void {
 	const nextTarget = event.relatedTarget as Node | null;

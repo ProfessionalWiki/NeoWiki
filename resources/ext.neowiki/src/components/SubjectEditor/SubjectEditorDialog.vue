@@ -81,15 +81,20 @@
 						#start
 					>
 						<OpenSubjectList
+							ref="openSubjectList"
 							:subjects="openSubjects"
 							:active-id="activePaneId"
 							:unsaved-ids="unsavedIds"
 							:blocking-ids="blockingIds"
 							@select="showPane"
+							@open="openPane"
 						/>
 					</template>
 
-					<div class="ext-neowiki-subject-editor-dialog__panels">
+					<div
+						ref="panels"
+						class="ext-neowiki-subject-editor-dialog__panels"
+					>
 						<CdxProgressBar
 							v-if="pending"
 							:aria-label="$i18n( 'neowiki-subject-editor-loading' ).text()"
@@ -185,7 +190,7 @@
 import { ref, shallowRef, shallowReactive, nextTick, computed, provide, watch, onBeforeUnmount } from 'vue';
 import SubjectEditPane from '@/components/SubjectEditor/SubjectEditPane.vue';
 import type { SubjectEditPaneExposes } from '@/components/SubjectEditor/SubjectEditPane.vue';
-import OpenSubjectList from '@/components/SubjectEditor/OpenSubjectList.vue';
+import OpenSubjectList, { type OpenSubjectListExposes } from '@/components/SubjectEditor/OpenSubjectList.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
 import EditNoticeList from '@/components/common/EditNoticeList.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
@@ -206,6 +211,7 @@ import { useGrowOnlyHeight } from '@/composables/useGrowOnlyHeight.ts';
 import EditorPanes, { type StartPaneOptions } from '@/components/common/EditorPanes.vue';
 import { useSchemaPermissions } from '@/composables/useSchemaPermissions.ts';
 import { useCloseConfirmation } from '@/composables/useCloseConfirmation.ts';
+import { focusOnceDialogOpens } from '@/codex/dialogFirstFocus.ts';
 import { useSaveGuard } from '@/composables/useSaveGuard.ts';
 import { useEditNotices } from '@/composables/useEditNotices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
@@ -227,6 +233,7 @@ import type { HeldSubject } from '@/components/SubjectEditor/SubjectDraftGraph.t
 import { DependentSubjectLoader, loadedSchemasOf, type DependentSubjectsForEditing } from '@/application/DependentSubjectLoader.ts';
 import { PropertyName, type PropertyDefinition } from '@/domain/PropertyDefinition';
 import { useDependentSubjectEditing } from '@/composables/useDependentSubjectEditing.ts';
+import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 import { useSubjectStore, type DependentSubjects } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -775,10 +782,21 @@ function showPane( subjectId: SubjectId ): void {
 	activePaneId.value = subjectId.text;
 }
 
+// At the top of the Subject, where the focus goes: the place it was left at would scroll its first field away.
+async function openPane( subjectId: SubjectId ): Promise<void> {
+	scrollPositions.delete( subjectId.text );
+	showPane( subjectId );
+	await focusPane( subjectId.text );
+}
+
+const panels = ref<HTMLElement | null>( null );
+const openSubjectList = ref<OpenSubjectListExposes | null>( null );
+
+useEscapeLayer( panels, showsNavigator, () => openSubjectList.value?.focusSelectedRow() );
+
 // Navigating from a control inside a form hides the pane that control lives in, so the
 // browser blurs it to <body> and the next Tab restarts at the top of the dialog. The newly
 // shown pane takes the focus instead, as the first pane does when the dialog opens.
-// Activation from the navigator is left alone: focus belongs on the row there.
 async function openRelationTargetFromForm( targetId: SubjectId ): Promise<void> {
 	await openRelationTarget( targetId );
 	await focusPane( targetId.text );
@@ -836,7 +854,7 @@ function startSession(): void {
 	loadRoot();
 }
 
-let focusTimer: ReturnType<typeof setTimeout> | undefined;
+let cancelOpeningFocus = (): void => undefined;
 
 async function loadRoot(): Promise<void> {
 	const epoch = openEpoch.value;
@@ -866,14 +884,13 @@ async function loadRoot(): Promise<void> {
 	}
 }
 
-// A task later: Codex focuses the dialog's first focusable element one or two ticks after it opens, depending on its
-// version, and would otherwise win. Without scrolling: the form is at its top already, and focusing the pane itself
-// would shift it by its padding. Post-flush, because a reopening reads as shown until its session has started over,
-// and the closing dialog, still fading out, would take the focus and lose it.
+// Without scrolling: the form is at its top already, and focusing the pane itself would shift it by its padding.
+// Post-flush, because a reopening reads as shown until its session has started over, and the closing dialog, still
+// fading out, would take the focus and lose it.
 watch( shown, ( isShown ) => {
 	if ( isShown ) {
-		clearTimeout( focusTimer );
-		focusTimer = setTimeout( () => focusPane( rootPaneId.value, { preventScroll: true } ) );
+		cancelOpeningFocus();
+		cancelOpeningFocus = focusOnceDialogOpens( () => focusPane( rootPaneId.value, { preventScroll: true } ) );
 	}
 }, { flush: 'post' } );
 
@@ -897,7 +914,7 @@ watch( [ () => props.open, () => props.subject ], ( [ isOpen ] ) => {
 }, { immediate: true } );
 
 onBeforeUnmount( () => {
-	clearTimeout( focusTimer );
+	cancelOpeningFocus();
 	clearTimeout( pendingTimer );
 	openEpoch.value += 1;
 } );

@@ -32,7 +32,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { createI18nMock, pressHeaderClose, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, installEscapeLayers, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -1366,7 +1366,7 @@ describe( 'SubjectEditorDialog', () => {
 		await wrapper.find( 'button[aria-label="neowiki-subject-editor-rename"]' ).trigger( 'click' );
 		const input = wrapper.find( '.ext-neowiki-editable-text input' );
 		await input.setValue( value );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 	}
 
 	describe( 'Label editing', () => {
@@ -2070,6 +2070,20 @@ describe( 'SubjectEditorDialog', () => {
 				await selectInList( wrapper, rootSubjectId );
 
 				expect( formScroller( wrapper ).scrollTop ).toBe( 300 );
+			} );
+
+			// Where the focus goes: the Subject's first field.
+			it( 'opens a Subject whose row is clicked at its top, wherever it was left', async () => {
+				const wrapper = await mountOnRootScrolledTo( 300 );
+				await selectInList( wrapper, 's22222222222222' );
+				formScroller( wrapper ).scrollTop = 100;
+				await selectInList( wrapper, rootSubjectId );
+
+				await listRow( wrapper, 's22222222222222' ).trigger( 'click' );
+				await flushPromises();
+
+				expect( visibleSubjectId( wrapper ) ).toBe( 's22222222222222' );
+				expect( formScroller( wrapper ).scrollTop ).toBe( 0 );
 			} );
 
 			async function mountWithSecondSubjectScrolled(): Promise<VueWrapper> {
@@ -2974,6 +2988,44 @@ describe( 'SubjectEditorDialog', () => {
 				await selectInList( wrapper, rootSubjectId );
 
 				expect( document.activeElement ).toBe( row );
+			} );
+
+			it( 'takes the focus into the fields of a subject whose row is clicked', async () => {
+				const { wrapper, mockSchemaRepository } = await mountAttached( mockSchema, mockSubject, { SubjectEditor: false } );
+				mockSchemaRepository.getSchema.mockResolvedValue( schemaWithProperty( 'Born' ) );
+				await openTargetFromForm( wrapper, 's22222222222222' );
+				await selectInList( wrapper, mockSubject.getId().text );
+				( listRow( wrapper, mockSubject.getId().text ).element as HTMLElement ).focus();
+
+				await listRow( wrapper, 's22222222222222' ).trigger( 'click' );
+				await flushPromises();
+
+				expect( document.activeElement ).toBe( controlOf( wrapper, 'Born', 'input' ) );
+			} );
+
+			it( 'leaves Escape in a subject\'s fields to the dialog while it is the only one open', async () => {
+				installEscapeLayers();
+				const { wrapper } = await mountAttached( schemaWithProperty( 'Born' ), mockSubject, { SubjectEditor: false } );
+				( controlOf( wrapper, 'Born', 'input' ) as HTMLElement ).focus();
+				const dialogKeyup = listenForDialogKeys();
+
+				await pressKey( 'Escape' );
+
+				expect( dialogKeyup ).toHaveBeenCalledTimes( 1 );
+			} );
+
+			it( 'goes back to the subject\'s row on Escape in its fields', async () => {
+				installEscapeLayers();
+				const { wrapper, mockSchemaRepository } = await mountAttached( mockSchema, mockSubject, { SubjectEditor: false } );
+				mockSchemaRepository.getSchema.mockResolvedValue( schemaWithProperty( 'Born' ) );
+				await openTargetFromForm( wrapper, 's22222222222222' );
+				await vi.waitFor( () => expect( document.activeElement ).toBe( controlOf( wrapper, 'Born', 'input' ) ) );
+				const dialogKeyup = listenForDialogKeys();
+
+				await pressKey( 'Escape' );
+
+				expect( document.activeElement ).toBe( listRow( wrapper, 's22222222222222' ).element );
+				expect( dialogKeyup ).not.toHaveBeenCalled();
 			} );
 
 		} );

@@ -67,6 +67,17 @@ describe( 'DisplayRuleEditor', () => {
 		expect( wrapper.emitted( 'back' ) ).toEqual( [ [] ] );
 	} );
 
+	it( 'goes back to the properties once Enter on its back button is released', async () => {
+		const wrapper = mountEditor();
+		const back = wrapper.find( '.ext-neowiki-display-rule-editor__back' );
+
+		await back.trigger( 'keydown', { key: 'Enter' } );
+		expect( wrapper.emitted( 'back' ) ).toBeUndefined();
+
+		await back.trigger( 'keyup', { key: 'Enter' } );
+		expect( wrapper.emitted( 'back' ) ).toEqual( [ [] ] );
+	} );
+
 	it( 'starts another property\'s fields afresh, without what was typed for the one before', async () => {
 		const wrapper = mountEditor();
 		await editor( wrapper ).find( 'input' ).setValue( '-1' );

@@ -7,6 +7,8 @@
 				:aria-label="$i18n( 'neowiki-layout-editor-back-to-properties' ).text()"
 				:title="$i18n( 'neowiki-layout-editor-back-to-properties' ).text()"
 				@click="emit( 'back' )"
+				@keydown="backPress.onKeydown"
+				@keyup="backPress.onKeyup"
 			>
 				<CdxIcon :icon="cdxIconArrowPrevious" />
 			</button>
@@ -34,6 +36,7 @@ import { cdxIconArrowPrevious } from '@wikimedia/codex-icons';
 import type { PropertyDefinition } from '@/domain/PropertyDefinition.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 
 defineProps<{
 	property: PropertyDefinition;
@@ -46,6 +49,9 @@ const emit = defineEmits<{
 }>();
 
 const componentRegistry = NeoWikiServices.getComponentRegistry();
+
+// A native button clicks on the keydown, where Codex's buttons act once a key is released.
+const backPress = useKeyPress( [ 'Enter', ' ' ], () => emit( 'back' ) );
 
 const fields = ref<HTMLElement | null>( null );
 

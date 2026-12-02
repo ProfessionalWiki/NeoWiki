@@ -1,14 +1,15 @@
 <template>
 	<EditorPanes
+		ref="panes"
 		class="ext-neowiki-layout-editor"
 		:start-pane="{ ...SETTINGS_PANE_SIZE, resizeLabel: $i18n( 'neowiki-layout-editor-resize' ).text() }"
 		:stacks-below-desktop="true"
-		@keyup.esc="goBackOnEscape"
 	>
 		<template #start>
 			<div class="ext-neowiki-layout-editor__settings">
 				<Transition
 					name="ext-neowiki-layout-editor-property"
+					@before-leave="makeInert"
 					@after-leave="scrollToFocus"
 				>
 					<DisplayRuleEditor
@@ -22,7 +23,9 @@
 				</Transition>
 				<Transition
 					name="ext-neowiki-layout-editor-overview"
-					@after-leave="scrollToFocus"
+					@before-leave="makeInert"
+					@after-leave="settleOverview"
+					@leave-cancelled="makeLive"
 				>
 					<div v-show="openedDefinition === undefined">
 						<div class="ext-neowiki-layout-editor__metadata">
@@ -89,6 +92,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import { Layout, type DisplayRule } from '@/domain/Layout.ts';
 import type { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts';
 import { CdxField, CdxMessage, CdxTextArea } from '@wikimedia/codex';
@@ -101,6 +105,7 @@ import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
 
 // The preview takes the rest of the dialog, which is as wide as Views of any View Type need.
 const SETTINGS_PANE_SIZE: Omit<StartPaneOptions, 'resizeLabel'> = {
@@ -232,15 +237,9 @@ const openedDefinition = computed( (): PropertyDefinition | undefined =>
 
 const openedDisplayAttributes = computed( (): Record<string, unknown> => attributesIn( rulesInEffect.value, openedProperty.value! ) );
 
-// While a property's settings show, the Escape keyup that closes Codex dialogs goes back to the properties instead.
-async function goBackOnEscape( event: KeyboardEvent ): Promise<void> {
-	if ( openedProperty.value === null ) {
-		return;
-	}
-
-	event.stopPropagation();
-	await closeDisplayAttributes();
-}
+// While a property's settings show, Escape in them or in the preview goes back to the properties.
+const panes = ref<ComponentPublicInstance | null>( null );
+useEscapeLayer( computed( () => panes.value?.$el ?? null ), () => openedProperty.value !== null, closeDisplayAttributes );
 
 async function openDisplayAttributes( name: string ): Promise<void> {
 	selectedProperty.value = name;
@@ -267,6 +266,21 @@ async function showAndFocus( property: string | null, focus: ( options: { preven
 
 function scrollToFocus(): void {
 	( document.activeElement as HTMLElement | null )?.scrollIntoView( { block: 'nearest' } );
+}
+
+// The view leaving could take the focus while it fades out, and lose it once it is gone.
+function makeInert( view: Element ): void {
+	view.setAttribute( 'inert', '' );
+}
+
+function makeLive( view: Element ): void {
+	view.removeAttribute( 'inert' );
+}
+
+// The overview stays in the document, hidden, for the way back.
+function settleOverview( view: Element ): void {
+	makeLive( view );
+	scrollToFocus();
 }
 
 // An edit that sets nothing new changes nothing to save: written out, it would also turn a Layout without Display

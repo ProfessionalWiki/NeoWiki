@@ -21,7 +21,8 @@
 				v-model="mappingName"
 				:placeholder="$i18n( 'neowiki-mapping-creator-name-placeholder' ).text()"
 				@input="onNameInput"
-				@keyup.enter="onNameEnter"
+				@keydown="enterPress.onKeydown"
+				@keyup="enterPress.onKeyup"
 			/>
 			<template #label>
 				{{ $i18n( 'neowiki-mapping-creator-name-field' ).text() }}
@@ -46,6 +47,7 @@ import { CdxDialog, CdxField, CdxTextInput } from '@wikimedia/codex';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import type { ValidationStatusType } from '@wikimedia/codex';
 import SummaryAction from '@/components/common/SummaryAction.vue';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 
 // The reserved projection name (RdfPageProjector::PROJECTION). The backend rejects a Mapping:Native
 // save (MappingName via MappingContentHandler::validateSave, case-insensitively); this client check
@@ -77,9 +79,7 @@ function close(): void {
 
 // Enter in the name field saves through the SummaryAction so the currently entered summary is used,
 // exactly as clicking its save button does.
-function onNameEnter(): void {
-	summaryActionRef.value?.submit();
-}
+const enterPress = useKeyPress( [ 'Enter' ], () => summaryActionRef.value?.submit() );
 
 function onDialogUpdateOpen( value: boolean ): void {
 	if ( !value ) {

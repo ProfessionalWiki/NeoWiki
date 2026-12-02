@@ -3,7 +3,6 @@
 		ref="rootRef"
 		class="ext-neowiki-searchable-picker"
 		@focusout="closeWhenFocusLeaves"
-		@keyup.esc="closeOnEscape"
 	>
 		<slot
 			:expanded="open"
@@ -33,7 +32,7 @@
 				role="combobox"
 				aria-expanded="true"
 				@keydown="onSearchKeydown"
-				@keyup.enter="pickHighlighted"
+				@keyup="enterPress.onKeyup"
 			/>
 			<!-- Out of the tab order: the list is reached with the arrow keys from the search field, and
 				a scrollable list Chrome would otherwise stop Tab on has no name and no use there. -->
@@ -62,6 +61,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { CdxMenu, CdxSearchInput, useFloatingMenu, useGeneratedId } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
+import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 
 // Enough that the list scrolls rather than growing the panel past the dialog it opens inside.
 const VISIBLE_ITEMS = 8;
@@ -232,32 +233,17 @@ function focusTrigger(): void {
 
 defineExpose( { focusTrigger } );
 
-/**
- * Escape closes the panel wherever the focus is in the picker, and goes no further: Codex dialogs
- * close on the Escape keyup, which would take everything typed into the dialog with it. With the
- * panel closed, Escape is the dialog's as usual. The Escape that cancels an IME composition is
- * not a cancel.
- */
-function closeOnEscape( event: KeyboardEvent ): void {
-	if ( !open.value || event.isComposing ) {
-		return;
-	}
+useEscapeLayer( rootRef, open, closeAndReturnFocus );
 
-	event.stopPropagation();
-	closeAndReturnFocus();
-}
+const enterPress = useKeyPress( [ 'Enter' ], ( event ) => menuRef.value?.delegateKeyNavigation( event ) );
 
 /**
  * The menu owns the arrow keys. Space is the field's, since what is searched for may contain one, and
- * Escape is the picker's; a bare Home or End never arrives, CdxTextInput keeping those for the
- * text. Enter picks on its keyup, like Escape closes on its: picking on the keydown would hand the
- * focus back to the trigger, and a button clicks itself on the Enter keyup that then lands on it,
- * which would open the panel straight back up. Its keydown does nothing, not even submit a form
- * the dialog might hold.
+ * Escape is the picker's; a bare Home or End never arrives, CdxTextInput keeping those for the text.
  */
 function onSearchKeydown( event: KeyboardEvent ): void {
 	if ( event.key === 'Enter' ) {
-		event.preventDefault();
+		enterPress.onKeydown( event );
 		return;
 	}
 
@@ -266,13 +252,6 @@ function onSearchKeydown( event: KeyboardEvent ): void {
 	}
 
 	menuRef.value?.delegateKeyNavigation( event );
-}
-
-// The Enter that ends an IME composition is not a pick.
-function pickHighlighted( event: KeyboardEvent ): void {
-	if ( !event.isComposing ) {
-		menuRef.value?.delegateKeyNavigation( event );
-	}
 }
 
 /**

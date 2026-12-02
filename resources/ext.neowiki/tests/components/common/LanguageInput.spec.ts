@@ -6,7 +6,7 @@ import {
 	chooseFromLanguageList,
 	dialogOfAnotherExtension,
 	emittedTags,
-	guardMenuEscapes,
+	installEscapeLayers,
 	listenForDialogKeys,
 	openMenuAndPressEscape,
 	pickInLanguageSearch,
@@ -222,7 +222,7 @@ describe( 'LanguageInput', () => {
 	// MonolingualTextInput, which other extensions can mount, renders it.
 	it( 'keeps the Escape that closes its list from a dialog of another extension', async () => {
 		wikiWith( [ 'de', 'fr', 'it' ] );
-		guardMenuEscapes();
+		installEscapeLayers();
 		const dialogKeyup = listenForDialogKeys();
 		const input = newWrapper( 'fr' );
 		dialogOfAnotherExtension().append( input.element );
