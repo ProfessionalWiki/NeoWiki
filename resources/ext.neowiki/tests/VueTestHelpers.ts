@@ -35,6 +35,11 @@ export function clickIsFollowed( element: Element, init: MouseEventInit = {} ): 
 	return !click.defaultPrevented;
 }
 
+// For elements neither of which holds the other.
+export function precedes( first: Element, second: Element ): boolean {
+	return first.compareDocumentPosition( second ) === Node.DOCUMENT_POSITION_FOLLOWING;
+}
+
 /**
  * Locates the CdxTable pager's "Next page" button, asserting it exists so a selector that matches
  * nothing fails loudly here. A missed find() returns an empty DOMWrapper whose

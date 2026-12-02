@@ -35,6 +35,7 @@ import {
 	findPropertyNameInput,
 	labelRows,
 	labelTextInputs,
+	precedes,
 	propertyNameIsLocked,
 	reportPartlyClearedDate,
 	reportUnparseableNumber,
@@ -182,6 +183,15 @@ describe( 'PropertyDefinitionEditor', () => {
 
 			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-field-single-value-per-language' );
 		} );
+	} );
+
+	it( 'puts Require a value before the fields of the property\'s type, which differ from type to type', () => {
+		const wrapper = newWrapper( newNumberProperty() );
+
+		expect( precedes(
+			wrapper.get( '.ext-neowiki-property-editor__required' ).element,
+			wrapper.get( '.number-attributes' ).element,
+		) ).toBe( true );
 	} );
 
 	it( 'takes the initial value typed into its field', async () => {

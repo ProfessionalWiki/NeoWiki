@@ -2,22 +2,6 @@
 	<!-- cdx-field class is used for spacing -->
 	<div class="relation-attributes cdx-field">
 		<CdxField
-			:status="targetSchemasError === null ? 'default' : 'error'"
-			:messages="targetSchemasError === null ? {} : { error: targetSchemasError }"
-			@focusout="targetSchemasTouched = true"
-		>
-			<template #label>
-				{{ $i18n( 'neowiki-property-editor-target-schema' ).text() }}
-			</template>
-			<TargetSchemasInput
-				:model-value="property.targetSchemas"
-				:offers-creation="canCreateSchemas && schemaCreation !== undefined"
-				@update:model-value="updateTargetSchemas"
-				@create="createTargetSchema"
-			/>
-		</CdxField>
-
-		<CdxField
 			class="relation-attributes__multiple ext-neowiki-severity-row"
 			:hide-label="true"
 		>
@@ -32,6 +16,22 @@
 				:constraint="$i18n( 'neowiki-property-editor-single-value' ).text()"
 				:model-value="property.constraintSeverities?.multiple"
 				@update:model-value="updateSeverity"
+			/>
+		</CdxField>
+
+		<CdxField
+			:status="targetSchemasError === null ? 'default' : 'error'"
+			:messages="targetSchemasError === null ? {} : { error: targetSchemasError }"
+			@focusout="targetSchemasTouched = true"
+		>
+			<template #label>
+				{{ $i18n( 'neowiki-property-editor-target-schema' ).text() }}
+			</template>
+			<TargetSchemasInput
+				:model-value="property.targetSchemas"
+				:offers-creation="canCreateSchemas && schemaCreation !== undefined"
+				@update:model-value="updateTargetSchemas"
+				@create="createTargetSchema"
 			/>
 		</CdxField>
 	</div>

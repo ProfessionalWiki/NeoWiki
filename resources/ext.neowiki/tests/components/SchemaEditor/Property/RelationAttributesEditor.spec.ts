@@ -10,7 +10,7 @@ import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, setupMwMock } from '../../../VueTestHelpers.ts';
+import { createI18nMock, precedes, setupMwMock } from '../../../VueTestHelpers.ts';
 
 const TargetSchemasInputStub = {
 	props: { modelValue: Array, offersCreation: Boolean },
@@ -71,6 +71,15 @@ describe( 'RelationAttributesEditor', () => {
 
 			expect( wrapper.findComponent( TargetSchemasInputStub ).exists() ).toBe( true );
 			expect( wrapper.find( 'input[type="checkbox"]' ).exists() ).toBe( true );
+		} );
+
+		it( 'puts the multiple-values choice before the target schemas, as every type puts its number of values first', () => {
+			const wrapper = newWrapper();
+
+			expect( precedes(
+				wrapper.get( 'input[type="checkbox"]' ).element,
+				wrapper.getComponent( TargetSchemasInputStub ).element,
+			) ).toBe( true );
 		} );
 
 		it( 'passes the current target schemas to the target-schemas field', () => {

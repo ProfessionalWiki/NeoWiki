@@ -6,7 +6,7 @@ import { CdxButton, CdxCard, CdxMessage } from '@wikimedia/codex';
 import OverviewPage from '@/components/OverviewPage/OverviewPage.vue';
 import RecentSubjectsTable from '@/components/SubjectsTable/RecentSubjectsTable.vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
-import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, precedes, setupMwMock } from '../../VueTestHelpers.ts';
 
 let grantedRight = true;
 const canCreateSubjectPageRef = ref( false );
@@ -76,10 +76,6 @@ function mappedPages( wrapper: VueWrapper ): ( string | undefined )[] {
 
 function findCard( wrapper: VueWrapper, href: string ): VueWrapper | undefined {
 	return wrapper.findAllComponents( CdxCard ).find( ( card ) => card.attributes( 'href' ) === href );
-}
-
-function precedes( earlier: Element, later: Element ): boolean {
-	return earlier.compareDocumentPosition( later ) === Node.DOCUMENT_POSITION_FOLLOWING;
 }
 
 describe( 'OverviewPage', () => {

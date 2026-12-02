@@ -16,8 +16,11 @@ test( 'a new Schema saves a Relation property with its target Schema', async ( {
 	await dialog.getByRole( 'textbox', { name: 'Name', exact: true } ).fill( 'Employer' );
 	await typeSelect( dialog ).click();
 	await page.getByRole( 'option', { name: 'Relation' } ).click();
+	const targetSchemas = dialog.getByRole( 'combobox', { name: 'Target schemas' } );
+	// Codex 2 hides a menu that opens wholly past the bottom of the pane its field scrolls in.
+	await targetSchemas.evaluate( ( input ) => input.scrollIntoView( { block: 'start' } ) );
 	// The lookup searches as keys are typed; fill() would set the text without a search.
-	await dialog.getByRole( 'combobox', { name: 'Target schemas' } ).pressSequentially( targetName );
+	await targetSchemas.pressSequentially( targetName );
 	await page.getByRole( 'option', { name: targetName, exact: true } ).click();
 	await page.keyboard.press( 'Tab' );
 	await dialog.getByRole( 'button', { name: 'Create schema' } ).click();
