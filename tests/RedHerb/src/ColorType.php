@@ -26,7 +26,7 @@ class ColorType implements PropertyType {
 	}
 
 	public function getDisplayAttributeNames(): array {
-		return [];
+		return [ 'showCode', 'codeNotation' ];
 	}
 
 	public function buildPropertyDefinitionFromJson( PropertyCore $core, array $property ): ColorProperty {

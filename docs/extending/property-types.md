@@ -64,10 +64,12 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 	registrar.registerPropertyType( {
 		typeName: 'color',
 		valueType: nw.ValueType.String,
-		displayAttributeNames: [],
+		displayAttributeNames: [ 'showCode', 'codeNotation' ],
 		createPropertyDefinitionFromJson: function ( base, json ) {
 			return Object.assign( {}, base, {
-				allowedColors: Array.isArray( json.allowedColors ) ? json.allowedColors : []
+				allowedColors: Array.isArray( json.allowedColors ) ? json.allowedColors : [],
+				showCode: typeof json.showCode === 'boolean' ? json.showCode : undefined,
+				codeNotation: json.codeNotation || undefined
 			} );
 		},
 		getExampleValue: function () {
@@ -76,6 +78,7 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 		displayComponent: ColorDisplay,
 		inputComponent: ColorInput,
 		attributesEditor: ColorAttributesEditor,
+		displayAttributesEditor: ColorDisplayAttributesEditor,
 		label: 'myext-property-type-color',
 		icon: icons.cdxIconHighlight
 	} );
@@ -91,6 +94,8 @@ registers. The components conform to
 [`ValueDisplayContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/Value/ValueDisplayContract.ts),
 [`ValueInputContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/Value/ValueInputContract.ts), and
 [`AttributesEditorContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/SchemaEditor/Property/AttributesEditorContract.ts).
+Display Attributes are Property Definition fields, named in `displayAttributeNames` and in PHP's
+`getDisplayAttributeNames()`; the display component reads them from `property`, with the Layout's over the Schema's.
 A `displayAttributesEditor` sets the type's Display Attributes for one Layout, in the Layout editor, and conforms to
 [`DisplayAttributesEditorContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/LayoutEditor/DisplayAttributes/DisplayAttributesEditorContract.ts);
 a type without one offers no Display Attributes to set there.
@@ -100,5 +105,6 @@ a type without one offers no Display Attributes to set there.
 RedHerb's [`extension.json`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/extension.json) does, or an SVG string.
 
 Full example: [`resources/init.js`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/init.js) with [`ColorDisplay.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorDisplay.vue),
-[`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue), and
-[`ColorAttributesEditor.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorAttributesEditor.vue).
+[`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue),
+[`ColorAttributesEditor.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorAttributesEditor.vue), and
+[`ColorDisplayAttributesEditor.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorDisplayAttributesEditor.vue).

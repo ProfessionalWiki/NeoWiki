@@ -13,6 +13,10 @@ export async function createSchema(
 	await savePage( request, `Schema:${ name }`, JSON.stringify( { propertyDefinitions } ) );
 }
 
+export async function createLayout( request: APIRequestContext, name: string, layout: object ): Promise<void> {
+	await savePage( request, `Layout:${ name }`, JSON.stringify( layout ) );
+}
+
 /**
  * @return The id of the Subject created.
  */
