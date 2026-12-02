@@ -1,5 +1,8 @@
 <template>
-	<div class="ext-neowiki-property-editor">
+	<div
+		ref="root"
+		class="ext-neowiki-property-editor"
+	>
 		<div
 			v-if="savedName !== null"
 			class="ext-neowiki-property-editor__header"
@@ -7,18 +10,16 @@
 			<h3 class="ext-neowiki-property-editor__name-heading">
 				{{ localProperty.name.toString() }}
 			</h3>
-			<!-- Holds its room while not offered, so that the fields below stay put when the offer comes. Native rather
-				than CdxButton, which clicks on the Enter keyup: the Enter that renames in the dialog is released here. -->
-			<button
-				class="cdx-button cdx-button--weight-quiet ext-neowiki-property-editor__rename"
-				type="button"
+			<!-- Holds its room while not offered, so that the fields below stay put when the offer comes. -->
+			<CdxButton
+				class="ext-neowiki-property-editor__rename"
+				weight="quiet"
 				:style="renaming?.offered.value ? undefined : { visibility: 'hidden' }"
 				:aria-label="$i18n( 'neowiki-property-editor-rename-label' ).text()"
-				@keydown.enter="ignoreAutorepeat"
 				@click="rename( savedName )"
 			>
 				{{ $i18n( 'neowiki-property-editor-rename' ).text() }}
-			</button>
+			</CdxButton>
 		</div>
 		<CdxField
 			v-else
@@ -139,7 +140,7 @@ import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/
 import ValuePreview from '@/components/SchemaEditor/ValuePreview.vue';
 import { displayAttributesOf, withoutDisplayAttributes } from '@/components/SchemaEditor/displayAttributeEditing.ts';
 import type { DisplayAttributesEditorExposes } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
-import { CdxCheckbox, CdxField, CdxIcon, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import { CdxButton, CdxCheckbox, CdxField, CdxIcon, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
 import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
@@ -153,6 +154,7 @@ import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
 import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
 import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { inTypeSelectorOrder } from '@/components/SchemaEditor/typeSelectorOrder.ts';
+import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 
 const props = defineProps<{
 	property: PropertyDefinition;
@@ -180,13 +182,14 @@ watch(
 	{ deep: true }
 );
 
+const root = ref<HTMLElement | null>( null );
 const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
 
-// Selected, so that typing replaces it.
-function focusName( selected: boolean ): void {
-	nameInput.value?.focus();
+// The name while it is a field, selected on request so that typing replaces it; else the first field after it.
+function focusFirstField( nameSelected: boolean ): void {
+	focusFirstValueControl( root.value! );
 
-	if ( selected ) {
+	if ( nameSelected ) {
 		( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select();
 	}
 }
@@ -236,13 +239,6 @@ async function rename( savedName: string ): Promise<void> {
 
 	if ( name !== null ) {
 		renameTo( name );
-	}
-}
-
-// A held Enter would open the dialog again once it renames, its focus back here.
-function ignoreAutorepeat( event: KeyboardEvent ): void {
-	if ( event.repeat ) {
-		event.preventDefault();
 	}
 }
 
@@ -374,7 +370,7 @@ const defaultValueInput = ref<ValueInputExposes | null>( null );
 
 export interface PropertyDefinitionEditorExposes {
 	unparseableInputMessage(): string | null;
-	focusName( selected: boolean ): void;
+	focusFirstField( nameSelected: boolean ): void;
 }
 
 /**
@@ -392,7 +388,7 @@ function unparseableInputMessage(): string | null {
 		null;
 }
 
-defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusName } );
+defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusFirstField } );
 </script>
 
 <style lang="less">

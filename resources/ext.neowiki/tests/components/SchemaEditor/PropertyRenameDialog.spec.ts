@@ -6,7 +6,7 @@ import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog
 import SummaryAction from '@/components/common/SummaryAction.vue';
 import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { Service } from '@/NeoWikiServices.ts';
-import { accessibleName, afterQueuedTasks, createI18nMock, pressHeaderClose, selectedText, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, afterQueuedTasks, createI18nMock, pressHeaderClose, pressOn, selectedText, setupMwMock } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -213,36 +213,40 @@ describe( 'PropertyRenameDialog', () => {
 		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
 	} );
 
-	// A browser presses the focused button with an Enter whose default is not prevented: once the dialog closes, that is
-	// the button that opened it.
-	it( 'renames on Enter, keeping the key from the button the focus returns to', async () => {
+	it( 'renames on Enter in the name field', async () => {
 		const wrapper = await mountDialog( false );
 		await typeName( wrapper, 'Date founded' );
-		const enter = new KeyboardEvent( 'keydown', { key: 'Enter', bubbles: true, cancelable: true } );
 
-		nameInput( wrapper ).element.dispatchEvent( enter );
+		await pressOn( nameInput( wrapper ), 'Enter' );
 
 		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
-		expect( enter.defaultPrevented ).toBe( true );
+	} );
+
+	it( 'renames on Enter in the confirmation field once it matches', async () => {
+		const wrapper = await mountDialog( true );
+		await typeName( wrapper, 'Date founded' );
+		await typeConfirmation( wrapper, 'Company/Founded' );
+
+		await pressOn( confirmationInput( wrapper )!, 'Enter' );
+
+		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
 	} );
 
 	it( 'does not rename on Enter while the confirmation is not typed', async () => {
 		const wrapper = await mountDialog( true );
 		await typeName( wrapper, 'Date founded' );
 
-		await nameInput( wrapper ).trigger( 'keydown.enter' );
+		await pressOn( nameInput( wrapper ), 'Enter' );
 
 		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
 	} );
 
-	it.each( [
-		[ 'the Enter that confirms an IME composition', { isComposing: true } ],
-		[ 'the autorepeat of a held Enter', { repeat: true } ],
-	] )( 'does not rename on %s', async ( _case, init ) => {
+	// Such as the Enter that copies the text to type, released in the confirmation field the copy puts the focus in.
+	it( 'does not rename on the release of an Enter pressed elsewhere', async () => {
 		const wrapper = await mountDialog( false );
 		await typeName( wrapper, 'Date founded' );
 
-		await nameInput( wrapper ).trigger( 'keydown.enter', init );
+		await nameInput( wrapper ).trigger( 'keyup', { key: 'Enter' } );
 
 		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
 	} );

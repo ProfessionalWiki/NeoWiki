@@ -536,15 +536,15 @@ describe( 'PropertyDefinitionEditor', () => {
 	} );
 
 	describe( 'name input', () => {
-		function focusName( wrapper: VueWrapper, selected: boolean ): void {
-			( wrapper.vm as unknown as PropertyDefinitionEditorExposes ).focusName( selected );
+		function focusFirstField( wrapper: VueWrapper, nameSelected: boolean ): void {
+			( wrapper.vm as unknown as PropertyDefinitionEditorExposes ).focusFirstField( nameSelected );
 		}
 
 		it( 'selects the whole name it focuses when asked, so typing replaces it', async () => {
 			const wrapper = newWrapper( newTextProperty( { name: 'New Property 1' } ) );
 			await flushPromises();
 
-			focusName( wrapper, true );
+			focusFirstField( wrapper, true );
 
 			expect( selectedText( findPropertyNameInput( wrapper ).element ) ).toBe( 'New Property 1' );
 		} );
@@ -553,7 +553,7 @@ describe( 'PropertyDefinitionEditor', () => {
 			const wrapper = newWrapper( newTextProperty( { name: 'Status' } ) );
 			await flushPromises();
 
-			focusName( wrapper, false );
+			focusFirstField( wrapper, false );
 
 			expect( selectedText( findPropertyNameInput( wrapper ).element ) ).toBe( '' );
 		} );
@@ -756,19 +756,6 @@ describe( 'PropertyDefinitionEditor', () => {
 
 			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Date founded' );
 			expect( wrapper.find( 'h3' ).text() ).toBe( 'Date founded' );
-		} );
-
-		// jsdom does not click a button on Enter; a browser does, on every autorepeat, unless the keydown is cancelled. A
-		// held Enter that renames in the dialog repeats on this button once the dialog closes.
-		it.each( [
-			[ 'lets a first Enter press the rename button', false, false ],
-			[ 'keeps the autorepeat of a held Enter from pressing the rename button', true, true ],
-		] )( '%s', ( _case, repeat, prevented ) => {
-			const keydown = new KeyboardEvent( 'keydown', { key: 'Enter', repeat, cancelable: true } );
-
-			renameButton( editorOnSavedName( renamingTo( null ) ) )!.element.dispatchEvent( keydown );
-
-			expect( keydown.defaultPrevented ).toBe( prevented );
 		} );
 
 		it( 'keeps the name when the rename dialog closes without renaming', async () => {

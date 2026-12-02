@@ -204,11 +204,11 @@ const propertyList = ref<PropertyListExposes | null>( null );
 
 useEscapeLayer( detail, true, () => propertyList.value?.focusSelectedRow() );
 
-// The selected row's first field takes the focus once the row is opened. The Label row's pane has no field, so the
-// focus goes to the row.
+// The selected row's first field takes the focus once the row is opened. The Subject label row's pane has no field, so
+// the focus goes to the row.
 function focusDetail(): void {
 	if ( selection.value.kind === 'property' ) {
-		propertyDefinitionEditor.value?.focusName( selectedPropertyName.value === createdPropertyName.value );
+		propertyDefinitionEditor.value?.focusFirstField( selectedPropertyName.value === createdPropertyName.value );
 	} else if ( selection.value.kind === 'schema' ) {
 		focusSchemaFields();
 	} else {

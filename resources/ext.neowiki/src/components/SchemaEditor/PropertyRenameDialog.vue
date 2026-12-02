@@ -28,7 +28,8 @@
 				ref="nameInput"
 				v-model="nameText"
 				input-type="text"
-				@keydown.enter="renameOnEnter"
+				@keydown="enterPress.onKeydown"
+				@keyup="enterPress.onKeyup"
 			/>
 		</CdxField>
 
@@ -74,7 +75,8 @@
 					input-type="text"
 					autocomplete="off"
 					:aria-label="$i18n( 'neowiki-property-rename-confirm', confirmation ).text()"
-					@keydown.enter="renameOnEnter"
+					@keydown="enterPress.onKeydown"
+					@keyup="enterPress.onKeyup"
 				/>
 			</div>
 		</template>
@@ -109,7 +111,9 @@ import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenamin
 import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
 import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
 import { useDialogStack } from '@/composables/useDialogStack.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 import { useSubjectCounts } from '@/composables/useSubjectCounts.ts';
+import { focusOnceDialogOpens } from '@/codex/dialogFirstFocus.ts';
 import { copyToClipboard } from '@/presentation/copyToClipboard.ts';
 
 const props = defineProps<{
@@ -130,10 +134,9 @@ useDialogStack( true );
 const nameText = ref( props.property.currentName );
 const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
 
-// A task later: from Codex 2.5 the dialog records, two ticks after opening, the element to give the focus back to on
-// close, which would otherwise be this field.
+// Selected, so that typing replaces it.
 onMounted( () => {
-	setTimeout( () => ( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select() );
+	focusOnceDialogOpens( () => ( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select() );
 } );
 
 const nameError = computed( (): string | null =>
@@ -190,14 +193,7 @@ function rename(): void {
 	}
 }
 
-// Not the Enter that confirms an IME composition, nor the autorepeat of one held down. Kept from the browser, which
-// would otherwise press with it the Rename button that the focus returns to as this dialog closes, opening it again.
-function renameOnEnter( event: KeyboardEvent ): void {
-	if ( !event.isComposing && !event.repeat ) {
-		event.preventDefault();
-		rename();
-	}
-}
+const enterPress = useKeyPress( [ 'Enter' ], rename );
 
 const copyLabel = computed( (): string => mw.msg( 'neowiki-property-rename-copy', confirmation.value ) );
 

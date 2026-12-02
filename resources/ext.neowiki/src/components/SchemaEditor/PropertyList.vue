@@ -69,7 +69,7 @@
 						:aria-label="$i18n( 'neowiki-schema-editor-delete-property' ).text()"
 						weight="quiet"
 						action="destructive"
-						@click.stop="deleteProperty( property.name )"
+						@click.stop="emit( 'propertyDeleted', property.name )"
 					>
 						<CdxIcon :icon="cdxIconTrash" />
 					</CdxButton>
@@ -224,12 +224,6 @@ function rowAt( position: number ): PropertyListRow {
 	}
 
 	return LABEL_ROW;
-}
-
-// The row the focus was on goes with the property, so the focus moves to the row the parent selects instead.
-function deleteProperty( name: PropertyName ): void {
-	emit( 'propertyDeleted', name );
-	focusSelectedRow();
 }
 
 async function focusSelectedRow(): Promise<void> {

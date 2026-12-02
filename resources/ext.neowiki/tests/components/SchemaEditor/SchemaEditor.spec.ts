@@ -50,8 +50,8 @@ const PropertyDefinitionEditorStub = defineComponent( {
 		unparseableInputMessage(): string | null {
 			return null;
 		},
-		focusName(): void {
-			// The stub has no name field to focus.
+		focusFirstField(): void {
+			// The stub has no field to focus.
 		},
 	},
 } );
@@ -307,53 +307,6 @@ describe( 'SchemaEditor', () => {
 		await flushPromises();
 
 		expect( document.activeElement ).not.toBe( wrapper.get( '.schema-name' ).element );
-	} );
-
-	function editorInDocumentOn( schema: Schema ): VueWrapper {
-		const wrapper = mount( SchemaEditor, {
-			props: { initialSchema: schema, schemaIsNew: false },
-			attachTo: document.body,
-			global: {
-				plugins: [ createPinia() ],
-				provide: NeoWikiTestServices.getServices(),
-				directives: { tooltip: {} },
-				mocks: { $i18n: createI18nMock() },
-			},
-		} );
-		onTestFinished( () => wrapper.unmount() );
-
-		return wrapper;
-	}
-
-	function propertyRows( wrapper: VueWrapper ): DOMWrapper<Element>[] {
-		return wrapper.findAll( '.ext-neowiki-property-list__item--property' );
-	}
-
-	// Its name is shown rather than typed, so its pane has no first field to take the focus.
-	it( 'leaves the focus on the row of a property the Schema opens with once it is clicked', async () => {
-		const wrapper = editorInDocumentOn( schemaWith( newTextProperty( { name: 'Alpha' } ), newTextProperty( { name: 'Beta' } ) ) );
-		const betaRow = propertyRows( wrapper )[ 1 ];
-
-		await betaRow.trigger( 'click' );
-		await flushPromises();
-
-		expect( document.activeElement ).toBe( betaRow.element );
-	} );
-
-	// The focus was in the row that goes with the property.
-	it( 'moves the focus to the row selected next once the selected property is deleted', async () => {
-		const wrapper = editorInDocumentOn( schemaWith(
-			newTextProperty( { name: 'Alpha' } ),
-			newTextProperty( { name: 'Beta' } ),
-			newTextProperty( { name: 'Gamma' } ),
-		) );
-		await propertyRows( wrapper )[ 1 ].trigger( 'click' );
-		await flushPromises();
-
-		await propertyRows( wrapper )[ 1 ].get( 'button[aria-label="neowiki-schema-editor-delete-property"]' ).trigger( 'click' );
-		await flushPromises();
-
-		expect( document.activeElement ).toBe( propertyRows( wrapper )[ 0 ].element );
 	} );
 
 	it( 'shows the Schema\'s row when the host asks', async () => {
@@ -1507,10 +1460,10 @@ describe( 'SchemaEditor', () => {
 		);
 
 		// The real list beside the real property editor: which of them takes the focus is what is asserted.
-		async function createAttached( schema: Schema ): Promise<VueWrapper> {
+		async function createAttached( schema: Schema, props: Record<string, unknown> = {} ): Promise<VueWrapper> {
 			installEscapeLayers();
 			const wrapper = mount( SchemaEditor, {
-				props: { initialSchema: schema, subjectsMayUseSchema: false },
+				props: { initialSchema: schema, schemaIsNew: false, ...props },
 				slots: { name: SCHEMA_NAME_FIELD, schema: SCHEMA_FIELDS },
 				attachTo: document.body,
 				global: {
@@ -1600,15 +1553,23 @@ describe( 'SchemaEditor', () => {
 		} );
 
 		it( 'takes the focus to a property\'s name when its row is clicked', async () => {
-			const wrapper = await createAttached( THREE_PROPERTIES );
+			const wrapper = await createAttached( THREE_PROPERTIES, { schemaIsNew: true } );
 
 			await openRow( wrapper, 'Beta' );
 
 			expect( document.activeElement ).toBe( findPropertyNameInput( wrapper ).element );
 		} );
 
-		it( 'takes the focus to a property\'s name on Enter on its row', async () => {
+		it( 'takes the focus to the first field of a property whose name is shown rather than typed', async () => {
 			const wrapper = await createAttached( THREE_PROPERTIES );
+
+			await openRow( wrapper, 'Beta' );
+
+			expect( document.activeElement ).toBe( labelTextInputs( wrapper )[ 0 ].element );
+		} );
+
+		it( 'takes the focus to a property\'s name on Enter on its row', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES, { schemaIsNew: true } );
 			( row( wrapper, 'Alpha' ).element as HTMLElement ).focus();
 
 			await pressKey( 'Enter' );
@@ -1638,7 +1599,10 @@ describe( 'SchemaEditor', () => {
 		} );
 
 		it( 'takes the focus into the fields of the property a refused save is over', async () => {
-			const wrapper = await createAttached( schemaWith( newTextProperty( { name: 'Alpha' } ), relationPropertyWithoutTarget( 'Author' ) ) );
+			const wrapper = await createAttached(
+				schemaWith( newTextProperty( { name: 'Alpha' } ), relationPropertyWithoutTarget( 'Author' ) ),
+				{ schemaIsNew: true },
+			);
 
 			( wrapper.vm as unknown as SchemaEditorExposes ).revealErrors();
 			await flushPromises();
