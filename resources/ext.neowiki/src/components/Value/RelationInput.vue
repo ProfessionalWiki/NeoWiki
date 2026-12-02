@@ -72,7 +72,7 @@ import RelationTargetOpenButton from '@/components/Value/RelationTargetOpenButto
 import NeoMultiLookupInput from '@/components/common/NeoMultiLookupInput.vue';
 import SubjectPicker from '@/components/common/SubjectPicker.vue';
 import { RelationTargetEditingKey, ValueInputEmits, ValueInputProps, ValueInputExposes } from '@/components/Value/ValueInputContract';
-import { localTargetSchemaNames, RelationProperty, RelationType } from '@/domain/propertyTypes/Relation.ts';
+import { localTargetSchemaNames, RelationProperty } from '@/domain/propertyTypes/Relation.ts';
 import { Value, ValueType, RelationValue, relationValueWithTargets } from '@/domain/Value';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { useServerViolations, violationStatus } from '@/composables/useServerViolations.ts';
@@ -88,7 +88,8 @@ const props = withDefaults(
 
 const targetSchemaNames = computed<string[]>( () => localTargetSchemaNames( props.property ) );
 
-const startIcon = NeoWikiServices.getComponentRegistry().getIcon( RelationType.typeName );
+const componentRegistry = NeoWikiServices.getComponentRegistry();
+const startIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
 const emit = defineEmits<ValueInputEmits>();
 

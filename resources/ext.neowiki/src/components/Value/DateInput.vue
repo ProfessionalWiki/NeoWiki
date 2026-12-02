@@ -17,6 +17,7 @@
 		<DateTextInput
 			ref="textInput"
 			:model-value="isoOf( props.modelValue )"
+			:icon="typeIcon"
 			:hint="hint"
 			:picker="minPrecisionOf( props.property ) === 'day'"
 			:min="earliestDayOf( props.property.minimum )"
@@ -43,6 +44,7 @@ import DateTextInput from '@/components/Value/DateTextInput.vue';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useFieldServerViolation } from '@/composables/useFieldServerViolation.ts';
 import { violationStatus } from '@/composables/useServerViolations.ts';
+import { NeoWikiServices } from '@/NeoWikiServices.ts';
 
 const props = withDefaults(
 	defineProps<ValueInputProps<DateProperty>>(),
@@ -53,6 +55,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<ValueInputEmits>();
+
+const componentRegistry = NeoWikiServices.getComponentRegistry();
+const typeIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
 const language = userLanguageTag();
 

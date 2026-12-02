@@ -1,12 +1,12 @@
 import { DOMWrapper, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { CdxField } from '@wikimedia/codex';
+import { CdxField, CdxIcon, CdxTextInput } from '@wikimedia/codex';
 import { newStringValue, StringValue } from '@/domain/Value';
 import DateInput from '@/components/Value/DateInput.vue';
 import { newDateProperty, DateProperty } from '@/domain/propertyTypes/Date';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { accessibleName, afterQueuedTasks, createTestWrapper, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, afterQueuedTasks, createTestWrapper, servicesWithTypeNamedIcons, setupMwMock } from '../../VueTestHelpers.ts';
 
 describe( 'DateInput', () => {
 	beforeEach( () => {
@@ -29,13 +29,13 @@ describe( 'DateInput', () => {
 		delete ( HTMLInputElement.prototype as { showPicker?: unknown } ).showPicker;
 	} );
 
-	function newWrapper( props: Partial<ValueInputProps<DateProperty>> = {} ): VueWrapper {
+	function newWrapper( props: Partial<ValueInputProps<DateProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
 		return createTestWrapper( DateInput, {
 			modelValue: undefined,
 			label: 'Test Label',
 			property: newDateProperty( {} ),
 			...props,
-		} );
+		}, services );
 	}
 
 	function findMessageCall( key: string ): unknown[] | undefined {
@@ -65,12 +65,19 @@ describe( 'DateInput', () => {
 
 	const fieldMessages = ( wrapper: VueWrapper ): unknown => wrapper.findComponent( CdxField ).props( 'messages' );
 
-	it( 'renders the label over one text field with the calendar icon', () => {
+	it( 'renders the label over one text field', () => {
 		const wrapper = newWrapper();
 
 		expect( wrapper.text() ).toContain( 'Test Label' );
 		expect( textInput( wrapper ).exists() ).toBe( true );
-		expect( wrapper.find( '.cdx-text-input--has-start-icon' ).exists() ).toBe( true );
+	} );
+
+	const birthDateProperty = (): DateProperty => ( { ...newDateProperty( {} ), type: 'birthDate' } );
+
+	it( 'starts the field with the icon of the property\'s type', () => {
+		const wrapper = newWrapper( { property: birthDateProperty() }, servicesWithTypeNamedIcons() );
+
+		expect( wrapper.findComponent( CdxTextInput ).props( 'startIcon' ) ).toBe( 'birthDate icon' );
 	} );
 
 	it( 'shows a stored date the way the wiki displays it', () => {
@@ -472,6 +479,15 @@ describe( 'DateInput', () => {
 			( HTMLInputElement.prototype as { showPicker?: unknown } ).showPicker = vi.fn();
 
 			expect( newWrapper().find( '.ext-neowiki-date-text-input__pick' ).exists() ).toBe( true );
+		} );
+
+		it( 'shows the icon of the property\'s type on the button', () => {
+			( HTMLInputElement.prototype as { showPicker?: unknown } ).showPicker = vi.fn();
+
+			const button = newWrapper( { property: birthDateProperty() }, servicesWithTypeNamedIcons() )
+				.findComponent( '.ext-neowiki-date-text-input__pick' );
+
+			expect( button.findComponent( CdxIcon ).props( 'icon' ) ).toBe( 'birthDate icon' );
 		} );
 
 		it( 'opens the browser\'s picker for a property that takes full dates only', async () => {

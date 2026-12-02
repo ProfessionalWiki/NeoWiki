@@ -1,11 +1,11 @@
 import { enableAutoUnmount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CdxField } from '@wikimedia/codex';
+import { CdxField, CdxTextInput } from '@wikimedia/codex';
 import { newNumberValue } from '@/domain/Value';
 import NumberInput from '@/components/Value/NumberInput.vue';
 import { newNumberProperty, NumberProperty } from '@/domain/propertyTypes/Number';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper } from '../../VueTestHelpers.ts';
+import { createTestWrapper, servicesWithTypeNamedIcons } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -19,14 +19,20 @@ describe( 'NumberInput', () => {
 		} );
 	} );
 
-	function newWrapper( props: Partial<ValueInputProps<NumberProperty>> = {} ): VueWrapper {
+	function newWrapper( props: Partial<ValueInputProps<NumberProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
 		return createTestWrapper( NumberInput, {
 			modelValue: newNumberValue( 10 ),
 			label: 'Test Label',
 			property: newNumberProperty( {} ),
 			...props,
-		} );
+		}, services );
 	}
+
+	it( 'starts the field with the icon of the property\'s type', () => {
+		const wrapper = newWrapper( { property: { ...newNumberProperty( {} ), type: 'quantity' } }, servicesWithTypeNamedIcons() );
+
+		expect( wrapper.findComponent( CdxTextInput ).props( 'startIcon' ) ).toBe( 'quantity icon' );
+	} );
 
 	it( 'renders correctly', () => {
 		const wrapper = newWrapper();

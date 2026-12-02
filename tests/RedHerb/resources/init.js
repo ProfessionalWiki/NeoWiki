@@ -2,7 +2,7 @@
 	'use strict';
 
 	const nw = require( 'ext.neowiki' );
-	const icons = require( './icons.json' );
+	const colorIcon = require( './colorIcon.js' );
 	const ColorDisplay = require( './ColorDisplay.vue' );
 	const ColorInput = require( './ColorInput.vue' );
 	const ColorAttributesEditor = require( './ColorAttributesEditor.vue' );
@@ -31,7 +31,7 @@
 			attributesEditor: ColorAttributesEditor,
 			displayAttributesEditor: ColorDisplayAttributesEditor,
 			label: 'redherb-property-type-color',
-			icon: icons.cdxIconHighlight
+			icon: colorIcon
 		} );
 
 		registrar.registerViewType( {

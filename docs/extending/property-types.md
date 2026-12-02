@@ -80,7 +80,7 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 		attributesEditor: ColorAttributesEditor,
 		displayAttributesEditor: ColorDisplayAttributesEditor,
 		label: 'myext-property-type-color',
-		icon: icons.cdxIconHighlight
+		icon: colorIcon
 	} );
 } );
 ```
@@ -106,6 +106,8 @@ component.
 `icon` is a Codex `Icon`: a stock icon from the
 [gallery](https://doc.wikimedia.org/codex/latest/icons/all-icons.html), declared via `CodexModule::getIcons` as
 RedHerb's [`extension.json`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/extension.json) does, or an SVG string.
+NeoWiki's own types use Material Symbols Outlined icons at the 20px optical size; RedHerb's
+[`colorIcon.js`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/colorIcon.js) is one, as an SVG string.
 
 Full example: [`resources/init.js`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/init.js) with [`ColorDisplay.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorDisplay.vue),
 [`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue),

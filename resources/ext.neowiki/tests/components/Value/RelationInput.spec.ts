@@ -14,7 +14,7 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices';
-import { createI18nMock, setupMwMock } from '../../VueTestHelpers';
+import { createI18nMock, servicesWithTypeNamedIcons, setupMwMock } from '../../VueTestHelpers';
 import { newSubject } from '@/TestHelpers';
 
 // The same stub with no name resolved yet, for the control's id stand-in.
@@ -87,6 +87,7 @@ describe( 'RelationInput', () => {
 	function newWrapper(
 		props: Partial<ValueInputProps<RelationProperty>> = {},
 		stubs: Record<string, any> = { SubjectPicker: true, NeoMultiLookupInput: true },
+		services: Record<string, unknown> = {},
 	): VueWrapper {
 		return mount( RelationInput, {
 			props: {
@@ -96,7 +97,7 @@ describe( 'RelationInput', () => {
 				...props,
 			},
 			global: {
-				provide: NeoWikiTestServices.getServices(),
+				provide: { ...NeoWikiTestServices.getServices(), ...services },
 				directives: { tooltip: {} },
 				mocks: { $i18n: createI18nMock() },
 				stubs,
@@ -105,6 +106,16 @@ describe( 'RelationInput', () => {
 	}
 
 	describe( 'rendering', () => {
+		it( 'starts the picker with the icon of the property\'s type', () => {
+			const wrapper = newWrapper(
+				{ property: { ...newRelationProperty( { targetSchemas: [ 'Company' ] } ), type: 'employer' } },
+				undefined,
+				servicesWithTypeNamedIcons(),
+			);
+
+			expect( wrapper.findComponent( SubjectPicker ).props( 'startIcon' ) ).toBe( 'employer icon' );
+		} );
+
 		it( 'renders SubjectPicker for single mode', () => {
 			const wrapper = newWrapper();
 

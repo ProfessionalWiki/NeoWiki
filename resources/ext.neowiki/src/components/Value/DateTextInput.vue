@@ -15,7 +15,7 @@
 			<CdxTextInput
 				class="ext-neowiki-date-text-input__text"
 				:model-value="text"
-				:start-icon="cdxIconCalendar"
+				:start-icon="props.icon"
 				@update:model-value="onText"
 			/>
 			<template v-if="canPick">
@@ -36,7 +36,7 @@
 					:aria-label="pickLabel"
 					@click="openPicker"
 				>
-					<CdxIcon :icon="cdxIconCalendar" />
+					<CdxIcon :icon="props.icon" />
 				</CdxButton>
 			</template>
 		</div>
@@ -67,10 +67,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { CdxButton, CdxIcon, CdxTextInput } from '@wikimedia/codex';
-import { cdxIconCalendar } from '@wikimedia/codex-icons';
 import { dateTextOf, DateTextReading, formatDateForDisplay, readDateText } from '@/domain/propertyTypes/dateText.ts';
 import { userLanguageTag } from '@/presentation/languages.ts';
 import { useAfterPress } from '@/composables/useAfterPress.ts';
+import type { Icon } from '@wikimedia/codex-icons';
 
 /**
  * A text field that reads a date the way people write it and holds it as `YYYY`, `YYYY-MM` or
@@ -79,10 +79,10 @@ import { useAfterPress } from '@/composables/useAfterPress.ts';
  * field could read. `errorMessage` is that message held back while the field is being edited,
  * as half-typed text is unreadable a few times on the way to a date. `hint` is what the property
  * asks for. With `picker`, a button opens the browser's calendar, which gives full dates only,
- * from `min` to `max`.
+ * from `min` to `max`. `icon` marks the field and that button.
  */
 const props = withDefaults(
-	defineProps<{ modelValue: string | undefined; hint?: string; picker?: boolean; min?: string; max?: string }>(),
+	defineProps<{ modelValue: string | undefined; icon: Icon; hint?: string; picker?: boolean; min?: string; max?: string }>(),
 	{ hint: '', picker: false, min: undefined, max: undefined }
 );
 

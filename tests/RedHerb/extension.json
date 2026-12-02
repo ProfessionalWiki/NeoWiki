@@ -136,6 +136,7 @@
 				"init.js",
 				"hexRegex.js",
 				"colorCode.js",
+				"colorIcon.js",
 				"ColorDisplay.vue",
 				"ColorInput.vue",
 				"ColorAttributesEditor.vue",
@@ -148,7 +149,6 @@
 						"cdxIconAdd",
 						"cdxIconClose",
 						"cdxIconDraggable",
-						"cdxIconHighlight",
 						"cdxIconInfo"
 					]
 				}

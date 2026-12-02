@@ -38,7 +38,6 @@ const codex = require( './codex.js' );
 const icons = require( './icons.json' );
 const nw = require( 'ext.neowiki' );
 
-const COLOR_TYPE_NAME = 'color';
 const HEX_REGEX = require( './hexRegex.js' );
 
 // @vue/component
@@ -56,13 +55,10 @@ module.exports = exports = {
 	},
 	emits: [ 'update:modelValue' ],
 	setup: function ( props, ctx ) {
-		const propertyType = nw.NeoWikiServices.getPropertyTypeRegistry().getType( COLOR_TYPE_NAME );
-
 		const stringInput = nw.useStringValueInput(
 			vue.toRef( props, 'modelValue' ),
 			vue.toRef( props, 'property' ),
-			ctx.emit,
-			propertyType
+			ctx.emit
 		);
 
 		const previewHex = vue.computed( () => {
