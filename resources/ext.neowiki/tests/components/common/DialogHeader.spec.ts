@@ -1,7 +1,7 @@
 import { mount, VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import DialogHeader from '@/components/common/DialogHeader.vue';
-import { createI18nMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, precedes } from '../../VueTestHelpers.ts';
 
 function mountHeader(
 	props: Partial<InstanceType<typeof DialogHeader>[ '$props' ]> = {},
@@ -18,11 +18,6 @@ function mountHeader(
 
 function closeButton( wrapper: VueWrapper ): Element {
 	return wrapper.get( 'button[aria-label="cdx-dialog-close-button-label"]' ).element;
-}
-
-// For elements neither of which holds the other.
-function precedes( first: Element, second: Element ): boolean {
-	return first.compareDocumentPosition( second ) === Node.DOCUMENT_POSITION_FOLLOWING;
 }
 
 describe( 'DialogHeader', () => {

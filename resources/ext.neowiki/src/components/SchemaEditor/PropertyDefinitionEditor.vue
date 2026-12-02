@@ -63,13 +63,6 @@
 			/>
 		</CdxField>
 
-		<component
-			:is="componentRegistry.getAttributesEditor( localProperty.type )"
-			ref="attributesEditor"
-			:property="localProperty"
-			@update:property="updatePropertyAttributes"
-		/>
-
 		<CdxField
 			class="ext-neowiki-property-editor__required ext-neowiki-severity-row"
 			:hide-label="true"
@@ -87,6 +80,13 @@
 				@update:model-value="updateRequiredSeverity"
 			/>
 		</CdxField>
+
+		<component
+			:is="componentRegistry.getAttributesEditor( localProperty.type )"
+			ref="attributesEditor"
+			:property="localProperty"
+			@update:property="updatePropertyAttributes"
+		/>
 
 		<component
 			:is="componentRegistry.getValueEditingComponent( localProperty.type )"
