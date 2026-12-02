@@ -5,7 +5,7 @@
 		:title="$i18n( 'neowiki-property-rename-title' ).text()"
 		:primary-action="primaryAction"
 		:default-action="defaultAction"
-		@update:open="onUpdateOpen"
+		@update:open="emit( 'close' )"
 		@primary="rename"
 		@default="emit( 'close' )"
 	>
@@ -196,12 +196,6 @@ function renameOnEnter( event: KeyboardEvent ): void {
 	if ( !event.isComposing && !event.repeat ) {
 		event.preventDefault();
 		rename();
-	}
-}
-
-function onUpdateOpen( open: boolean ): void {
-	if ( !open ) {
-		emit( 'close' );
 	}
 }
 

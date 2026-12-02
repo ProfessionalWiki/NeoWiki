@@ -17,6 +17,7 @@
 			<SchemaEditor
 				ref="schemaEditor"
 				:initial-schema="initialSchema"
+				:schema-is-new="false"
 				@change="markChanged"
 			>
 				<template #schema>
@@ -72,8 +73,6 @@
 			@rename="propertyRenamed"
 			@close="closePropertyRename"
 		/>
-
-		<!-- Mounted only while open: Codex stacks dialogs in mount order. -->
 		<SchemaCreatorDialog
 			v-if="stackedSchemaName !== null"
 			:open="true"

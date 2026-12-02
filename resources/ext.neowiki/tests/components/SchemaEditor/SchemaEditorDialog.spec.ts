@@ -365,6 +365,15 @@ describe( 'SchemaEditorDialog', () => {
 			} );
 		} );
 
+		it( 'tells the rename dialog that Subjects may use a Schema the reader sees Subjects of', async () => {
+			schemasWithSubjects = [ 'TestSchema' ];
+			mayRenameUsedProperties = true;
+
+			const renameDialog = await rename( await openedEditor() );
+
+			expect( renameDialog.props() ).toMatchObject( { subjectsMayUseSchema: true } );
+		} );
+
 		// From Codex 2.3 a dialog mounted inside another is teleported into it, where Escape closes both.
 		it( 'opens the rename dialog next to its own dialog rather than inside it', async () => {
 			const wrapper = await openedEditor();

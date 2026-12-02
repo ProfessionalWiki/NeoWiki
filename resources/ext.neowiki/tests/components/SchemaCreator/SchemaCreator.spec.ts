@@ -4,7 +4,8 @@ import { defineComponent } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SchemaCreator from '@/components/SchemaCreator/SchemaCreator.vue';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
-import { accessibleName, createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, createI18nMock, findPropertyNameInput, setupMwMock } from '../../VueTestHelpers.ts';
+import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { Schema } from '@/domain/Schema.ts';
@@ -371,6 +372,31 @@ describe( 'SchemaCreator', () => {
 		const startingSchema = wrapper.findComponent( SchemaEditorStub ).props( 'initialSchema' ) as Schema;
 
 		expect( startingSchema.getLabels() ).toBeUndefined();
+	} );
+
+	// The duplicate is a Schema of its own, which no Subject uses yet: renaming one of its properties hides no values.
+	it( 'offers to type the names of the properties of the Schema it duplicates', async () => {
+		setupMwMock( { config: { wgUserLanguage: 'en' } } );
+		const wrapper = mount( SchemaCreator, {
+			props: { duplicateOf: newSchema( {
+				title: EXISTING_SCHEMA_NAME,
+				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Founded' } ) ] ),
+			} ) },
+			global: {
+				plugins: [ pinia ],
+				provide: {
+					...NeoWikiTestServices.getServices(),
+					[ Service.SubjectPermissionHints ]: { canEditControlledSubjects: async () => false },
+				},
+				directives: { tooltip: {} },
+				mocks: { $i18n: createI18nMock() },
+			},
+		} );
+
+		await wrapper.get( '.ext-neowiki-property-list__item--property' ).trigger( 'click' );
+		await flushPromises();
+
+		expect( findPropertyNameInput( wrapper ).exists() ).toBe( true );
 	} );
 
 	it( 'creates the Schema with the labels given in the editor', async () => {

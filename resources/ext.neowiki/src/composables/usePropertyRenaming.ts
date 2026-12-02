@@ -13,9 +13,6 @@ export interface StackedPropertyRename {
  * Provides PropertyRenaming to the calling dialog's content. The dialog mounts the rename dialog next to its own
  * CdxDialog while `propertyToRename` is set, never inside it: from Codex 2.3 a dialog mounted inside another is
  * teleported into it, where Escape closes both.
- *
- * Renaming is offered to everyone once the wiki says no Subject uses the Schema, and before that only to holders of
- * the right to rename the properties of Schemas that Subjects use, which the wiki is asked about when first needed.
  */
 export function usePropertyRenaming( subjectsMayUseSchema: Readonly<Ref<boolean>> ): StackedPropertyRename {
 	const propertyToRename = ref<PropertyToRename | null>( null );

@@ -737,10 +737,6 @@ describe( 'PropertyDefinitionEditor', () => {
 			expect( renameButton( editorOnSavedName( renamingTo( null, false ) ) )?.isVisible() ?? false ).toBe( false );
 		} );
 
-		it( 'offers no renaming where nothing can rename the property', () => {
-			expect( renameButton( editorOnSavedName( null ) ) ).toBeUndefined();
-		} );
-
 		it( 'asks to rename the property under its saved and current names, beside the other names', async () => {
 			const renaming = renamingTo( null );
 

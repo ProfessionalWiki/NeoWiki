@@ -10,10 +10,9 @@
 			<!-- Holds its room while not offered, so that the fields below stay put when the offer comes. Native rather
 				than CdxButton, which clicks on the Enter keyup: the Enter that renames in the dialog is released here. -->
 			<button
-				v-if="renaming !== undefined"
 				class="cdx-button cdx-button--weight-quiet ext-neowiki-property-editor__rename"
 				type="button"
-				:style="renaming.offered.value ? undefined : { visibility: 'hidden' }"
+				:style="renaming?.offered.value ? undefined : { visibility: 'hidden' }"
 				:aria-label="$i18n( 'neowiki-property-editor-rename-label' ).text()"
 				@keydown.enter="ignoreAutorepeat"
 				@click="rename( savedName )"

@@ -82,6 +82,7 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 	return mount( SchemaEditor, {
 		props: {
 			initialSchema: schema,
+			schemaIsNew: false,
 			...props,
 		},
 		slots: {
@@ -104,7 +105,7 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 // With the real property list, which focuses the row it is asked to select, attached to the document for the focus.
 function createWrapperWithPropertyList( schema: Schema, props: Record<string, unknown> = {} ): VueWrapper {
 	const wrapper = mount( SchemaEditor, {
-		props: { initialSchema: schema, ...props },
+		props: { initialSchema: schema, schemaIsNew: false, ...props },
 		slots: { name: SCHEMA_NAME_FIELD, schema: SCHEMA_FIELDS },
 		attachTo: document.body,
 		global: {
@@ -126,6 +127,7 @@ function createWrapperWithPropertyEditor(
 	return mount( SchemaEditor, {
 		props: {
 			initialSchema: schema,
+			schemaIsNew: false,
 			...props,
 		},
 		global: {
@@ -309,7 +311,7 @@ describe( 'SchemaEditor', () => {
 
 	function editorInDocumentOn( schema: Schema ): VueWrapper {
 		const wrapper = mount( SchemaEditor, {
-			props: { initialSchema: schema },
+			props: { initialSchema: schema, schemaIsNew: false },
 			attachTo: document.body,
 			global: {
 				plugins: [ createPinia() ],

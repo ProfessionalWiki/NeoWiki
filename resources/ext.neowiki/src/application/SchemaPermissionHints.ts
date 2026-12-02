@@ -10,10 +10,7 @@ export interface SchemaPermissionHints {
 
 	canDeleteSchema( schemaName: string ): Promise<boolean>;
 
-	/**
-	 * Whether to offer renaming a property of a Schema that Subjects may use, whose values then stop showing. Without
-	 * Subjects, renaming is offered to everyone who may edit the Schema.
-	 */
+	/** Whether to offer renaming a property of a Schema that Subjects may use, whose values then stop showing. */
 	canRenameUsedProperties(): Promise<boolean>;
 
 }

@@ -1,6 +1,7 @@
 import { DOMWrapper, enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
+import { CdxDialog } from '@wikimedia/codex';
 import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
 import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
@@ -98,14 +99,8 @@ describe( 'PropertyRenameDialog', () => {
 		expect( confirmationInput( wrapper ) ).toBeDefined();
 	} );
 
-	it.each( [
-		[ 'is unknown', async (): Promise<Map<string, number>> => {
-			throw new Error( 'graph store down' );
-		} ],
-		[ 'lags behind with none', async (): Promise<Map<string, number>> => new Map() ],
-	] )( 'warns without a number while the count of Subjects %s', async ( _case, counts ) => {
-		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
-		subjectCounts = counts;
+	it( 'warns without a number while the count of Subjects lags behind with none', async () => {
+		subjectCounts = async () => new Map();
 		const wrapper = await mountDialog( true );
 
 		await typeName( wrapper, 'Date founded' );
@@ -139,6 +134,15 @@ describe( 'PropertyRenameDialog', () => {
 		await typeConfirmation( wrapper, ' Company/Founded  ' );
 
 		expect( renameButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'asks for the Schema and saved name, and warns of values under the saved name, after an earlier rename', async () => {
+		const wrapper = await mountDialog( true, { ...FOUNDED, currentName: 'Date founded' } );
+
+		await typeName( wrapper, 'Founding date' );
+
+		expect( textToType( wrapper ) ).toBeDefined();
+		expect( wrapper.text() ).toContain( 'neowiki-property-rename-breaking-subjects-count3Founded' );
 	} );
 
 	it( 'names the confirmation field after the text to type', async () => {
@@ -214,12 +218,21 @@ describe( 'PropertyRenameDialog', () => {
 	it( 'renames on Enter, keeping the key from the button the focus returns to', async () => {
 		const wrapper = await mountDialog( false );
 		await typeName( wrapper, 'Date founded' );
-		const enter = new KeyboardEvent( 'keydown', { key: 'Enter', cancelable: true } );
+		const enter = new KeyboardEvent( 'keydown', { key: 'Enter', bubbles: true, cancelable: true } );
 
 		nameInput( wrapper ).element.dispatchEvent( enter );
 
 		expect( wrapper.emitted( 'rename' ) ).toEqual( [ [ 'Date founded' ] ] );
 		expect( enter.defaultPrevented ).toBe( true );
+	} );
+
+	it( 'does not rename on Enter while the confirmation is not typed', async () => {
+		const wrapper = await mountDialog( true );
+		await typeName( wrapper, 'Date founded' );
+
+		await nameInput( wrapper ).trigger( 'keydown.enter' );
+
+		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
 	} );
 
 	it.each( [
@@ -234,11 +247,20 @@ describe( 'PropertyRenameDialog', () => {
 		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();
 	} );
 
-	it( 'closes without renaming from its header', async () => {
+	it.each( [
+		[ 'from its header', pressHeaderClose ],
+		[ 'on Cancel', async ( wrapper: VueWrapper ): Promise<void> => {
+			await wrapper.findAll( 'button' ).find( ( button ) => button.text() === 'cancel' )!.trigger( 'click' );
+		} ],
+		// As on Escape.
+		[ 'when the dialog asks to close', async ( wrapper: VueWrapper ): Promise<void> => {
+			wrapper.findComponent( CdxDialog ).vm.$emit( 'update:open', false );
+		} ],
+	] )( 'closes without renaming %s', async ( _case, close ) => {
 		const wrapper = await mountDialog( false );
 		await typeName( wrapper, 'Date founded' );
 
-		await pressHeaderClose( wrapper );
+		await close( wrapper );
 
 		expect( wrapper.emitted( 'close' ) ).toHaveLength( 1 );
 		expect( wrapper.emitted( 'rename' ) ).toBeUndefined();

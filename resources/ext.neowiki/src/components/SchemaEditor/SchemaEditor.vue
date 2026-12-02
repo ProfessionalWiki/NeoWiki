@@ -93,7 +93,7 @@ const props = withDefaults( defineProps<{
 	/** Opens on the Schema's own row, for a host whose fields there come first. */
 	opensOnSchema?: boolean;
 	/** The Schema is being created, so the properties it opens with have not been saved. */
-	schemaIsNew?: boolean;
+	schemaIsNew: boolean;
 	/** A problem the host's fields show, marked on the Schema's row: they are out of sight while another row is selected. */
 	schemaError?: string | null;
 }>(), {
