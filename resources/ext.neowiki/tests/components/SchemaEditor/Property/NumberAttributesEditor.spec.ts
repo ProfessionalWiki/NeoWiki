@@ -17,7 +17,6 @@ describe( 'NumberAttributesEditor', () => {
 	beforeEach( () => {
 		setupMwMock( {
 			messages: {
-				'neowiki-property-editor-precision-whole-number': 'Enter a whole number from 0 to 100.',
 				'neowiki-property-editor-min-exceeds-max': 'Minimum cannot exceed maximum.',
 			},
 			functions: [ 'config', 'message' ],
@@ -39,20 +38,15 @@ describe( 'NumberAttributesEditor', () => {
 		return ( wrapper.findComponent( '.number-attributes__maximum' ) as VueWrapper ).props() as FieldProps;
 	}
 
-	function getPrecisionFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.number-attributes__precision' ) as VueWrapper ).props() as FieldProps;
-	}
-
 	describe( 'displaying existing values', () => {
-		it( 'displays existing minimum, maximum and precision', () => {
+		it( 'displays existing minimum and maximum', () => {
 			const wrapper = newWrapper( {
-				property: newNumberProperty( { minimum: 5, maximum: 100, precision: 2 } ),
+				property: newNumberProperty( { minimum: 5, maximum: 100 } ),
 			} );
 			const inputs = wrapper.findAllComponents( CdxTextInput );
 
 			expect( inputs[ 0 ].props( 'modelValue' ) ).toBe( '5' );
 			expect( inputs[ 1 ].props( 'modelValue' ) ).toBe( '100' );
-			expect( inputs[ 2 ].props( 'modelValue' ) ).toBe( '2' );
 		} );
 	} );
 
@@ -146,41 +140,6 @@ describe( 'NumberAttributesEditor', () => {
 		} );
 	} );
 
-	describe( 'precision validation', () => {
-		it.each( [ '-1', '101', '2.5' ] )( 'shows error and does not emit when precision is %s, no whole number from 0 to 100', async ( precision ) => {
-			const wrapper = newWrapper();
-			const inputs = wrapper.findAllComponents( CdxTextInput );
-
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', precision );
-
-			expect( getPrecisionFieldProps( wrapper ).status ).toBe( 'error' );
-			expect( getPrecisionFieldProps( wrapper ).messages ).toEqual( { error: 'Enter a whole number from 0 to 100.' } );
-			expect( wrapper.emitted( 'update:property' ) ).toBeFalsy();
-		} );
-
-		it( 'preserves invalid input in the precision field', async () => {
-			const wrapper = newWrapper( {
-				property: newNumberProperty( { precision: 2 } ),
-			} );
-			const inputs = wrapper.findAllComponents( CdxTextInput );
-
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', '-5' );
-
-			expect( inputs[ 2 ].props( 'modelValue' ) ).toBe( '-5' );
-		} );
-
-		it( 'shows no error when precision is zero or positive', async () => {
-			const wrapper = newWrapper();
-			const inputs = wrapper.findAllComponents( CdxTextInput );
-
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', '0' );
-			expect( getPrecisionFieldProps( wrapper ).status ).toBe( 'default' );
-
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', '5' );
-			expect( getPrecisionFieldProps( wrapper ).status ).toBe( 'default' );
-		} );
-	} );
-
 	describe( 'Constraint severity', () => {
 		function severityInputs( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof SeverityInput>>[] {
 			return wrapper.findAllComponents( SeverityInput );
@@ -226,12 +185,6 @@ describe( 'NumberAttributesEditor', () => {
 
 			expect( wrapper.emitted( 'update:property' ) ).toStrictEqual( [ [ { constraintSeverities: undefined } ] ] );
 		} );
-
-		it( 'offers no severity for precision, a Display Attribute', () => {
-			const wrapper = newWrapper( { property: newNumberProperty( { precision: 2 } ) } );
-
-			expect( severityInputs( wrapper ) ).toHaveLength( 0 );
-		} );
 	} );
 
 	describe( 'emitting updates', () => {
@@ -255,22 +208,11 @@ describe( 'NumberAttributesEditor', () => {
 			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { maximum: 50 } ] );
 		} );
 
-		it( 'emits precision when valid value is entered', async () => {
-			const wrapper = newWrapper();
-			const inputs = wrapper.findAllComponents( CdxTextInput );
-
-			await inputs[ 2 ].vm.$emit( 'update:modelValue', '3' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toBeTruthy();
-			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { precision: 3 } ] );
-		} );
-
 		it.each( [
 			[ 'minimum', '.number-attributes__minimum' ],
 			[ 'maximum', '.number-attributes__maximum' ],
-			[ 'precision', '.number-attributes__precision' ],
 		] as const )( 'emits undefined when the %s is cleared', async ( attribute, field ) => {
-			const wrapper = newWrapper( { property: newNumberProperty( { minimum: 10, maximum: 50, precision: 2 } ) } );
+			const wrapper = newWrapper( { property: newNumberProperty( { minimum: 10, maximum: 50 } ) } );
 
 			await wrapper.find( `${ field } input` ).setValue( '' );
 
@@ -282,7 +224,6 @@ describe( 'NumberAttributesEditor', () => {
 	it.each( [
 		[ 'minimum', '.number-attributes__minimum' ],
 		[ 'maximum', '.number-attributes__maximum' ],
-		[ 'precision', '.number-attributes__precision' ],
 	] as const )( 'takes a %s of 0', async ( attribute, field ) => {
 		const wrapper = newWrapper( { property: newNumberProperty( {} ) } );
 
@@ -293,11 +234,10 @@ describe( 'NumberAttributesEditor', () => {
 
 	// Any report counts as an edit, which enables the save.
 	describe( 'Text that cannot be parsed', () => {
-		const property = newNumberProperty( { minimum: 1, maximum: 100, precision: 2 } );
+		const property = newNumberProperty( { minimum: 1, maximum: 100 } );
 		const fields = [
 			[ 'minimum', '.number-attributes__minimum' ],
 			[ 'maximum', '.number-attributes__maximum' ],
-			[ 'precision', '.number-attributes__precision' ],
 		] as const;
 
 		it.each( fields )( 'reports nothing for the %s while its text cannot be parsed', async ( _, field ) => {

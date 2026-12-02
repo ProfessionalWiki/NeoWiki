@@ -139,7 +139,6 @@
 				"ColorDisplay.vue",
 				"ColorInput.vue",
 				"ColorAttributesEditor.vue",
-				"ColorCodeEditor.vue",
 				"ColorDisplayAttributesEditor.vue",
 				"RedHerbCard.vue",
 				{

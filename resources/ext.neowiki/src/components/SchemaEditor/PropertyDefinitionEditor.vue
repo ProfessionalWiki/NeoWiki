@@ -63,6 +63,10 @@
 			/>
 		</CdxField>
 
+		<h3 class="ext-neowiki-property-editor__heading">
+			{{ $i18n( 'neowiki-property-editor-values-heading' ).text() }}
+		</h3>
+
 		<CdxField
 			class="ext-neowiki-property-editor__required ext-neowiki-severity-row"
 			:hide-label="true"
@@ -97,6 +101,26 @@
 			:label="$i18n( 'neowiki-property-editor-initial-value' ).text()"
 			:property="{ ...localProperty, description: '', required: false }"
 		/>
+
+		<template v-if="displayAttributesEditorComponent !== undefined">
+			<h3 class="ext-neowiki-property-editor__heading">
+				{{ $i18n( 'neowiki-property-editor-display-heading' ).text() }}
+			</h3>
+			<ValuePreview
+				class="ext-neowiki-property-editor__preview"
+				:property="localProperty"
+			/>
+			<div class="ext-neowiki-property-editor__display-attributes">
+				<component
+					:is="displayAttributesEditorComponent"
+					ref="displayAttributesEditor"
+					:property="displayAttributesFallback"
+					:display-attributes="ownDisplayAttributes"
+					:for-schema="true"
+					@update:display-attributes="updatePropertyAttributes"
+				/>
+			</div>
+		</template>
 	</div>
 </template>
 
@@ -106,13 +130,16 @@ import { activeConstraints, withInitialSeverities } from '@/domain/initialConstr
 import type { Severity } from '@/domain/Severity.ts';
 import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/LabelsInput.vue';
+import ValuePreview from '@/components/SchemaEditor/ValuePreview.vue';
+import { displayAttributesOf, withoutDisplayAttributes } from '@/components/SchemaEditor/displayAttributeEditing.ts';
+import type { DisplayAttributesEditorExposes } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
 import { CdxCheckbox, CdxField, CdxIcon, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
 import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, type Ref, ref, shallowRef, watch } from 'vue';
 import { localTargetSchemaNames, type RelationProperty, RelationType, targetsDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -132,12 +159,12 @@ const emit = defineEmits<{
 	'update:property-definition': [ PropertyDefinition ];
 }>();
 
-const localProperty = ref<PropertyDefinition>( { ...props.property } );
+const localProperty = ref( { ...props.property } ) as Ref<PropertyDefinition>;
 
 watch(
 	localProperty,
 	( newValue ) => {
-		emit( 'update:property-definition', newValue as PropertyDefinition );
+		emit( 'update:property-definition', newValue );
 	},
 	{ deep: true }
 );
@@ -208,7 +235,7 @@ function updateRequired( required: boolean ): void {
 }
 
 function updateRequiredSeverity( severity: Severity ): void {
-	updatePropertyAttributes( withConstraintSeverity( localProperty.value as PropertyDefinition, 'required', severity ) );
+	updatePropertyAttributes( withConstraintSeverity( localProperty.value, 'required', severity ) );
 }
 
 const initialSeverity = NeoWikiExtension.getInstance().getInitialConstraintSeverity();
@@ -224,7 +251,7 @@ function updatePropertyAttributes<T extends PropertyDefinition>( attributes: Par
 
 	localProperty.value = withInitialSeverities(
 		{ ...updated, ...withoutSeveritiesOfClearedConstraints( updated, attributes ) },
-		activeConstraints( localProperty.value as PropertyDefinition ),
+		activeConstraints( localProperty.value ),
 		initialSeverity
 	);
 }
@@ -262,6 +289,14 @@ function changePropertyType( type: string ): void {
 }
 
 const componentRegistry = NeoWikiServices.getComponentRegistry();
+
+const displayAttributesEditorComponent = computed( () => componentRegistry.getDisplayAttributesEditor( localProperty.value.type ) );
+
+const displayAttributeNames = computed( (): string[] => propertyTypeRegistry.getType( localProperty.value.type ).getDisplayAttributeNames() );
+
+const displayAttributesFallback = computed( (): PropertyDefinition => withoutDisplayAttributes( localProperty.value, displayAttributeNames.value ) );
+
+const ownDisplayAttributes = computed( () => displayAttributesOf( localProperty.value, displayAttributeNames.value ) );
 
 // An unregistered type (e.g. owned by a disabled or failed extension) is never
 // offered for selection, but when it is the property's current type it is shown
@@ -318,6 +353,7 @@ const takesInitialValue = computed( (): boolean => targetSchemaNames.value.lengt
 
 const labelsInput = ref<LabelsInputExposes | null>( null );
 const attributesEditor = ref<AttributesEditorExposes | null>( null );
+const displayAttributesEditor = ref<DisplayAttributesEditorExposes | null>( null );
 const defaultValueInput = ref<ValueInputExposes | null>( null );
 
 export interface PropertyDefinitionEditorExposes {
@@ -336,6 +372,7 @@ function unparseableInputMessage(): string | null {
 		labelsInput.value?.unparseableInputMessage() ??
 		attributesEditor.value?.unparseableInputMessage?.() ??
 		defaultValueInput.value?.unparseableInputMessage?.() ??
+		displayAttributesEditor.value?.unparseableInputMessage?.() ??
 		null;
 }
 
@@ -343,7 +380,24 @@ defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusN
 </script>
 
 <style lang="less">
+@import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 @import ( reference ) '@/assets/mixins.less';
+
+.ext-neowiki-property-editor {
+	&__heading {
+		margin: @spacing-150 0 0;
+		padding: @spacing-100 0 0;
+		border-top: @border-width-base @border-style-base @border-color-muted;
+		font-size: @font-size-medium;
+		font-weight: @font-weight-bold;
+		line-height: @line-height-xx-small;
+	}
+
+	&__preview,
+	&__display-attributes {
+		margin-top: @spacing-100;
+	}
+}
 
 /* Mouse users get it from the tooltip of the name's info icon, which screen readers cannot reach. */
 .ext-neowiki-property-editor__name-locked {

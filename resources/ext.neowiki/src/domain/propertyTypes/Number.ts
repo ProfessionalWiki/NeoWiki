@@ -22,7 +22,7 @@ export class NumberType extends BasePropertyType<NumberProperty, NumberValue> {
 	}
 
 	public getExampleValue(): NumberValue {
-		return newNumberValue( 42 );
+		return newNumberValue( 1234.5678 );
 	}
 
 	public createPropertyDefinitionFromJson( base: PropertyDefinition, json: any ): NumberProperty {

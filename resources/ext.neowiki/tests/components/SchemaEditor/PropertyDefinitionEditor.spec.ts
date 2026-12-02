@@ -1,15 +1,15 @@
-import { flushPromises, VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { newRelationProperty } from '@/domain/propertyTypes/Relation';
-import { CdxCheckbox, CdxSelect, type MenuItemData } from '@wikimedia/codex';
+import { CdxButton, CdxCheckbox, CdxSelect, type MenuItemData } from '@wikimedia/codex';
 import PropertyDefinitionEditor, { type PropertyDefinitionEditorExposes } from '@/components/SchemaEditor/PropertyDefinitionEditor.vue';
 import NumberInput from '@/components/Value/NumberInput.vue';
 import DateInput from '@/components/Value/DateInput.vue';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import { newTextProperty, TextProperty } from '@/domain/propertyTypes/Text';
-import { newNumberProperty } from '@/domain/propertyTypes/Number';
+import { newNumberProperty, type NumberProperty } from '@/domain/propertyTypes/Number';
 import { DateType, newDateProperty } from '@/domain/propertyTypes/Date';
 import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import { NeoWikiExtension } from '@/NeoWikiExtension';
@@ -192,6 +192,82 @@ describe( 'PropertyDefinitionEditor', () => {
 			wrapper.get( '.ext-neowiki-property-editor__required' ).element,
 			wrapper.get( '.number-attributes' ).element,
 		) ).toBe( true );
+	} );
+
+	describe( 'Display section', () => {
+		function displayAttributesSection( wrapper: VueWrapper ): Omit<DOMWrapper<Element>, 'exists'> {
+			return wrapper.get( '.ext-neowiki-property-editor__display-attributes' );
+		}
+
+		it( 'sets the precision typed into it', async () => {
+			const wrapper = newWrapper( newNumberProperty() );
+
+			await displayAttributesSection( wrapper ).find( 'input' ).setValue( '2' );
+
+			expect( ( lastEmittedProperty( wrapper ) as NumberProperty ).precision ).toBe( 2 );
+		} );
+
+		it( 'shows the precision the property has', () => {
+			const wrapper = newWrapper( newNumberProperty( { precision: 2 } ) );
+
+			expect( ( displayAttributesSection( wrapper ).find( 'input' ).element as HTMLInputElement ).value ).toBe( '2' );
+		} );
+
+		it( 'says an empty field shows numbers as entered, since the Schema\'s own precision has nothing beneath it', () => {
+			const wrapper = newWrapper( newNumberProperty( { precision: 2 } ) );
+
+			expect( displayAttributesSection( wrapper ).text() ).toContain( 'neowiki-display-attribute-precision-as-entered' );
+		} );
+
+		it( 'appears once the type changes to one with Display Attributes', async () => {
+			const wrapper = newWrapper( newTextProperty() );
+
+			await changeTypeTo( wrapper, 'number' );
+
+			expect( displayAttributesSection( wrapper ).isVisible() ).toBe( true );
+		} );
+
+		it( 'offers no reset, since the Schema\'s own precision has nothing to fall back to', () => {
+			const wrapper = newWrapper( newNumberProperty( { precision: 2 } ) );
+
+			expect( displayAttributesSection( wrapper ).findComponent( CdxButton ).exists() ).toBe( false );
+		} );
+
+		it( 'comes after the value fields', () => {
+			const wrapper = newWrapper( newNumberProperty() );
+
+			expect( precedes( wrapper.getComponent( NumberInput ).element, displayAttributesSection( wrapper ).element ) ).toBe( true );
+		} );
+
+		it( 'is left out for a type without Display Attributes', () => {
+			const wrapper = newWrapper( newTextProperty() );
+
+			expect( wrapper.find( '.ext-neowiki-property-editor__display-attributes' ).exists() ).toBe( false );
+		} );
+
+		it( 'previews the type\'s example value as the precision typed shows it', async () => {
+			const wrapper = newWrapper( newNumberProperty() );
+
+			await displayAttributesSection( wrapper ).find( 'input' ).setValue( '1' );
+
+			expect( wrapper.get( '[role="group"][aria-label="neowiki-property-editor-preview"]' ).text() ).toBe( '1234.6' );
+		} );
+
+		it( 'holds the save while its field holds text it cannot read', async () => {
+			const wrapper = newWrapper( newNumberProperty() );
+
+			await reportUnparseableNumber( displayAttributesSection( wrapper ).find( 'input' ) );
+
+			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-field-invalid-number' );
+		} );
+
+		it( 'holds the save while its field holds a precision it refuses', async () => {
+			const wrapper = newWrapper( newNumberProperty( { precision: 2 } ) );
+
+			await displayAttributesSection( wrapper ).find( 'input' ).setValue( '101' );
+
+			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-property-editor-precision-whole-number' );
+		} );
 	} );
 
 	it( 'takes the initial value typed into its field', async () => {

@@ -25,7 +25,7 @@
 				@unparseable-change="precisionUnparseable = $event"
 			/>
 			<CdxButton
-				v-if="displayAttributes.precision !== undefined"
+				v-if="!forSchema && displayAttributes.precision !== undefined"
 				weight="quiet"
 				:aria-label="$i18n( 'neowiki-display-attribute-reset' ).text()"
 				:title="$i18n( 'neowiki-display-attribute-reset' ).text()"
@@ -50,7 +50,7 @@ import { computed, nextTick, ref } from 'vue';
 import { CdxButton, CdxField, CdxIcon } from '@wikimedia/codex';
 import { cdxIconUndo } from '@wikimedia/codex-icons';
 import { isValidPrecision, type NumberProperty } from '@/domain/propertyTypes/Number.ts';
-import type { DisplayAttributesEditorEmits, DisplayAttributesEditorProps } from './DisplayAttributesEditorContract.ts';
+import type { DisplayAttributesEditorEmits, DisplayAttributesEditorExposes, DisplayAttributesEditorProps } from './DisplayAttributesEditorContract.ts';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 
@@ -94,6 +94,10 @@ async function resetPrecision(): Promise<void> {
 	await nextTick();
 	focusFirstValueControl( inputRow.value! );
 }
+
+defineExpose<DisplayAttributesEditorExposes>( {
+	unparseableInputMessage: (): string | null => message.value
+} );
 </script>
 
 <style lang="less">

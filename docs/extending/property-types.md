@@ -96,9 +96,12 @@ registers. The components conform to
 [`AttributesEditorContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/SchemaEditor/Property/AttributesEditorContract.ts).
 Display Attributes are Property Definition fields, named in `displayAttributeNames` and in PHP's
 `getDisplayAttributeNames()`; the display component reads them from `property`, with the Layout's over the Schema's.
-A `displayAttributesEditor` sets the type's Display Attributes for one Layout, in the Layout editor, and conforms to
-[`DisplayAttributesEditorContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/LayoutEditor/DisplayAttributes/DisplayAttributesEditorContract.ts);
-a type without one offers no Display Attributes to set there.
+A `displayAttributesEditor` sets the type's Display Attributes, the Schema's own in the Schema editor and one Layout's
+in the Layout editor, and conforms to
+[`DisplayAttributesEditorContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/DisplayAttributes/DisplayAttributesEditorContract.ts);
+a type without one offers no Display Attributes to set in either editor. The `attributesEditor` leaves them out.
+Above the `displayAttributesEditor`, the Schema editor previews `getExampleValue( property )` through the display
+component.
 
 `icon` is a Codex `Icon`: a stock icon from the
 [gallery](https://doc.wikimedia.org/codex/latest/icons/all-icons.html), declared via `CodexModule::getIcons` as
