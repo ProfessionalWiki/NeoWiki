@@ -1,11 +1,11 @@
 import { enableAutoUnmount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CdxButton, CdxField } from '@wikimedia/codex';
-import NumberDisplayAttributesEditor from '@/components/LayoutEditor/DisplayAttributes/NumberDisplayAttributesEditor.vue';
+import NumberDisplayAttributesEditor from '@/components/DisplayAttributes/NumberDisplayAttributesEditor.vue';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
-import type { DisplayAttributesEditorProps } from '@/components/LayoutEditor/DisplayAttributes/DisplayAttributesEditorContract.ts';
+import type { DisplayAttributesEditorProps } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
 import { newNumberProperty, type NumberProperty } from '@/domain/propertyTypes/Number.ts';
-import { createTestWrapper, type FieldProps, reportUnparseableNumber, setupMwMock } from '../../../VueTestHelpers.ts';
+import { createTestWrapper, type FieldProps, reportUnparseableNumber, setupMwMock, unparseableAttributeMessage } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -129,6 +129,28 @@ describe( 'NumberDisplayAttributesEditor', () => {
 		const wrapper = newWrapper();
 
 		expect( resetButton( wrapper ).exists() ).toBe( false );
+	} );
+
+	it( 'offers no reset where it sets the Schema\'s own precision, which has nothing to fall back to', () => {
+		const wrapper = newWrapper( { displayAttributes: { precision: 1 }, forSchema: true } );
+
+		expect( resetButton( wrapper ).exists() ).toBe( false );
+	} );
+
+	it( 'reports the text the field cannot read, so that the save can wait for it', async () => {
+		const wrapper = newWrapper();
+
+		await wrapper.findComponent( NeoNativeInput ).vm.$emit( 'unparseable-change', 'Not a number' );
+
+		expect( unparseableAttributeMessage( wrapper ) ).toBe( 'Not a number' );
+	} );
+
+	it( 'reports a precision it refuses, so that the save can wait for it', async () => {
+		const wrapper = newWrapper();
+
+		await typePrecision( wrapper, '2.5' );
+
+		expect( unparseableAttributeMessage( wrapper ) ).toBe( 'Enter a whole number from 0 to 100.' );
 	} );
 
 	it( 'empties a field holding text that is no number when the precision is reset', async () => {

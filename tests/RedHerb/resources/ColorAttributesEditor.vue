@@ -61,15 +61,6 @@
 				{{ addLabel }}
 			</cdx-button>
 		</neo-nested-field>
-
-		<color-code-editor
-			class="cdx-field"
-			:show-code="showCode"
-			:code-notation="codeNotation"
-			:default-code-notation="defaultCodeNotation"
-			@update:show-code="updateShowCode"
-			@update:code-notation="updateCodeNotation"
-		></color-code-editor>
 	</div>
 </template>
 
@@ -78,8 +69,6 @@ const vue = require( 'vue' );
 const codex = require( './codex.js' );
 const icons = require( './icons.json' );
 const nw = require( 'ext.neowiki' );
-const colorCode = require( './colorCode.js' );
-const ColorCodeEditor = require( './ColorCodeEditor.vue' );
 
 const HEX_REGEX = require( './hexRegex.js' );
 let nextId = 0;
@@ -97,7 +86,6 @@ module.exports = exports = {
 		CdxButton: codex.CdxButton,
 		CdxIcon: codex.CdxIcon,
 		CdxTextInput: codex.CdxTextInput,
-		ColorCodeEditor: ColorCodeEditor,
 		NeoNestedField: nw.NeoNestedField
 	},
 	props: {
@@ -143,17 +131,6 @@ module.exports = exports = {
 			emitColors();
 		}
 
-		// The Schema keeps only what differs from how colors show without it.
-		function updateShowCode( showCode ) {
-			ctx.emit( 'update:property', { showCode: showCode ? undefined : false } );
-		}
-
-		function updateCodeNotation( codeNotation ) {
-			ctx.emit( 'update:property', {
-				codeNotation: codeNotation === colorCode.DEFAULT_NOTATION ? undefined : codeNotation
-			} );
-		}
-
 		nw.useSortable( paletteList, {
 			handle: '.ext-redherb-color-attributes__drag-handle',
 			onReorder: function ( oldIndex, newIndex ) {
@@ -178,12 +155,7 @@ module.exports = exports = {
 			},
 			addEntry: addEntry,
 			removeEntry: removeEntry,
-			updateEntry: updateEntry,
-			showCode: vue.computed( () => colorCode.showsCode( props.property ) ),
-			codeNotation: vue.computed( () => colorCode.codeNotationOf( props.property ) ),
-			defaultCodeNotation: colorCode.DEFAULT_NOTATION,
-			updateShowCode: updateShowCode,
-			updateCodeNotation: updateCodeNotation
+			updateEntry: updateEntry
 		};
 	}
 };

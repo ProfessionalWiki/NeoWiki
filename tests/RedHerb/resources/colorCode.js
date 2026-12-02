@@ -59,7 +59,6 @@
 	}
 
 	module.exports = {
-		DEFAULT_NOTATION: DEFAULT_NOTATION,
 		showsCode: showsCode,
 		codeNotationOf: codeNotationOf,
 		formatColorCode: formatColorCode

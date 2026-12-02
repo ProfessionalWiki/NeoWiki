@@ -85,6 +85,9 @@
 	"neowiki-property-editor-name-locked": "Subjects may have values under this name, so it cannot change. Give the property a label to show it under another name.",
 	"neowiki-property-editor-type": "Type",
 	"neowiki-property-editor-initial-value": "Initial value",
+	"neowiki-property-editor-values-heading": "Values",
+	"neowiki-property-editor-display-heading": "Display",
+	"neowiki-property-editor-preview": "Preview",
 	"neowiki-property-editor-required": "Require a value",
 
 	"neowiki-property-editor-range": "Range",

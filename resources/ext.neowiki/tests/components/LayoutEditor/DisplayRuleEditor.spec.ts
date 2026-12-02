@@ -1,7 +1,7 @@
 import { enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import DisplayRuleEditor, { type DisplayRuleEditorExposes } from '@/components/LayoutEditor/DisplayRuleEditor.vue';
-import NumberDisplayAttributesEditor from '@/components/LayoutEditor/DisplayAttributes/NumberDisplayAttributesEditor.vue';
+import NumberDisplayAttributesEditor from '@/components/DisplayAttributes/NumberDisplayAttributesEditor.vue';
 import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import { CdxField } from '@wikimedia/codex';
@@ -36,7 +36,7 @@ describe( 'DisplayRuleEditor', () => {
 	it( 'edits the property\'s Display Attributes with its Property Type\'s editor', () => {
 		const wrapper = mountEditor();
 
-		expect( editor( wrapper ).props() ).toEqual( { property: VISITORS, displayAttributes: { precision: 1 } } );
+		expect( editor( wrapper ).props() ).toEqual( { property: VISITORS, displayAttributes: { precision: 1 }, forSchema: false } );
 	} );
 
 	it( 'passes on the Display Attributes its editor sets', async () => {
