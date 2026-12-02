@@ -5,7 +5,7 @@ import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog
 import SummaryAction from '@/components/common/SummaryAction.vue';
 import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { Service } from '@/NeoWikiServices.ts';
-import { accessibleName, createI18nMock, pressHeaderClose, selectedText, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, afterQueuedTasks, createI18nMock, pressHeaderClose, selectedText, setupMwMock } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -40,6 +40,7 @@ describe( 'PropertyRenameDialog', () => {
 			},
 		} );
 		await flushPromises();
+		await afterQueuedTasks();
 
 		return wrapper;
 	}

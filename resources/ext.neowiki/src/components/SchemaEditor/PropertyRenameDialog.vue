@@ -92,7 +92,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
 	CdxDialog,
 	CdxField,
@@ -130,10 +130,10 @@ useDialogStack( true );
 const nameText = ref( props.property.currentName );
 const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
 
-// After the dialog has focused the field, as it does when it opens.
-onMounted( async () => {
-	await nextTick();
-	( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select();
+// A task later: from Codex 2.5 the dialog records, two ticks after opening, the element to give the focus back to on
+// close, which would otherwise be this field.
+onMounted( () => {
+	setTimeout( () => ( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select() );
 } );
 
 const nameError = computed( (): string | null =>

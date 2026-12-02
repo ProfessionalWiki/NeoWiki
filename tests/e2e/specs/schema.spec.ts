@@ -71,6 +71,18 @@ test( 'a property of a Schema that Subjects use is renamed once the rename is co
 	expect( Object.keys( saved.propertyDefinitions ) ).toEqual( [ 'Date founded' ] );
 } );
 
+test( 'closing the rename dialog gives the focus back to Rename', async ( { page, request } ) => {
+	const schemaName = uniqueName( 'Firm' );
+	await createSchema( request, schemaName, { Founded: { type: 'number' } } );
+
+	const dialog = await openSchemaEditor( page, schemaName );
+	const renameControl = dialog.getByRole( 'button', { name: 'Rename property' } );
+	await renameControl.click();
+	await page.getByRole( 'dialog', { name: 'Rename property' } ).getByRole( 'button', { name: 'Cancel' } ).click();
+
+	await expect( renameControl ).toBeFocused();
+} );
+
 // A menu opening past the bottom of the pane it is in escapes the pane's scrolling, as Codex intends for
 // menus in a dialog; nothing between it and the dialog may mask it either.
 test( 'the property editor shows a menu that runs past the bottom of its pane', async ( { page, request } ) => {

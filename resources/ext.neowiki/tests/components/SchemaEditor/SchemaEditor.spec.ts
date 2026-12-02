@@ -307,10 +307,9 @@ describe( 'SchemaEditor', () => {
 		expect( document.activeElement ).not.toBe( wrapper.get( '.schema-name' ).element );
 	} );
 
-	// Its name is shown rather than typed, so its pane has no first field to take the focus.
-	it( 'leaves the focus on the row of a property the Schema opens with once it is clicked', async () => {
+	function editorInDocumentOn( schema: Schema ): VueWrapper {
 		const wrapper = mount( SchemaEditor, {
-			props: { initialSchema: schemaWith( newTextProperty( { name: 'Alpha' } ), newTextProperty( { name: 'Beta' } ) ) },
+			props: { initialSchema: schema },
 			attachTo: document.body,
 			global: {
 				plugins: [ createPinia() ],
@@ -320,12 +319,39 @@ describe( 'SchemaEditor', () => {
 			},
 		} );
 		onTestFinished( () => wrapper.unmount() );
-		const betaRow = wrapper.findAll( '.ext-neowiki-property-list__item--property' )[ 1 ];
+
+		return wrapper;
+	}
+
+	function propertyRows( wrapper: VueWrapper ): DOMWrapper<Element>[] {
+		return wrapper.findAll( '.ext-neowiki-property-list__item--property' );
+	}
+
+	// Its name is shown rather than typed, so its pane has no first field to take the focus.
+	it( 'leaves the focus on the row of a property the Schema opens with once it is clicked', async () => {
+		const wrapper = editorInDocumentOn( schemaWith( newTextProperty( { name: 'Alpha' } ), newTextProperty( { name: 'Beta' } ) ) );
+		const betaRow = propertyRows( wrapper )[ 1 ];
 
 		await betaRow.trigger( 'click' );
 		await flushPromises();
 
 		expect( document.activeElement ).toBe( betaRow.element );
+	} );
+
+	// The focus was in the row that goes with the property.
+	it( 'moves the focus to the row selected next once the selected property is deleted', async () => {
+		const wrapper = editorInDocumentOn( schemaWith(
+			newTextProperty( { name: 'Alpha' } ),
+			newTextProperty( { name: 'Beta' } ),
+			newTextProperty( { name: 'Gamma' } ),
+		) );
+		await propertyRows( wrapper )[ 1 ].trigger( 'click' );
+		await flushPromises();
+
+		await propertyRows( wrapper )[ 1 ].get( 'button[aria-label="neowiki-schema-editor-delete-property"]' ).trigger( 'click' );
+		await flushPromises();
+
+		expect( document.activeElement ).toBe( propertyRows( wrapper )[ 0 ].element );
 	} );
 
 	it( 'shows the Schema\'s row when the host asks', async () => {
