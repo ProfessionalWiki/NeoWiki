@@ -1,7 +1,7 @@
 import { mount, VueWrapper, flushPromises } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import MappingCreatorDialog from '@/components/MappingsPage/MappingCreatorDialog.vue';
-import { createI18nMock, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, pressOn, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 
 const createMock = vi.fn();
 const notifyMock = vi.fn();
@@ -99,11 +99,31 @@ describe( 'MappingCreatorDialog', () => {
 		const wrapper = mountDialogWithRealSummaryAction();
 
 		await wrapper.find( 'input' ).setValue( 'EDM' );
-		await wrapper.find( 'input' ).trigger( 'keyup.enter' );
+		await pressOn( wrapper.find( 'input' ), 'Enter' );
 		await flushPromises();
 
 		expect( createMock ).toHaveBeenCalled();
 		expect( wrapper.emitted( 'created' ) ).toEqual( [ [ 'EDM' ] ] );
+	} );
+
+	it( 'submits nothing on the Enter that ends an input-method composition', async () => {
+		const wrapper = mountDialogWithRealSummaryAction();
+
+		await wrapper.find( 'input' ).setValue( 'EDM' );
+		await pressOn( wrapper.find( 'input' ), 'Enter', { isComposing: true } );
+		await flushPromises();
+
+		expect( createMock ).not.toHaveBeenCalled();
+	} );
+
+	it( 'submits nothing on the release of an Enter pressed elsewhere', async () => {
+		const wrapper = mountDialogWithRealSummaryAction();
+
+		await wrapper.find( 'input' ).setValue( 'EDM' );
+		await wrapper.find( 'input' ).trigger( 'keyup', { key: 'Enter' } );
+		await flushPromises();
+
+		expect( createMock ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not submit again while a save is in flight', async () => {
@@ -114,8 +134,8 @@ describe( 'MappingCreatorDialog', () => {
 		const wrapper = mountDialogWithRealSummaryAction();
 
 		await wrapper.find( 'input' ).setValue( 'EDM' );
-		await wrapper.find( 'input' ).trigger( 'keyup.enter' );
-		await wrapper.find( 'input' ).trigger( 'keyup.enter' );
+		await pressOn( wrapper.find( 'input' ), 'Enter' );
+		await pressOn( wrapper.find( 'input' ), 'Enter' );
 		resolveCreate( {} );
 		await flushPromises();
 

@@ -6,7 +6,7 @@ import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue'
 import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
 import { newSelectProperty, SelectOption, SelectProperty } from '@/domain/propertyTypes/Select';
 import { newStringValue } from '@/domain/Value.ts';
-import { chooseReorderMove, createI18nMock, lastSortableOptions, liveRegionText, REORDER_MESSAGES, setupMwMock } from '../../../VueTestHelpers.ts';
+import { chooseReorderMove, createI18nMock, lastSortableOptions, liveRegionText, pressOn, REORDER_MESSAGES, setupMwMock } from '../../../VueTestHelpers.ts';
 
 vi.mock( '@/composables/useSortable.ts', () => ( {
 	useSortable: vi.fn(),
@@ -109,7 +109,7 @@ describe( 'SelectAttributesEditor', () => {
 	}
 
 	async function pressEnterIn( field: DOMWrapper<HTMLInputElement>, init: KeyboardEventInit = {} ): Promise<void> {
-		await field.trigger( 'keydown', { key: 'Enter', ...init } );
+		await pressOn( field, 'Enter', init );
 		await flushPromises();
 	}
 
@@ -188,6 +188,22 @@ describe( 'SelectAttributesEditor', () => {
 		await pressEnterIn( labelField( editor, 1 ) );
 
 		expect( optionsOf( editor ) ).toEqual( [ ACTIVE, expect.objectContaining( { label: '' } ), INACTIVE, ACQUIRED ] );
+	} );
+
+	it( 'adds the option after a later one Enter is pressed in', async () => {
+		const editor = newEditor();
+
+		await pressEnterIn( labelField( editor, 2 ) );
+
+		expect( optionsOf( editor ) ).toEqual( [ ACTIVE, INACTIVE, expect.objectContaining( { label: '' } ), ACQUIRED ] );
+	} );
+
+	it( 'adds the option once the Enter is released', async () => {
+		const editor = newEditor();
+
+		await labelField( editor, 1 ).trigger( 'keydown', { key: 'Enter' } );
+
+		expect( optionsOf( editor ) ).toEqual( [ ACTIVE, INACTIVE, ACQUIRED ] );
 	} );
 
 	it( 'adds no option when Enter is pressed in one without a label', async () => {

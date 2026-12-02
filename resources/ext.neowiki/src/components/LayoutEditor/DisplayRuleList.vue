@@ -45,6 +45,8 @@
 				:role="props.preview ? 'listbox' : 'list'"
 				:aria-label="$i18n( group.label ).text()"
 				class="ext-neowiki-display-rule-list__items"
+				@keydown="group.keys.onKeydown"
+				@keyup="group.keys.onKeyup"
 			>
 				<EditorListItem
 					v-for="( row, index ) in group.rows"
@@ -60,7 +62,6 @@
 					:unselectable="!props.preview"
 					:tabindex="props.preview ? ( tabStops.has( row ) ? 0 : -1 ) : undefined"
 					@click="onRowActivated( row )"
-					@keydown="onRowKeydown( $event, group.rows, index )"
 					@mouseenter="emit( 'hover', row.property.name.toString() )"
 					@mouseleave="emit( 'hover', null )"
 				>
@@ -134,6 +135,8 @@ import { cdxIconDraggable, cdxIconEye, cdxIconEyeClosed, cdxIconNext } from '@wi
 import type { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts';
 import type { DisplayRule } from '@/domain/Layout.ts';
 import { useSortable } from '@/composables/useSortable.ts';
+import { useListKeys } from '@/composables/useListKeys.ts';
+import type { KeyPressHandlers } from '@/composables/useKeyPress.ts';
 import ReorderHandle from '@/components/common/ReorderHandle.vue';
 import LiveAnnouncement, { type LiveAnnouncementExposes } from '@/components/common/LiveAnnouncement.vue';
 import { movedAnnouncement, REORDER_HANDLE_SELECTOR, reorderHandleLabel } from '@/components/common/reordering.ts';
@@ -190,9 +193,22 @@ const shownRows = computed( () => rows.value.filter( ( row ) => row.shown ) );
 const hiddenRows = computed( () => rows.value.filter( ( row ) => !row.shown ) );
 const shownCount = computed( () => shownRows.value.length );
 
+function groupListKeys( groupRows: () => UnifiedRow[], rowsMove: boolean ): KeyPressHandlers {
+	return useListKeys( {
+		goTo: ( index ) => selectAndFocus( groupRows()[ index ] ),
+		textOf: ( index ) => groupRows()[ index ].property.name.toString(),
+		activate: ( index ) => onRowActivated( groupRows()[ index ] ),
+		moveRow: rowsMove ? ( index, by ) => moveAndFocus( groupRows(), index, by ) : undefined
+	} );
+}
+
+// Hidden properties keep the Schema's order, so their rows do not move.
+const shownKeys = groupListKeys( () => shownRows.value, true );
+const hiddenKeys = groupListKeys( () => hiddenRows.value, false );
+
 const groups = computed( () => {
-	const shown = { label: 'neowiki-layout-editor-shown', shown: true, rows: shownRows.value };
-	const hidden = { label: 'neowiki-layout-editor-hidden', shown: false, rows: hiddenRows.value };
+	const shown = { label: 'neowiki-layout-editor-shown', shown: true, rows: shownRows.value, keys: shownKeys };
+	const hidden = { label: 'neowiki-layout-editor-hidden', shown: false, rows: hiddenRows.value, keys: hiddenKeys };
 
 	return hidden.rows.length > 0 ? [ shown, hidden ] : [ shown ];
 } );
@@ -219,8 +235,17 @@ async function onToggle( name: string ): Promise<void> {
 	}
 }
 
-function onShowAll(): void {
+// The hidden group, and the action in it, are gone once all show: the focus goes to the first property they held.
+async function onShowAll( event: MouseEvent ): Promise<void> {
+	const hadFocus = ( event.currentTarget as HTMLElement | null )?.contains( document.activeElement ) ?? false;
+	const firstHidden = hiddenRows.value[ 0 ]?.property.name.toString();
+
 	emit( 'update:display-rules', rulesAfterShowingAll( props.schemaProperties, rulesInEffect.value ) );
+
+	if ( hadFocus && firstHidden !== undefined ) {
+		await nextTick();
+		rowElement( firstHidden )?.focus();
+	}
 }
 
 function toggleMessageKey( shown: boolean ): string {
@@ -263,38 +288,7 @@ function onRowActivated( row: UnifiedRow ): void {
 // Each group's selected row, or its first while it has none.
 const tabStops = computed( () => new Set( groups.value.map( ( group ) => group.rows.find( isSelected ) ?? group.rows[ 0 ] ) ) );
 
-function onRowKeydown( event: KeyboardEvent, groupRows: UnifiedRow[], index: number ): void {
-	if ( event.target !== event.currentTarget ) {
-		return;
-	}
-
-	const step = { ArrowDown: 1, ArrowUp: -1 }[ event.key ];
-
-	if ( step !== undefined ) {
-		event.preventDefault();
-
-		if ( event.altKey ) {
-			moveAndFocus( groupRows, index, step );
-		} else {
-			selectAndFocus( groupRows[ index + step ] );
-		}
-	} else if ( event.key === 'Enter' || event.key === ' ' ) {
-		event.preventDefault();
-
-		// A key held on the back button, which goes back on its keydown, autorepeats on the row that gets the focus.
-		if ( event.repeat ) {
-			return;
-		}
-
-		onRowActivated( groupRows[ index ] );
-	}
-}
-
-function selectAndFocus( row: UnifiedRow | undefined ): void {
-	if ( row === undefined ) {
-		return;
-	}
-
+function selectAndFocus( row: UnifiedRow ): void {
 	const name = row.property.name.toString();
 	emit( 'select', name );
 	rowElement( name )?.focus();
@@ -319,7 +313,7 @@ function rowElement( name: string ): HTMLElement | undefined {
 async function moveAndFocus( groupRows: UnifiedRow[], index: number, step: number ): Promise<void> {
 	const row = groupRows[ index ];
 
-	if ( !row.shown || groupRows[ index + step ] === undefined ) {
+	if ( groupRows[ index + step ] === undefined ) {
 		return;
 	}
 

@@ -1,4 +1,4 @@
-import { DOMWrapper, enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DisplayRuleList from '@/components/LayoutEditor/DisplayRuleList.vue';
 import type { DisplayRuleListExposes, PreviewMarks } from '@/components/LayoutEditor/DisplayRuleList.vue';
@@ -6,7 +6,7 @@ import { PropertyName, type PropertyDefinition } from '@/domain/PropertyDefiniti
 import type { DisplayRule } from '@/domain/Layout.ts';
 import { newTextProperty } from '@/domain/propertyTypes/Text.ts';
 import { newDisplayRules } from '@/TestHelpers';
-import { chooseReorderMove, createI18nMock, enabledReorderMoves, liveRegionText, REORDER_MESSAGES, setupMwMock, sortableOptionsOf } from '../../VueTestHelpers.ts';
+import { chooseReorderMove, createI18nMock, enabledReorderMoves, liveRegionText, pressOn, REORDER_MESSAGES, setupMwMock, sortableOptionsOf } from '../../VueTestHelpers.ts';
 import type { UseSortableOptions } from '@/composables/useSortable.ts';
 import type Sortable from 'sortablejs';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
@@ -406,6 +406,23 @@ describe( 'DisplayRuleList', () => {
 		expect( emittedRuleNames( wrapper ) ).toEqual( [ 'Beta', 'Alpha' ] );
 	} );
 
+	it( 'takes the focus from "show all", which leaves with the hidden properties, to the first of them', async () => {
+		const wrapper: VueWrapper = mountList( {
+			schemaProperties,
+			displayRules: newDisplayRules( 'Gamma', 'Beta' ),
+			preview: NOTHING_MARKED,
+			'onUpdate:display-rules': ( rules: DisplayRule[] ) => wrapper.setProps( { displayRules: rules } ),
+		} as Partial<ListProps>, document.body );
+		const showAll = wrapper.find<HTMLElement>( '.ext-neowiki-display-rule-list__reset' );
+		showAll.element.focus();
+
+		await showAll.trigger( 'click' );
+		await flushPromises();
+
+		expect( document.activeElement ).toBe( rowOf( wrapper, 'Alpha' ).element );
+		wrapper.unmount();
+	} );
+
 	it( 'shows every property from the default state after those shown, keeping their order', async () => {
 		const wrapper = createWrapper(
 			[ property( 'Alpha' ), property( 'Attendance' ), property( 'Beta' ) ],
@@ -492,26 +509,29 @@ describe( 'DisplayRuleList', () => {
 			expect( wrapper.emitted( 'select' ) ).toBeUndefined();
 		} );
 
-		it( 'opens the Display Attributes of the focused property with Enter', async () => {
+		it( 'opens the Display Attributes of the focused property once Enter on it is released', async () => {
 			const wrapper = mountWithDisplayAttributes();
 
 			await rowOf( wrapper, 'Beta' ).trigger( 'keydown', { key: 'Enter' } );
+			expect( wrapper.emitted( 'open' ) ).toBeUndefined();
 
+			await rowOf( wrapper, 'Beta' ).trigger( 'keyup', { key: 'Enter' } );
 			expect( wrapper.emitted( 'open' ) ).toEqual( [ [ 'Beta' ] ] );
 		} );
 
 		it( 'opens the Display Attributes of the focused property with Space', async () => {
 			const wrapper = mountWithDisplayAttributes();
 
-			await rowOf( wrapper, 'Beta' ).trigger( 'keydown', { key: ' ' } );
+			await pressOn( rowOf( wrapper, 'Beta' ), ' ' );
 
 			expect( wrapper.emitted( 'open' ) ).toEqual( [ [ 'Beta' ] ] );
 		} );
 
-		it( 'ignores the autorepeat of a key held down on a row', async () => {
+		// As the Enter held on the pane's back button reaches the row the focus goes back to.
+		it( 'opens nothing on a key held down on a row since before the focus came to it', async () => {
 			const wrapper = mountWithDisplayAttributes();
 
-			await rowOf( wrapper, 'Beta' ).trigger( 'keydown', { key: 'Enter', repeat: true } );
+			await pressOn( rowOf( wrapper, 'Beta' ), 'Enter', { repeat: true } );
 
 			expect( wrapper.emitted( 'open' ) ).toBeUndefined();
 		} );
@@ -519,7 +539,7 @@ describe( 'DisplayRuleList', () => {
 		it( 'leaves Enter on a control in a row to that control', async () => {
 			const wrapper = mountWithDisplayAttributes();
 
-			await rowOf( wrapper, 'Beta' ).find( '.ext-neowiki-display-rule-list__item__action' ).trigger( 'keydown', { key: 'Enter' } );
+			await pressOn( rowOf( wrapper, 'Beta' ).find( '.ext-neowiki-display-rule-list__item__action' ), 'Enter' );
 
 			expect( wrapper.emitted( 'open' ) ).toBeUndefined();
 			expect( wrapper.emitted( 'select' ) ).toBeUndefined();
@@ -642,6 +662,26 @@ describe( 'DisplayRuleList', () => {
 			await rowOf( wrapper, 'Alpha' ).trigger( 'keydown', { key: 'ArrowDown' } );
 
 			expect( document.activeElement ).toBe( rowOf( wrapper, 'Beta' ).element );
+		} );
+
+		it( 'selects the next property of its group whose name starts with a typed letter', async () => {
+			const wrapper = mountList( { schemaProperties, preview: { ...NOTHING_MARKED, selectedProperty: 'Alpha' } } );
+
+			await rowOf( wrapper, 'Alpha' ).trigger( 'keydown', { key: 'g' } );
+
+			expect( wrapper.emitted( 'select' ) ).toEqual( [ [ 'Gamma' ] ] );
+		} );
+
+		it( 'moves within the hidden properties with the arrows', async () => {
+			const wrapper = mountList( {
+				schemaProperties,
+				displayRules: newDisplayRules( 'Alpha', 'Beta' ),
+				preview: { ...NOTHING_MARKED, selectedProperty: 'Gamma' },
+			} );
+
+			await rowOf( wrapper, 'Gamma' ).trigger( 'keydown', { key: 'ArrowDown' } );
+
+			expect( wrapper.emitted( 'select' ) ).toEqual( [ [ 'Delta' ] ] );
 		} );
 
 		it( 'keeps the arrows within a group', async () => {

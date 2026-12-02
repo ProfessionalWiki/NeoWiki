@@ -52,7 +52,7 @@ describe( 'PropertyDefinitionEditor', () => {
 
 	function newWrapper(
 		property: PropertyDefinition,
-		props: { selectName?: boolean; otherPropertyNames?: string[]; nameLocked?: boolean } = {},
+		props: { otherPropertyNames?: string[]; nameLocked?: boolean } = {},
 	): VueWrapper {
 		return createTestWrapper( PropertyDefinitionEditor, { property, otherPropertyNames: [], nameLocked: false, ...props } );
 	}
@@ -449,16 +449,24 @@ describe( 'PropertyDefinitionEditor', () => {
 	} );
 
 	describe( 'name input', () => {
-		it( 'has the whole name selected when the editor opens with selectName, so typing replaces it', async () => {
-			const wrapper = newWrapper( newTextProperty( { name: 'New Property 1' } ), { selectName: true } );
+		function focusName( wrapper: VueWrapper, selected: boolean ): void {
+			( wrapper.vm as unknown as PropertyDefinitionEditorExposes ).focusName( selected );
+		}
+
+		it( 'selects the whole name it focuses when asked, so typing replaces it', async () => {
+			const wrapper = newWrapper( newTextProperty( { name: 'New Property 1' } ) );
 			await flushPromises();
+
+			focusName( wrapper, true );
 
 			expect( selectedText( findPropertyNameInput( wrapper ).element ) ).toBe( 'New Property 1' );
 		} );
 
-		it( 'leaves the name unselected when the editor opens without selectName', async () => {
+		it( 'leaves the name it focuses unselected otherwise', async () => {
 			const wrapper = newWrapper( newTextProperty( { name: 'Status' } ) );
 			await flushPromises();
+
+			focusName( wrapper, false );
 
 			expect( selectedText( findPropertyNameInput( wrapper ).element ) ).toBe( '' );
 		} );

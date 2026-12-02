@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import OpenSubjectList from '@/components/SubjectEditor/OpenSubjectList.vue';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import { newSubject } from '@/TestHelpers.ts';
-import { createI18nMock, setupMwMock, statusInWords } from '../../VueTestHelpers.ts';
+import { createI18nMock, pressOn, setupMwMock, statusInWords } from '../../VueTestHelpers.ts';
 import type { Subject } from '@/domain/Subject.ts';
 
 // SubjectId's format (ADR 14) excludes '0', 'O', 'I' and 'l', hence the runs of '1's.
@@ -76,7 +76,15 @@ function schemaNames( wrapper: VueWrapper ): string[] {
 }
 
 function selectedIds( wrapper: VueWrapper ): string[] {
-	return wrapper.emitted( 'select' )?.map(
+	return idsEmitted( wrapper, 'select' );
+}
+
+function openedIds( wrapper: VueWrapper ): string[] {
+	return idsEmitted( wrapper, 'open' );
+}
+
+function idsEmitted( wrapper: VueWrapper, name: string ): string[] {
+	return wrapper.emitted( name )?.map(
 		( event ) => ( event[ 0 ] as SubjectId ).text,
 	) ?? [];
 }
@@ -127,12 +135,28 @@ describe( 'OpenSubjectList', () => {
 			.toStrictEqual( [ '-1', '0', '-1' ] );
 	} );
 
-	it( 'reports the subject that was clicked', async () => {
+	it( 'opens the subject that was clicked', async () => {
 		const wrapper = mountList();
 
 		await options( wrapper )[ 2 ].trigger( 'click' );
 
-		expect( selectedIds( wrapper ) ).toStrictEqual( [ PLACE_ID ] );
+		expect( openedIds( wrapper ) ).toStrictEqual( [ PLACE_ID ] );
+	} );
+
+	it( 'opens the active subject on Space, as on Enter', async () => {
+		const wrapper = mountList( { activeId: BIRTH_ID } );
+
+		await pressOn( options( wrapper )[ 1 ], ' ' );
+
+		expect( openedIds( wrapper ) ).toStrictEqual( [ BIRTH_ID ] );
+	} );
+
+	it( 'opens the active subject once Enter on its row is released', async () => {
+		const wrapper = mountList( { activeId: BIRTH_ID } );
+
+		await pressOn( options( wrapper )[ 1 ], 'Enter' );
+
+		expect( openedIds( wrapper ) ).toStrictEqual( [ BIRTH_ID ] );
 	} );
 
 	// Three rows, so an implementation that printed them in any fixed order other than the one it
@@ -172,6 +196,14 @@ describe( 'OpenSubjectList', () => {
 		await options( wrapper )[ 1 ].trigger( 'keydown', { key: 'ArrowUp' } );
 
 		expect( selectedIds( wrapper ) ).toStrictEqual( [ PERSON_ID ] );
+	} );
+
+	it( 'moves to the next subject whose name starts with a typed letter', async () => {
+		const wrapper = mountList( { activeId: PERSON_ID } );
+
+		await options( wrapper )[ 0 ].trigger( 'keydown', { key: 'a' } );
+
+		expect( selectedIds( wrapper ) ).toStrictEqual( [ PLACE_ID ] );
 	} );
 
 	it( 'stops at the top of the list rather than wrapping round', async () => {

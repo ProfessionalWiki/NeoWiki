@@ -49,7 +49,8 @@
 							:status="row.shownProblem === null ? 'default' : 'error'"
 							:aria-label="row.labelInputName"
 							@update:model-value="relabel( index, String( $event ) )"
-							@keydown.enter="addAfter( index, $event )"
+							@keydown="enterPress.onKeydown"
+							@keyup="enterPress.onKeyup"
 							@blur="touchedOptionIds.add( row.id )"
 						/>
 						<CdxButton
@@ -107,6 +108,7 @@ import ReorderHandle from '@/components/common/ReorderHandle.vue';
 import LiveAnnouncement, { type LiveAnnouncementExposes } from '@/components/common/LiveAnnouncement.vue';
 import { movedAnnouncement, REORDER_HANDLE_SELECTOR, withItemMoved } from '@/components/common/reordering.ts';
 import { useSortable } from '@/composables/useSortable.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 
 interface OptionRow {
 	id: string;
@@ -166,12 +168,13 @@ async function insertOption( at: number ): Promise<void> {
 	listRef.value?.children[ at ]?.querySelector<HTMLElement>( 'input' )?.focus();
 }
 
-// The Enter that ends an input method composition confirms the composed text.
-function addAfter( index: number, event: KeyboardEvent ): void {
-	if ( !event.isComposing && props.property.options[ index ].label.trim() !== '' ) {
+const enterPress = useKeyPress( [ 'Enter' ], ( event ) => {
+	const index = [ ...listRef.value?.children ?? [] ].findIndex( ( option ) => option.contains( event.target as Node ) );
+
+	if ( props.property.options[ index ].label.trim() !== '' ) {
 		insertOption( index + 1 );
 	}
-}
+} );
 
 function move( from: number, to: number ): void {
 	const options = withItemMoved( props.property.options, from, to );

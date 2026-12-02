@@ -1,5 +1,5 @@
 <template>
-	<span class="ext-neowiki-editable-text">
+	<span ref="rootRef" class="ext-neowiki-editable-text">
 		<template v-if="editing">
 			<CdxTextInput
 				ref="inputRef"
@@ -9,8 +9,8 @@
 				:placeholder="placeholder"
 				:aria-label="inputAriaLabel"
 				:aria-invalid="status === 'error' ? 'true' : undefined"
-				@keydown.enter="commitViaKeyboard"
-				@keyup.esc.stop="cancel"
+				@keydown="enterPress.onKeydown"
+				@keyup="enterPress.onKeyup"
 				@blur="commit"
 			/>
 		</template>
@@ -20,27 +20,25 @@
 				class="ext-neowiki-editable-text__text"
 				:class="{ 'ext-neowiki-editable-text__text--placeholder': modelValue === '' }"
 			>{{ displayText }}</span>
-			<!-- Native rather than CdxButton, which clicks on the Enter keyup: the Enter that
-				commits the field is released on this button. -->
-			<button
+			<CdxButton
 				ref="editButtonRef"
-				class="cdx-button cdx-button--weight-quiet cdx-button--icon-only ext-neowiki-editable-text__edit-button"
-				type="button"
+				weight="quiet"
 				:aria-label="editButtonLabel"
-				@keydown.enter="ignoreAutorepeat"
 				@click="startEditing"
 			>
 				<CdxIcon :icon="cdxIconEdit" size="small" />
-			</button>
+			</CdxButton>
 		</template>
 	</span>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { CdxIcon, CdxTextInput } from '@wikimedia/codex';
+import { CdxButton, CdxIcon, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconEdit } from '@wikimedia/codex-icons';
 import { useAfterPress } from '@/composables/useAfterPress.ts';
+import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 
 /**
  * Inline edit-in-place for text: renders the value as plain text (styled by its
@@ -74,8 +72,9 @@ const emit = defineEmits<{
 
 const editing = ref( false );
 const draft = ref( '' );
+const rootRef = ref<HTMLElement | null>( null );
 const inputRef = ref<InstanceType<typeof CdxTextInput> | null>( null );
-const editButtonRef = ref<HTMLElement | null>( null );
+const editButtonRef = ref<InstanceType<typeof CdxButton> | null>( null );
 
 const displayText = computed( () => props.modelValue === '' ? ( props.placeholder ?? '' ) : props.modelValue );
 
@@ -86,20 +85,13 @@ async function startEditing(): Promise<void> {
 	inputRef.value?.focus();
 }
 
-async function commitViaKeyboard( event: KeyboardEvent ): Promise<void> {
-	// The Enter that confirms an IME composition is not a commit, nor is the autorepeat of one
-	// held down on the edit button, which reaches the field that button opened.
-	if ( event.isComposing || event.repeat ) {
-		return;
-	}
-
-	event.preventDefault();
+const enterPress = useKeyPress( [ 'Enter' ], async () => {
 	commit();
 
 	if ( !editing.value ) {
 		await focusEditButton();
 	}
-}
+} );
 
 function commit(): void {
 	// The blur that follows an Escape or an Enter must not commit again.
@@ -130,17 +122,10 @@ const dirty = computed( () => editing.value && draft.value !== props.modelValue 
 // report before the field is taken down with it.
 watch( dirty, ( value ) => emit( 'dirty', value ), { flush: 'sync' } );
 
-async function cancel( event: KeyboardEvent ): Promise<void> {
-	// The Escape that cancels an IME composition is not a cancel. This runs on
-	// keyup because Codex dialogs close on the Escape KEYUP: a keydown-time
-	// cancel would unmount the input and let the release close the host dialog.
-	if ( event.isComposing ) {
-		return;
-	}
-
+useEscapeLayer( rootRef, editing, async () => {
 	editing.value = false;
 	await focusEditButton();
-}
+} );
 
 // A value replaced by the host mid-edit invalidates the draft: abort rather
 // than commit an old subject's draft against the new one. The comparison
@@ -164,15 +149,7 @@ defineExpose( { commit } );
 
 async function focusEditButton(): Promise<void> {
 	await nextTick();
-	editButtonRef.value?.focus();
-}
-
-// A native button clicks on every autorepeat of a held Enter, which would reopen the field
-// that the Enter's first press committed.
-function ignoreAutorepeat( event: KeyboardEvent ): void {
-	if ( event.repeat ) {
-		event.preventDefault();
-	}
+	( editButtonRef.value?.$el as HTMLElement | undefined )?.focus();
 }
 </script>
 

@@ -5,7 +5,8 @@
 		class="ext-neowiki-open-subject-list"
 		role="listbox"
 		:aria-label="$i18n( 'neowiki-subject-editor-open-subjects' ).text()"
-		@keydown="onKeydown"
+		@keydown="listKeys.onKeydown"
+		@keyup="listKeys.onKeyup"
 	>
 		<EditorListItem
 			v-for="subject in subjects"
@@ -14,7 +15,7 @@
 			:status="statusOf( subject )"
 			:tabindex="isActive( subject ) ? 0 : -1"
 			:data-mw-neowiki-subject-id="idOf( subject )"
-			@click="select( subject )"
+			@click="open( subject )"
 		>
 			<span
 				v-if="nameOf( subject ) !== null"
@@ -40,6 +41,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import EditorListItem from '@/components/common/EditorListItem.vue';
+import { useListKeys } from '@/composables/useListKeys.ts';
 import { errorStatus, UNSAVED, type ItemStatus } from '@/components/common/ItemStatus.ts';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import { subjectDisplayName } from '@/presentation/subjectDisplayName.ts';
@@ -56,7 +58,10 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+	/** Shows the Subject, with the focus staying on its row. */
 	select: [ SubjectId ];
+	/** Shows the Subject and takes the focus into its fields, as a click or Enter on its row asks. */
+	open: [ SubjectId ];
 }>();
 
 const list = ref<HTMLElement | null>( null );
@@ -89,33 +94,38 @@ function select( subject: Subject ): void {
 	emit( 'select', subject.getId() );
 }
 
+function open( subject: Subject ): void {
+	emit( 'open', subject.getId() );
+}
+
 // The selection is the tab stop, so the focus goes with it and Shift+Tab comes back to the row
-// the reader arrived at. Stopping at the ends rather than wrapping follows the schema editor's
-// property list, the other list of its kind here.
-function onKeydown( event: KeyboardEvent ): void {
-	const offsets: Record<string, number> = { ArrowDown: 1, ArrowUp: -1 };
-	const offset = offsets[ event.key ];
-
-	if ( offset === undefined ) {
-		return;
-	}
-
-	const index = props.subjects.findIndex( isActive ) + offset;
-	const subject = props.subjects[ index ];
-
-	// Covers both ends: a negative index reads as undefined too.
-	if ( subject === undefined ) {
-		return;
-	}
-
-	event.preventDefault();
-	select( subject );
+// the reader arrived at.
+function goTo( index: number ): void {
+	select( props.subjects[ index ] );
 	optionAt( index )?.focus();
 }
+
+function textOf( index: number ): string {
+	return nameOf( props.subjects[ index ] ) ?? mw.message( 'neowiki-subject-no-label' ).text();
+}
+
+const listKeys = useListKeys( {
+	goTo,
+	textOf,
+	activate: ( index ) => open( props.subjects[ index ] )
+} );
 
 function optionAt( index: number ): HTMLElement | undefined {
 	return list.value?.querySelectorAll<HTMLElement>( '[role="option"]' )[ index ];
 }
+
+export interface OpenSubjectListExposes {
+	focusSelectedRow: () => void;
+}
+
+defineExpose<OpenSubjectListExposes>( {
+	focusSelectedRow: (): void => optionAt( props.subjects.findIndex( isActive ) )?.focus()
+} );
 </script>
 
 <style lang="less">

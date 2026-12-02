@@ -4,12 +4,13 @@
 			ref="listRef"
 			role="listbox"
 			class="ext-neowiki-property-list"
-			@keydown="onKeydown"
+			@keydown="listKeys.onKeydown"
+			@keyup="listKeys.onKeyup"
 		>
 			<EditorListItem
 				class="ext-neowiki-property-list__item ext-neowiki-property-list__item--schema"
 				v-bind="rowState( SCHEMA_POSITION )"
-				@click="selectAndFocus( SCHEMA_POSITION )"
+				@click="open( SCHEMA_POSITION )"
 			>
 				<template #icon>
 					<CdxIcon
@@ -23,7 +24,7 @@
 				v-if="props.showsLabelRow"
 				class="ext-neowiki-property-list__item"
 				v-bind="rowState( LABEL_POSITION )"
-				@click="selectAndFocus( LABEL_POSITION )"
+				@click="open( LABEL_POSITION )"
 			>
 				<template #icon>
 					<CdxIcon
@@ -43,7 +44,7 @@
 				:key="property.name.toString()"
 				class="ext-neowiki-property-list__item ext-neowiki-property-list__item--property"
 				v-bind="rowState( propertyPosition( index ) )"
-				@click="selectAndFocus( propertyPosition( index ) )"
+				@click="open( propertyPosition( index ) )"
 			>
 				<template
 					v-if="getPropertyIcon( property )"
@@ -87,6 +88,8 @@
 			:title="$i18n( 'neowiki-schema-editor-new-property-shortcut' ).text()"
 			aria-keyshortcuts="Control+Enter Meta+Enter"
 			@click="emit( 'addProperty' )"
+			@keydown="addPress.onKeydown"
+			@keyup="addPress.onKeyup"
 		>
 			<CdxIcon
 				class="ext-neowiki-property-list__item__icon"
@@ -109,6 +112,8 @@ import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts
 import { TextType } from '@/domain/propertyTypes/Text.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { useSortable } from '@/composables/useSortable.ts';
+import { useListKeys } from '@/composables/useListKeys.ts';
+import { useKeyPress } from '@/composables/useKeyPress.ts';
 import ReorderHandle from '@/components/common/ReorderHandle.vue';
 import LiveAnnouncement, { type LiveAnnouncementExposes } from '@/components/common/LiveAnnouncement.vue';
 import { movedAnnouncement, reorderHandleLabel, withItemMoved } from '@/components/common/reordering.ts';
@@ -130,7 +135,10 @@ const props = withDefaults( defineProps<{
 } );
 
 const emit = defineEmits<{
+	/** Selects the row, with the focus staying on it. */
 	select: [ row: PropertyListRow ];
+	/** Selects the row and takes the focus into what it shows, as a click or Enter on it asks. */
+	open: [ row: PropertyListRow ];
 	addProperty: [];
 	propertyDeleted: [ name: PropertyName ];
 	propertyReordered: [ names: PropertyName[] ];
@@ -230,34 +238,49 @@ function moveProperty( fromIndex: number, toIndex: number ): void {
 }
 
 // Among the properties only: the rows above them stay where they are.
-function moveSelectedProperty( by: 1 | -1 ): void {
-	const position = selectedPosition.value;
-
+function movePropertyAt( position: number, by: 1 | -1 ): void {
 	if ( isPropertyPosition( position ) && isPropertyPosition( position + by ) ) {
 		moveProperty( propertyIndex( position ), propertyIndex( position ) + by );
 		focusSelectedRow();
 	}
 }
 
-function onKeydown( event: KeyboardEvent ): void {
-	const position = selectedPosition.value;
+// Where the focus goes is the parent's: into the row's fields, or back to the selected row if it refuses the row.
+function open( position: number ): void {
+	emit( 'open', rowAt( position ) );
+}
 
-	if ( event.key === 'ArrowDown' ) {
-		event.preventDefault();
-		if ( event.altKey ) {
-			moveSelectedProperty( 1 );
-		} else if ( position < lastPosition.value ) {
-			selectAndFocus( position + 1 );
-		}
-	} else if ( event.key === 'ArrowUp' ) {
-		event.preventDefault();
-		if ( event.altKey ) {
-			moveSelectedProperty( -1 );
-		} else if ( position > SCHEMA_POSITION ) {
-			selectAndFocus( position - 1 );
-		}
+function deletePropertyAt( position: number ): void {
+	if ( isPropertyPosition( position ) ) {
+		emit( 'propertyDeleted', propertyArray.value[ propertyIndex( position ) ].name );
 	}
 }
+
+function rowText( position: number ): string {
+	const row = rowAt( position );
+
+	if ( row.kind === 'property' ) {
+		return row.name;
+	}
+
+	return mw.message( row.kind === 'schema' ? 'neowiki-schema-editor-schema' : 'neowiki-schema-editor-subject-label' ).text();
+}
+
+const listKeys = useListKeys( {
+	goTo: selectAndFocus,
+	textOf: rowText,
+	activate: open,
+	remove: deletePropertyAt,
+	moveRow: movePropertyAt
+} );
+
+const addPress = useKeyPress( [ 'Enter', ' ' ], () => emit( 'addProperty' ) );
+
+export interface PropertyListExposes {
+	focusSelectedRow: () => Promise<void>;
+}
+
+defineExpose<PropertyListExposes>( { focusSelectedRow } );
 
 useSortable( listRef, {
 	draggable: '.ext-neowiki-property-list__item--property',

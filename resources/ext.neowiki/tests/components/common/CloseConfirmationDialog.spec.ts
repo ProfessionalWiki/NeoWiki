@@ -2,7 +2,7 @@ import { enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog.vue';
 import { CdxDialog } from '@wikimedia/codex';
-import { createI18nMock, openDialogTitles, pressHeaderClose, setupMwMock } from '../../VueTestHelpers.ts';
+import { afterQueuedTasks, createI18nMock, openDialogTitles, pressHeaderClose, setupMwMock } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -20,6 +20,25 @@ describe( 'CloseConfirmationDialog', () => {
 			},
 		} );
 	}
+
+	// The least destructive action, as the APG has a dialog ending something open on: Codex would focus nothing visible,
+	// as the dialog's body holds no control.
+	it( 'opens with the focus on keeping the edits', async () => {
+		const wrapper = mount( CloseConfirmationDialog, {
+			props: { open: false },
+			attachTo: document.body,
+			global: {
+				mocks: { $i18n: createI18nMock() },
+				stubs: { teleport: true },
+			},
+		} );
+
+		await wrapper.setProps( { open: true } );
+		await afterQueuedTasks();
+
+		expect( document.activeElement?.textContent?.trim() ).toBe( 'neowiki-close-confirmation-keep-editing' );
+		expect( wrapper.find( '.cdx-dialog' ).element.contains( document.activeElement ) ).toBe( true );
+	} );
 
 	it( 'emits discard on primary action', () => {
 		const wrapper = mountComponent();

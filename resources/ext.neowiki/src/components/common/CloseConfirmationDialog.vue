@@ -15,6 +15,7 @@
 	>
 		<template #header>
 			<DialogHeader
+				ref="header"
 				:title="$i18n( 'neowiki-close-confirmation-title' ).text()"
 				:use-close-button="true"
 				@close="onUpdateOpen( false )"
@@ -26,10 +27,12 @@
 </template>
 
 <script setup lang="ts">
+import { ref, watch, type ComponentPublicInstance } from 'vue';
 import { CdxDialog } from '@wikimedia/codex';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import type { PrimaryDialogAction, DialogAction } from '@wikimedia/codex';
 import { useDialogStack } from '@/composables/useDialogStack.ts';
+import { focusOnceDialogOpens } from '@/codex/dialogFirstFocus.ts';
 
 const props = defineProps<{
 	open: boolean;
@@ -50,6 +53,19 @@ const primaryAction: PrimaryDialogAction = {
 const defaultAction: DialogAction = {
 	label: mw.msg( 'neowiki-close-confirmation-keep-editing' )
 };
+
+const header = ref<ComponentPublicInstance | null>( null );
+
+// On keeping the edits, the least destructive action, rather than on nothing visible: the body holds no control for
+// Codex to focus.
+watch( () => props.open, ( isOpen ) => {
+	if ( isOpen ) {
+		focusOnceDialogOpens( () => {
+			( header.value?.$el as HTMLElement | undefined )?.closest( '.cdx-dialog' )
+				?.querySelector<HTMLElement>( '.cdx-dialog__footer__default-action' )?.focus();
+		} );
+	}
+} );
 
 function onUpdateOpen( value: boolean ): void {
 	if ( !value ) {

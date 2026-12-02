@@ -1,11 +1,20 @@
-import { mount, VueWrapper, DOMWrapper, flushPromises } from '@vue/test-utils';
-import { describe, expect, it, vi } from 'vitest';
+import { enableAutoUnmount, mount, VueWrapper, DOMWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import EditableText from '@/components/common/EditableText.vue';
+import { installEscapeLayers, listenForDialogKeys, pressKey, pressOn } from '../../VueTestHelpers.ts';
+
+enableAutoUnmount( afterEach );
 
 describe( 'EditableText', () => {
+	beforeEach( () => {
+		installEscapeLayers();
+	} );
+
+	// Attached, so that its keys reach the document, where Escape is handed to the open field.
 	const mountComponent = ( props: Partial<InstanceType<typeof EditableText>['$props']> = {} ): VueWrapper =>
 		mount( EditableText, {
+			attachTo: document.body,
 			props: {
 				modelValue: 'Acme Anvil',
 				editButtonLabel: 'Rename',
@@ -51,13 +60,15 @@ describe( 'EditableText', () => {
 		expect( ( input.element as HTMLInputElement ).value ).toBe( 'Acme Anvil' );
 	} );
 
-	it( 'commits the draft on Enter', async () => {
+	it( 'commits the draft once the Enter pressed in it is released', async () => {
 		const wrapper = mountComponent();
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keydown.enter' );
+		await input.trigger( 'keydown', { key: 'Enter' } );
+		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 
+		await input.trigger( 'keyup', { key: 'Enter' } );
 		expect( wrapper.emitted( 'update:modelValue' ) ).toEqual( [ [ 'Renamed Anvil' ] ] );
 	} );
 
@@ -75,7 +86,7 @@ describe( 'EditableText', () => {
 		const wrapper = mountComponent();
 
 		const input = await startEditing( wrapper );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 
 		expect( wrapper.find( 'input' ).exists() ).toBe( false );
 		expect( wrapper.find( '.ext-neowiki-editable-text__text' ).exists() ).toBe( true );
@@ -95,7 +106,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keyup.esc' );
+		await pressOn( input, 'Escape' );
 
 		expect( wrapper.emitted( 'dirty' ) ).toEqual( [ [ true ], [ false ] ] );
 	} );
@@ -162,7 +173,7 @@ describe( 'EditableText', () => {
 		const wrapper = mountComponent();
 
 		const input = await startEditing( wrapper );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 	} );
@@ -172,7 +183,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keyup.esc' );
+		await pressOn( input, 'Escape' );
 
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 		expect( wrapper.find( 'input' ).exists() ).toBe( false );
@@ -183,30 +194,32 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keyup.esc' );
+		await pressOn( input, 'Escape' );
 		await input.trigger( 'blur' );
 
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 	} );
 
-	it( 'stops the Escape keyup from reaching ancestors, so a host dialog stays open', async () => {
-		const escapeReachedAncestor = vi.fn();
-		document.body.addEventListener( 'keyup', escapeReachedAncestor );
-		const wrapper = mount( EditableText, {
-			attachTo: document.body,
-			props: {
-				modelValue: 'Acme Anvil',
-				editButtonLabel: 'Rename',
-				inputAriaLabel: 'Subject label',
-			},
-		} );
+	it( 'keeps the Escape that discards the draft from the dialog', async () => {
+		const dialogKeyup = listenForDialogKeys();
+		const wrapper = mountComponent();
 
-		const input = await startEditing( wrapper );
-		await input.trigger( 'keyup.esc' );
+		await startEditing( wrapper );
 
-		expect( escapeReachedAncestor ).not.toHaveBeenCalled();
-		document.body.removeEventListener( 'keyup', escapeReachedAncestor );
-		wrapper.unmount();
+		// Sent where the focus is, as a browser sends it: the keyup follows the focus if the keydown moved it.
+		await pressKey( 'Escape' );
+
+		expect( dialogKeyup ).not.toHaveBeenCalled();
+	} );
+
+	it( 'leaves Escape to the dialog while it is not being edited', async () => {
+		const dialogKeyup = listenForDialogKeys();
+		const wrapper = mountComponent();
+		( editButton( wrapper ).element as HTMLElement ).focus();
+
+		await pressKey( 'Escape' );
+
+		expect( dialogKeyup ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'ignores an Enter that confirms text composition', async () => {
@@ -214,7 +227,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keydown.enter', { isComposing: true } );
+		await pressOn( input, 'Enter', { isComposing: true } );
 
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 		expect( wrapper.find( 'input' ).exists() ).toBe( true );
@@ -225,7 +238,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( 'Renamed Anvil' );
-		await input.trigger( 'keyup.esc', { isComposing: true } );
+		await pressOn( input, 'Escape', { isComposing: true } );
 
 		expect( wrapper.find( 'input' ).exists() ).toBe( true );
 	} );
@@ -245,7 +258,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( '   ' );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 
 		expect( wrapper.find( 'input' ).exists() ).toBe( true );
 	} );
@@ -255,7 +268,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( '' );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 
 		expect( wrapper.emitted( 'update:modelValue' ) ).toEqual( [ [ '' ] ] );
 	} );
@@ -265,7 +278,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( '' );
-		await input.trigger( 'keydown.enter' );
+		await pressOn( input, 'Enter' );
 
 		expect( wrapper.find( 'input' ).exists() ).toBe( false );
 	} );
@@ -275,7 +288,7 @@ describe( 'EditableText', () => {
 
 		const input = await startEditing( wrapper );
 		await input.setValue( '' );
-		await input.trigger( 'keyup.esc' );
+		await pressOn( input, 'Escape' );
 
 		expect( wrapper.find( 'input' ).exists() ).toBe( false );
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
@@ -306,95 +319,56 @@ describe( 'EditableText', () => {
 	} );
 
 	describe( 'focus management', () => {
-		function mountAttached(): VueWrapper {
-			return mount( EditableText, {
-				attachTo: document.body,
-				props: {
-					modelValue: 'Acme Anvil',
-					editButtonLabel: 'Rename',
-					inputAriaLabel: 'Subject label',
-				},
-			} );
-		}
-
 		it( 'focuses the input when editing starts', async () => {
-			const wrapper = mountAttached();
+			const wrapper = mountComponent();
 
 			const input = await startEditing( wrapper );
 
 			expect( document.activeElement ).toBe( input.element );
-			wrapper.unmount();
 		} );
 
 		it( 'returns focus to the edit button after committing with Enter', async () => {
-			const wrapper = mountAttached();
+			const wrapper = mountComponent();
 
 			const input = await startEditing( wrapper );
 			await input.setValue( 'Renamed Anvil' );
-			await input.trigger( 'keydown.enter' );
+			await pressOn( input, 'Enter' );
 			await nextTick();
 
 			expect( document.activeElement ).toBe( editButton( wrapper ).element );
-			wrapper.unmount();
-		} );
-
-		it( 'stays closed once the Enter that committed it is released', async () => {
-			const wrapper = mountAttached();
-
-			const input = await startEditing( wrapper );
-			await input.trigger( 'keydown.enter' );
-			await flushPromises();
-			// The release goes to wherever the commit moved the focus.
-			document.activeElement?.dispatchEvent( new KeyboardEvent( 'keyup', { key: 'Enter', bubbles: true } ) );
-			await flushPromises();
-
-			expect( wrapper.find( 'input' ).exists() ).toBe( false );
-			wrapper.unmount();
 		} );
 
 		it( 'returns focus to the edit button after cancelling with Escape', async () => {
-			const wrapper = mountAttached();
+			const wrapper = mountComponent();
 
 			const input = await startEditing( wrapper );
-			await input.trigger( 'keyup.esc' );
+			await pressOn( input, 'Escape' );
 			await nextTick();
 
 			expect( document.activeElement ).toBe( editButton( wrapper ).element );
-			wrapper.unmount();
 		} );
 	} );
 
 	describe( 'a held Enter', () => {
-		// jsdom does not click a button on Enter; a browser does, on every autorepeat, unless the keydown is cancelled.
-		function pressEnterOnEditButton( wrapper: VueWrapper, repeat: boolean ): KeyboardEvent {
-			const keydown = new KeyboardEvent( 'keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true } );
-			editButton( wrapper ).element.dispatchEvent( keydown );
-			return keydown;
-		}
-
 		it( 'leaves the field open through the autorepeats of the Enter that opened it', async () => {
 			const wrapper = mountComponent();
 
-			const input = await startEditing( wrapper );
-			await input.trigger( 'keydown.enter', { repeat: true } );
+			await pressOn( await startEditing( wrapper ), 'Enter', { repeat: true } );
 
 			expect( wrapper.find( 'input' ).exists() ).toBe( true );
 		} );
 
-		it( 'keeps the edit button from clicking on its autorepeats', () => {
+		it( 'opens the field once it is released on the edit button', async () => {
 			const wrapper = mountComponent();
+			const button = editButton( wrapper );
 
-			const autorepeat = pressEnterOnEditButton( wrapper, true );
+			await button.trigger( 'keydown', { key: 'Enter' } );
+			await button.trigger( 'keydown', { key: 'Enter', repeat: true } );
+			expect( wrapper.find( 'input' ).exists() ).toBe( false );
 
-			expect( autorepeat.defaultPrevented ).toBe( true );
-		} );
-
-		it( 'lets the first press of Enter activate the edit button', () => {
-			const wrapper = mountComponent();
-
-			const press = pressEnterOnEditButton( wrapper, false );
-
-			expect( press.defaultPrevented ).toBe( false );
+			await button.trigger( 'keyup', { key: 'Enter' } );
+			await nextTick();
+			expect( document.activeElement ).toBe( wrapper.find( 'input' ).element );
 		} );
 	} );
 } );

@@ -4,7 +4,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { NeoWikiTestServices } from './NeoWikiTestServices.ts';
-import { keepMenuEscapesFromDialogs } from '@/codex/menuEscape.ts';
+import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import LabelsInput from '@/components/SchemaEditor/LabelsInput.vue';
 import { useSortable, type UseSortableOptions } from '@/composables/useSortable.ts';
 
@@ -193,6 +193,21 @@ export async function openMenuAndPressEscape( menuControl: HTMLElement ): Promis
 	await pressKey( 'Escape' );
 }
 
+// One key event, dispatched on `element` at once and handed back, for tests that look at what became of it.
+export function dispatchKey( element: Element, type: 'keydown' | 'keyup', key: string, init: KeyboardEventInit = {} ): KeyboardEvent {
+	const event = new KeyboardEvent( type, { key, bubbles: true, cancelable: true, ...init } );
+	element.dispatchEvent( event );
+
+	return event;
+}
+
+// A whole press of `key` on `element`, as a browser sends it there: the key's real name, which the keydown.enter
+// shorthand of test-utils does not give.
+export async function pressOn( element: Pick<DOMWrapper<Element>, 'trigger'>, key: string, init: KeyboardEventInit = {} ): Promise<void> {
+	await element.trigger( 'keydown', { key, ...init } );
+	await element.trigger( 'keyup', { key } );
+}
+
 export async function pressKey( key: string ): Promise<void> {
 	await sendKey( 'keydown', key );
 	await sendKey( 'keyup', key );
@@ -221,10 +236,10 @@ export function listenForDialogKeys(): ReturnType<typeof vi.fn> {
 }
 
 // For the test that calls it, as NeoWiki installs it on every page it loads on.
-export function guardMenuEscapes(): void {
+export function installEscapeLayers(): void {
 	const installation = new AbortController();
 
-	keepMenuEscapesFromDialogs( installation.signal );
+	closeInnermostLayerOnEscape( installation.signal );
 	onTestFinished( () => installation.abort() );
 }
 

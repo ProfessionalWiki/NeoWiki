@@ -112,7 +112,7 @@ import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch } from 'vue';
 import { localTargetSchemaNames, type RelationProperty, RelationType, targetsDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -126,8 +126,6 @@ const props = defineProps<{
 	otherPropertyNames: string[];
 	/** Keeps the name the property has. */
 	nameLocked: boolean;
-	/** Selects the name when the editor opens, so that typing replaces it. */
-	selectName?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -146,17 +144,14 @@ watch(
 
 const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
 
-onMounted( () => {
-	nextTick( () => {
-		if ( nameInput.value !== null ) {
-			nameInput.value.focus();
-		}
+// Selected, so that typing replaces it.
+function focusName( selected: boolean ): void {
+	nameInput.value?.focus();
 
-		if ( props.selectName ) {
-			( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select();
-		}
-	} );
-} );
+	if ( selected ) {
+		( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select();
+	}
+}
 
 const openedName = props.property.name.toString();
 
@@ -327,6 +322,7 @@ const defaultValueInput = ref<ValueInputExposes | null>( null );
 
 export interface PropertyDefinitionEditorExposes {
 	unparseableInputMessage(): string | null;
+	focusName( selected: boolean ): void;
 }
 
 /**
@@ -343,7 +339,7 @@ function unparseableInputMessage(): string | null {
 		null;
 }
 
-defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage } );
+defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusName } );
 </script>
 
 <style lang="less">

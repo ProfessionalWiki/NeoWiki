@@ -1,5 +1,5 @@
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { nextTick, toRaw } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SubjectEditPane from '@/components/SubjectEditor/SubjectEditPane.vue';
@@ -21,7 +21,7 @@ import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { newSchema, newSubject, unresolvedPage } from '@/TestHelpers.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
-import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, installEscapeLayers, pressOn, setupMwMock } from '../../VueTestHelpers.ts';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
 import { DependentSubjectEditingKey, type DependentSubjectEditing } from '@/components/SubjectEditor/DependentSubjectEditing.ts';
 
@@ -73,6 +73,7 @@ interface MountPaneOptions {
 	isNew?: boolean;
 	unsavedTargetIds?: readonly string[];
 	provide?: Record<symbol, unknown>;
+	attached?: boolean;
 }
 
 let pinia: ReturnType<typeof createPinia>;
@@ -87,8 +88,10 @@ function mountPane( {
 	isNew = false,
 	unsavedTargetIds = [],
 	provide = {},
+	attached = false,
 }: MountPaneOptions = {} ): VueWrapper {
 	return mount( SubjectEditPane, {
+		attachTo: attached ? document.body : undefined,
 		props: {
 			subject,
 			schema,
@@ -629,8 +632,7 @@ describe( 'SubjectEditPane', () => {
 		}
 
 		async function rename( wrapper: VueWrapper, name: string ): Promise<void> {
-			const input = await typeName( wrapper, name );
-			await input.trigger( 'keydown.enter' );
+			await pressOn( await typeName( wrapper, name ), 'Enter' );
 		}
 
 		// The label, or what stands in for it while the field is empty.
@@ -656,10 +658,11 @@ describe( 'SubjectEditPane', () => {
 		} );
 
 		it( 'withdraws hasChanged when the typed name is discarded', async () => {
-			const wrapper = mountPane();
+			installEscapeLayers();
+			const wrapper = mountPane( { attached: true } );
+			onTestFinished( () => wrapper.unmount() );
 
-			const input = await typeName( wrapper, 'Alice' );
-			await input.trigger( 'keyup.esc' );
+			await pressOn( await typeName( wrapper, 'Alice' ), 'Escape' );
 
 			expect( ( wrapper.vm as any ).hasChanged ).toBe( false );
 		} );

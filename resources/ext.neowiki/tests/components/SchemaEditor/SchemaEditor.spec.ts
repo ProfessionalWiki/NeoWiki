@@ -1,4 +1,4 @@
-import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest';
 import SchemaEditor, { type SchemaEditorExposes } from '@/components/SchemaEditor/SchemaEditor.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
@@ -18,12 +18,17 @@ import {
 	afterQueuedTasks,
 	createI18nMock,
 	findPropertyNameInput,
+	installEscapeLayers,
+	listenForDialogKeys,
 	labelRows,
 	labelTextInputs,
+	pressKey,
+	pressOn,
 	propertyNameIsLocked,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
 	selectedText,
+	sendKey,
 } from '../../VueTestHelpers.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import PaneDivider from '@/components/common/PaneDivider.vue';
@@ -45,8 +50,29 @@ const PropertyDefinitionEditorStub = defineComponent( {
 		unparseableInputMessage(): string | null {
 			return null;
 		},
+		focusName(): void {
+			// The stub has no name field to focus.
+		},
 	},
 } );
+
+// The list's part: what it shows, and the focus it hands back.
+const PropertyListStub = {
+	name: 'PropertyList',
+	template: '<div class="property-list-stub"></div>',
+	props: {
+		properties: { type: Object, required: true },
+		selection: { type: Object, required: true },
+		showsLabelRow: { type: Boolean, required: true },
+		statusOf: { type: Function, default: (): null => null },
+	},
+	emits: [ 'select', 'open', 'addProperty', 'propertyDeleted', 'propertyReordered' ],
+	methods: {
+		focusSelectedRow(): void {
+			// The stub has no rows to focus.
+		},
+	},
+};
 
 // What a host puts in the pane of the Schema's own row: its name field, and its other fields.
 const SCHEMA_NAME_FIELD = '<label>The name of the Schema <input class="schema-name"></label>';
@@ -69,7 +95,7 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 				$i18n: createI18nMock(),
 			},
 			stubs: {
-				PropertyList: true,
+				PropertyList: PropertyListStub,
 				PropertyDefinitionEditor: PropertyDefinitionEditorStub,
 			},
 		},
@@ -110,7 +136,7 @@ function createWrapperWithPropertyEditor( schema: Schema, props: Record<string, 
 				$i18n: createI18nMock(),
 			},
 			stubs: {
-				PropertyList: true,
+				PropertyList: PropertyListStub,
 				TargetSchemasInput: true,
 				SubjectPicker: true,
 			},
@@ -891,7 +917,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await findPropertyNameInput( wrapper ).trigger( 'keydown', { key: 'Enter', ctrlKey: true } );
+			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { ctrlKey: true } );
 			await afterQueuedTasks();
 			await flushPromises();
 
@@ -904,7 +930,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await findPropertyNameInput( wrapper ).trigger( 'keydown', { key: 'Enter', metaKey: true } );
+			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { metaKey: true } );
 			await afterQueuedTasks();
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'New Property 1' );
@@ -915,7 +941,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await wrapper.find( '.cdx-select-vue__handle' ).trigger( 'keydown', { key: 'Enter', ctrlKey: true } );
+			await pressOn( wrapper.find( '.cdx-select-vue__handle' ), 'Enter', { ctrlKey: true } );
 			await afterQueuedTasks();
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'New Property 1' );
@@ -924,7 +950,7 @@ describe( 'SchemaEditor', () => {
 		it( 'adds a property on Ctrl+Enter while the label pane is shown', async () => {
 			const wrapper = createWrapperWithPropertyEditor( newSchema() );
 
-			await wrapper.find( '.ext-neowiki-schema-editor__subject-label-help' ).trigger( 'keydown', { key: 'Enter', ctrlKey: true } );
+			await pressOn( wrapper.find( '.ext-neowiki-schema-editor__subject-label-help' ), 'Enter', { ctrlKey: true } );
 			await afterQueuedTasks();
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'New Property 1' );
@@ -935,8 +961,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await findPropertyNameInput( wrapper ).trigger( 'keydown', { key: 'Enter', ctrlKey: true, repeat: true } );
-			await afterQueuedTasks();
+			await pressOn( findPropertyNameInput( wrapper ), 'Enter', { ctrlKey: true, repeat: true } );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
 		} );
@@ -946,8 +971,7 @@ describe( 'SchemaEditor', () => {
 				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			} ) );
 
-			await findPropertyNameInput( wrapper ).trigger( 'keydown', { key: 'Enter' } );
-			await afterQueuedTasks();
+			await pressOn( findPropertyNameInput( wrapper ), 'Enter' );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
 		} );
@@ -1359,6 +1383,194 @@ describe( 'SchemaEditor', () => {
 			expect( statusOf( wrapper, propertyRow( 'Maker' ) ) ).toBeNull();
 		} );
 	} );
+	describe( 'keyboard and focus', () => {
+		const THREE_PROPERTIES = schemaWith(
+			newTextProperty( { name: 'Alpha' } ),
+			newTextProperty( { name: 'Beta' } ),
+			newTextProperty( { name: 'Gamma' } ),
+		);
+
+		// The real list beside the real property editor: which of them takes the focus is what is asserted.
+		async function createAttached( schema: Schema ): Promise<VueWrapper> {
+			installEscapeLayers();
+			const wrapper = mount( SchemaEditor, {
+				props: { initialSchema: schema, subjectsMayUseSchema: false },
+				slots: { name: SCHEMA_NAME_FIELD, schema: SCHEMA_FIELDS },
+				attachTo: document.body,
+				global: {
+					plugins: [ createPinia() ],
+					provide: NeoWikiTestServices.getServices(),
+					directives: { tooltip: {} },
+					mocks: { $i18n: createI18nMock() },
+					stubs: { TargetSchemasInput: true, SubjectPicker: true },
+				},
+			} );
+			onTestFinished( () => wrapper.unmount() );
+			await flushPromises();
+
+			return wrapper;
+		}
+
+		function row( wrapper: VueWrapper, name: string ): DOMWrapper<Element> {
+			return wrapper.findAll( '.ext-neowiki-property-list > [role="option"]' )
+				.find( ( option ) => option.find( '.ext-neowiki-editor-list-item__label' ).text() === name )!;
+		}
+
+		async function openRow( wrapper: VueWrapper, name: string ): Promise<void> {
+			await row( wrapper, name ).trigger( 'click' );
+			await flushPromises();
+		}
+
+		// As a keyboard user does, from the button holding the focus.
+		async function deleteProperty( wrapper: VueWrapper, name: string ): Promise<void> {
+			const button = row( wrapper, name ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-delete-property"]' );
+			button.element.focus();
+			await button.trigger( 'click' );
+			await flushPromises();
+		}
+
+		function propertyNames( wrapper: VueWrapper ): string[] {
+			return [ ...editedSchema( wrapper ).getPropertyDefinitions() ].map( ( property ) => property.name.toString() );
+		}
+
+		async function pressCtrlEnterOn( element: HTMLElement ): Promise<void> {
+			element.focus();
+			await sendKey( 'keydown', 'Enter', { ctrlKey: true } );
+			await afterQueuedTasks();
+			await flushPromises();
+			await sendKey( 'keyup', 'Enter', { ctrlKey: true } );
+			await flushPromises();
+		}
+
+		it( 'adds one property on Ctrl+Enter on the button that adds one', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+
+			await pressCtrlEnterOn( wrapper.find<HTMLElement>( '.ext-neowiki-property-list__add-item' ).element );
+
+			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'New Property 1' ] );
+		} );
+
+		it( 'keeps the property whose delete button has the focus on Ctrl+Enter', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+
+			await pressCtrlEnterOn( row( wrapper, 'Beta' ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-delete-property"]' ).element );
+
+			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'New Property 1' ] );
+		} );
+
+		// Chrome and Safari on a Mac send no keyup for a key released while Command is down.
+		it( 'adds a property on Cmd+Enter whose release goes unseen', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Alpha' );
+
+			await sendKey( 'keydown', 'Enter', { metaKey: true } );
+			await afterQueuedTasks();
+			await flushPromises();
+
+			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'New Property 1' ] );
+		} );
+
+		it( 'keeps the focus in the list while the arrow keys move through it', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			( row( wrapper, 'Alpha' ).element as HTMLElement ).focus();
+
+			await pressKey( 'ArrowDown' );
+			await flushPromises();
+			await pressKey( 'ArrowDown' );
+			await flushPromises();
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Gamma' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Gamma' ).element );
+		} );
+
+		it( 'takes the focus to a property\'s name when its row is clicked', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+
+			await openRow( wrapper, 'Beta' );
+
+			expect( document.activeElement ).toBe( findPropertyNameInput( wrapper ).element );
+		} );
+
+		it( 'takes the focus to a property\'s name on Enter on its row', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			( row( wrapper, 'Alpha' ).element as HTMLElement ).focus();
+
+			await pressKey( 'Enter' );
+			await flushPromises();
+
+			expect( document.activeElement ).toBe( findPropertyNameInput( wrapper ).element );
+		} );
+
+		it( 'keeps the focus on the selected row when it cannot leave that row for the one clicked', async () => {
+			const wrapper = await createAttached( schemaWith( newNumberProperty( { name: 'Score' } ), newTextProperty( { name: 'Rank' } ) ) );
+			await reportUnparseableNumber( wrapper.findComponent( NumberInput ).find( 'input' ) );
+
+			await openRow( wrapper, 'Rank' );
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Score' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Score' ).element );
+		} );
+
+		it( 'goes back to the selected row on Escape in its fields', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Beta' );
+
+			await pressKey( 'Escape' );
+			await flushPromises();
+
+			expect( document.activeElement ).toBe( row( wrapper, 'Beta' ).element );
+		} );
+
+		it( 'takes the focus into the fields of the property a refused save is over', async () => {
+			const wrapper = await createAttached( schemaWith( newTextProperty( { name: 'Alpha' } ), relationPropertyWithoutTarget( 'Author' ) ) );
+
+			( wrapper.vm as unknown as SchemaEditorExposes ).revealErrors();
+			await flushPromises();
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Author' );
+			expect( document.activeElement ).toBe( findPropertyNameInput( wrapper ).element );
+		} );
+
+		it( 'keeps the Escape that goes back to the row from the dialog', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Beta' );
+			const dialogKeyup = listenForDialogKeys();
+
+			await pressKey( 'Escape' );
+
+			expect( dialogKeyup ).not.toHaveBeenCalled();
+		} );
+
+		it( 'selects and focuses the next property once the selected one is deleted', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Beta' );
+
+			await deleteProperty( wrapper, 'Beta' );
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Gamma' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Gamma' ).element );
+		} );
+
+		it( 'selects and focuses the property before a deleted last one', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Gamma' );
+
+			await deleteProperty( wrapper, 'Gamma' );
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Beta' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Beta' ).element );
+		} );
+
+		it( 'focuses the selected row once another property is deleted', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Alpha' );
+
+			await deleteProperty( wrapper, 'Beta' );
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Alpha' ).element );
+		} );
+	} );
 } );
 
 describe( 'SchemaEditor pane divider', () => {
@@ -1434,4 +1646,5 @@ describe( 'SchemaEditor pane divider', () => {
 		expect( divider.props( 'max' ) ).toBe( 320 );
 		expect( divider.props( 'disabled' ) ).toBe( false );
 	} );
+
 } );

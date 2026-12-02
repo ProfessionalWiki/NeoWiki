@@ -6,7 +6,7 @@ import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts'
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { createPropertyDefinitionFromJson, PropertyName } from '@/domain/PropertyDefinition.ts';
 import { TextType } from '@/domain/propertyTypes/Text.ts';
-import { chooseReorderMove, createI18nMock, lastSortableOptions, liveRegionText, REORDER_MESSAGES, setupMwMock, statusInWords } from '../../VueTestHelpers.ts';
+import { chooseReorderMove, createI18nMock, lastSortableOptions, liveRegionText, pressOn, REORDER_MESSAGES, setupMwMock, statusInWords } from '../../VueTestHelpers.ts';
 
 vi.mock( '@/composables/useSortable.ts', () => ( {
 	useSortable: vi.fn(),
@@ -103,11 +103,24 @@ function reorderedNames( wrapper: VueWrapper ): string[] {
 }
 
 function selections( wrapper: VueWrapper ): PropertyListRow[] {
-	return ( wrapper.emitted( 'select' ) ?? [] ).map( ( [ row ] ) => row as PropertyListRow );
+	return rowsEmitted( wrapper, 'select' );
 }
 
+function opened( wrapper: VueWrapper ): PropertyListRow[] {
+	return rowsEmitted( wrapper, 'open' );
+}
+
+function rowsEmitted( wrapper: VueWrapper, name: string ): PropertyListRow[] {
+	return ( wrapper.emitted( name ) ?? [] ).map( ( [ row ] ) => row as PropertyListRow );
+}
+
+function deletedNames( wrapper: VueWrapper ): string[] {
+	return ( wrapper.emitted( 'propertyDeleted' ) ?? [] ).map( ( [ name ] ) => ( name as PropertyName ).toString() );
+}
+
+// Keys go to the row that has the focus, which is the selected one: the list's Tab stop.
 async function pressOnList( wrapper: VueWrapper, key: string, altKey: boolean = false ): Promise<void> {
-	await wrapper.find( '[role="listbox"]' ).trigger( 'keydown', { key, altKey } );
+	await pressOn( wrapper.find( '[role="listbox"] > [aria-selected="true"]' ), key, { altKey } );
 }
 
 describe( 'PropertyList', () => {
@@ -195,28 +208,28 @@ describe( 'PropertyList', () => {
 		expect( selectedRowTitles( wrapper ) ).toEqual( [ 'Label' ] );
 	} );
 
-	it( 'selects the Schema\'s row when it is clicked', async () => {
+	it( 'opens the Schema\'s row when it is clicked', async () => {
 		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
 
 		await findRow( wrapper, SCHEMA_ROW_TITLE ).trigger( 'click' );
 
-		expect( selections( wrapper ) ).toEqual( [ SCHEMA_ROW ] );
+		expect( opened( wrapper ) ).toEqual( [ SCHEMA_ROW ] );
 	} );
 
-	it( 'selects the Label row when it is clicked', async () => {
+	it( 'opens the Label row when it is clicked', async () => {
 		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
 
 		await findRow( wrapper, LABEL_ROW_TITLE ).trigger( 'click' );
 
-		expect( selections( wrapper ) ).toEqual( [ LABEL_ROW ] );
+		expect( opened( wrapper ) ).toEqual( [ LABEL_ROW ] );
 	} );
 
-	it( 'selects a property when its row is clicked', async () => {
+	it( 'opens a property when its row is clicked', async () => {
 		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
 
 		await findRow( wrapper, 'Beta' ).trigger( 'click' );
 
-		expect( selections( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
+		expect( opened( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
 	} );
 
 	it( 'marks each row as it is told', () => {
@@ -267,6 +280,18 @@ describe( 'PropertyList', () => {
 		expect( wrapper.emitted( 'addProperty' ) ).toHaveLength( 1 );
 	} );
 
+	it( 'adds one property once an Enter held on the add button is released', async () => {
+		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
+		const addButton = findAddButton( wrapper );
+
+		await addButton.trigger( 'keydown', { key: 'Enter' } );
+		await addButton.trigger( 'keydown', { key: 'Enter', repeat: true } );
+		expect( wrapper.emitted( 'addProperty' ) ).toBeUndefined();
+
+		await addButton.trigger( 'keyup', { key: 'Enter' } );
+		expect( wrapper.emitted( 'addProperty' ) ).toHaveLength( 1 );
+	} );
+
 	describe( 'keyboard navigation', () => {
 
 		it( 'selects next item on ArrowDown', async () => {
@@ -275,6 +300,46 @@ describe( 'PropertyList', () => {
 			await pressOnList( wrapper, 'ArrowDown' );
 
 			expect( selections( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
+		} );
+
+		it( 'selects the next row whose name starts with a typed letter', async () => {
+			const wrapper = createWrapper( properties, SCHEMA_ROW );
+
+			await pressOnList( wrapper, 'g' );
+
+			expect( selections( wrapper ) ).toEqual( [ propertyRow( 'Gamma' ) ] );
+		} );
+
+		it( 'opens the selected row on Space, as on Enter', async () => {
+			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
+
+			await pressOnList( wrapper, ' ' );
+
+			expect( opened( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
+		} );
+
+		it( 'opens the selected row once Enter on it is released', async () => {
+			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
+
+			await pressOnList( wrapper, 'Enter' );
+
+			expect( opened( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
+		} );
+
+		it( 'deletes the selected property on Delete', async () => {
+			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
+
+			await pressOnList( wrapper, 'Delete' );
+
+			expect( deletedNames( wrapper ) ).toEqual( [ 'Beta' ] );
+		} );
+
+		it( 'leaves the keys pressed on a control in a row to that control', async () => {
+			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
+
+			await pressOn( findRow( wrapper, 'Beta' ).find( DELETE_BUTTON ), 'ArrowDown' );
+
+			expect( selections( wrapper ) ).toEqual( [] );
 		} );
 
 		it( 'selects previous item on ArrowUp', async () => {
@@ -450,15 +515,6 @@ describe( 'PropertyList', () => {
 			await flushPromises();
 
 			expect( document.activeElement ).toBe( findRow( wrapper, 'Beta' ).element );
-		} );
-
-		it( 'keeps the focus on the selected property when a click on another is refused', async () => {
-			const wrapper = createWithoutLabelRow( propertyRow( 'Alpha' ), document.body );
-
-			await findRow( wrapper, 'Beta' ).trigger( 'click' );
-			await flushPromises();
-
-			expect( document.activeElement ).toBe( findRow( wrapper, 'Alpha' ).element );
 		} );
 
 		it( 'keeps the focus on the selected property when the selection is refused', async () => {
