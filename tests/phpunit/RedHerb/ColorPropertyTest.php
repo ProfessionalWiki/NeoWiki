@@ -5,8 +5,10 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Tests\RedHerb;
 
 use PHPUnit\Framework\TestCase;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyTypeRegistry;
 use ProfessionalWiki\NeoWiki\Domain\Schema\InvalidFieldException;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
+use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
 use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\Tests\JsonSchemaAssertions;
 use ProfessionalWiki\RedHerb\ColorProperty;
@@ -56,6 +58,51 @@ class ColorPropertyTest extends TestCase {
 		$this->assertTrue( $json['required'] );
 		$this->assertSame( '#abcdef', $json['default'] );
 		$this->assertSame( [ '#abcdef', '#123456' ], $json['allowedColors'] );
+	}
+
+	public function testDisplayAttributesSurviveSerialization(): void {
+		$json = ColorProperty::fromPartialJson(
+			new PropertyCore( description: '', required: false, default: null ),
+			[ 'showCode' => false, 'codeNotation' => 'rgb' ]
+		)->toJson();
+
+		$this->assertSame( [ false, 'rgb' ], [ $json['showCode'], $json['codeNotation'] ] );
+	}
+
+	public function testSeverityOnDisplayAttributeIsDropped(): void {
+		$registry = new PropertyTypeRegistry();
+		$registry->registerType( new ColorType() );
+
+		$json = PropertyDefinition::fromJson(
+			[
+				'type' => 'color',
+				'showCode' => [ 'value' => false, 'severity' => 'error' ],
+				'codeNotation' => [ 'value' => 'hsl', 'severity' => 'error' ],
+			],
+			$registry,
+		)->toJson();
+
+		$this->assertSame( [ false, 'hsl' ], [ $json['showCode'], $json['codeNotation'] ] );
+	}
+
+	/**
+	 * @dataProvider malformedDisplayAttributeProvider
+	 */
+	public function testMalformedDisplayAttributeIsNamed( string $field, mixed $malformed ): void {
+		$this->assertSame(
+			$field,
+			$this->refusedField( fn () => ColorProperty::fromPartialJson(
+				new PropertyCore( description: '', required: false, default: null ),
+				[ $field => $malformed ]
+			) )
+		);
+	}
+
+	public static function malformedDisplayAttributeProvider(): iterable {
+		yield 'showCode as a string' => [ 'showCode', 'yes' ];
+		yield 'an unknown notation' => [ 'codeNotation', 'cmyk' ];
+		yield 'a notation in capitals' => [ 'codeNotation', 'RGB' ];
+		yield 'a notation that is not a string' => [ 'codeNotation', true ];
 	}
 
 	public function testBuildPropertyDefinitionFromJsonViaType(): void {

@@ -18,12 +18,16 @@ class ColorProperty extends PropertyDefinition {
 
 	public const string HEX_COLOR_REGEX = '/' . self::HEX_COLOR_PATTERN . '/';
 
+	private const array CODE_NOTATIONS = [ 'hex', 'rgb', 'hsl' ];
+
 	/**
 	 * @param list<string> $allowedColors
 	 */
 	public function __construct(
 		PropertyCore $core,
 		private readonly array $allowedColors,
+		private readonly ?bool $showCode = null,
+		private readonly ?string $codeNotation = null,
 	) {
 		if ( !self::areValidHex( $allowedColors ) ) {
 			throw InvalidFieldException::mustBe( 'allowedColors', 'a list of colors in the form #RRGGBB', $allowedColors );
@@ -74,12 +78,42 @@ class ColorProperty extends PropertyDefinition {
 		return new self(
 			core: $core,
 			allowedColors: array_values( $allowedColors ),
+			showCode: self::showCodeOrNull( $property ),
+			codeNotation: self::codeNotationOrNull( $property ),
 		);
+	}
+
+	/**
+	 * @throws InvalidFieldException
+	 */
+	private static function showCodeOrNull( array $property ): ?bool {
+		$showCode = $property['showCode'] ?? null;
+
+		if ( $showCode === null || is_bool( $showCode ) ) {
+			return $showCode;
+		}
+
+		throw InvalidFieldException::mustBe( 'showCode', 'true or false', $showCode );
+	}
+
+	/**
+	 * @throws InvalidFieldException
+	 */
+	private static function codeNotationOrNull( array $property ): ?string {
+		$codeNotation = $property['codeNotation'] ?? null;
+
+		if ( $codeNotation === null || in_array( $codeNotation, self::CODE_NOTATIONS, true ) ) {
+			return $codeNotation;
+		}
+
+		throw InvalidFieldException::mustBe( 'codeNotation', 'one of ' . implode( ', ', self::CODE_NOTATIONS ), $codeNotation );
 	}
 
 	public function nonCoreToJson(): array {
 		return [
 			'allowedColors' => $this->allowedColors,
+			'showCode' => $this->showCode,
+			'codeNotation' => $this->codeNotation,
 		];
 	}
 

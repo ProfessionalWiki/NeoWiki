@@ -31,8 +31,9 @@ extension point to the file that demonstrates it.
 
 - **Register a Property Type frontend** (`neowiki.registration` hook) —
   [`resources/init.js`](resources/init.js) with [`resources/ColorDisplay.vue`](resources/ColorDisplay.vue),
-  [`resources/ColorInput.vue`](resources/ColorInput.vue), and
-  [`resources/ColorAttributesEditor.vue`](resources/ColorAttributesEditor.vue).
+  [`resources/ColorInput.vue`](resources/ColorInput.vue),
+  [`resources/ColorAttributesEditor.vue`](resources/ColorAttributesEditor.vue), and
+  [`resources/ColorDisplayAttributesEditor.vue`](resources/ColorDisplayAttributesEditor.vue).
 - **Register a View Type frontend** (`neowiki.registration` hook) —
   [`resources/init.js`](resources/init.js) with [`resources/RedHerbCard.vue`](resources/RedHerbCard.vue).
 - **Mount standalone Vue features wired to NeoWiki services** —

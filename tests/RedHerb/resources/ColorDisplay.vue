@@ -6,9 +6,14 @@
 		<span
 			class="ext-redherb-color-display__swatch"
 			:style="{ backgroundColor: parsedHex }"
-			aria-hidden="true"
+			v-bind="swatchAttributes"
 		></span>
-		<code class="ext-redherb-color-display__hex">{{ parsedHex }}</code>
+		<code
+			v-if="showCode"
+			class="ext-redherb-color-display__code"
+		>
+			{{ code }}
+		</code>
 	</span>
 	<i18n-slot
 		v-else
@@ -27,6 +32,7 @@ const nw = require( 'ext.neowiki' );
 // it was saved should keep rendering as a swatch even if the schema's
 // palette has since narrowed.
 const HEX_REGEX = require( './hexRegex.js' );
+const colorCode = require( './colorCode.js' );
 
 // @vue/component
 module.exports = exports = {
@@ -35,7 +41,6 @@ module.exports = exports = {
 	},
 	props: {
 		value: { type: Object, required: true },
-		// eslint-disable-next-line vue/no-unused-properties -- received per the display-component contract; declared so it does not fall through as an attribute
 		property: { type: Object, required: true }
 	},
 	setup: function ( props ) {
@@ -51,9 +56,18 @@ module.exports = exports = {
 			return HEX_REGEX.test( raw ) ? raw : null;
 		} );
 
+		const showCode = vue.computed( () => colorCode.showsCode( props.property ) );
+
 		return {
 			rawValue: rawValue,
-			parsedHex: parsedHex
+			parsedHex: parsedHex,
+			showCode: showCode,
+			code: vue.computed( () => colorCode.formatColorCode( parsedHex.value, colorCode.codeNotationOf( props.property ) ) ),
+			// Without the code beside it, the swatch names the color itself.
+			swatchAttributes: vue.computed( () => showCode.value ?
+				{ 'aria-hidden': 'true' } :
+				{ role: 'img', 'aria-label': parsedHex.value, title: parsedHex.value }
+			)
 		};
 	}
 };
@@ -63,20 +77,23 @@ module.exports = exports = {
 @import 'mediawiki.skin.variables.less';
 
 .ext-redherb-color-display {
-	display: inline-flex;
-	align-items: center;
-	gap: @spacing-25;
-
 	&__swatch {
 		display: inline-block;
 		width: @size-100;
 		height: @size-100;
+		margin-right: @spacing-25;
 		border: @border-base;
 		border-radius: @border-radius-base;
+		vertical-align: middle;
+		// The color is the content: keep it where forced colors or printing would drop the background.
+		forced-color-adjust: none;
+		print-color-adjust: exact;
 	}
 
-	&__hex {
+	&__code {
 		font-family: @font-family-monospace;
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
 	}
 }
 </style>
