@@ -6,7 +6,7 @@ import { setupMwMock, statusInWords } from '../../VueTestHelpers.ts';
 
 const ICON = '<span class="test-icon"></span>';
 
-function mountItem( props: { selected?: boolean; unselectable?: boolean; status?: ItemStatus | null } = {}, slots: Record<string, string> = {} ): VueWrapper {
+function mountItem( props: { selected?: boolean; unselectable?: boolean; removed?: boolean; status?: ItemStatus | null } = {}, slots: Record<string, string> = {} ): VueWrapper {
 	return mount( EditorListItem, {
 		props: { selected: false, ...props },
 		slots: { default: 'Birth date', ...slots },
@@ -32,6 +32,18 @@ describe( 'EditorListItem', () => {
 
 		expect( wrapper.attributes( 'role' ) ).toBe( 'listitem' );
 		expect( wrapper.attributes( 'aria-selected' ) ).toBeUndefined();
+	} );
+
+	it( 'is an option styled as removed when its item is removed', () => {
+		const wrapper = mountItem( { removed: true } );
+
+		expect( wrapper.attributes( 'role' ) ).toBe( 'option' );
+		expect( wrapper.classes() ).toContain( 'ext-neowiki-editor-list-item--removed' );
+	} );
+
+	// Disabling the row would disable the controls in it for assistive technology, the one that restores it among them.
+	it( 'leaves its actions available to assistive technology when its item is removed', () => {
+		expect( mountItem( { removed: true } ).attributes( 'aria-disabled' ) ).toBeUndefined();
 	} );
 
 	it( 'is an option that says it is not selected', () => {

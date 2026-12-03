@@ -178,7 +178,7 @@
 	"neowiki-subject-editor-open-target": "$1 öffnen",
 	"neowiki-schema-editor-new-property": "Eigenschaft hinzufügen",
 	"neowiki-schema-editor-new-property-shortcut": "Eigenschaftsdefinition hinzufügen (Strg+Eingabetaste)",
-	"neowiki-schema-editor-delete-property": "Eigenschaftsdefinition löschen",
+	"neowiki-schema-editor-remove-property": "Eigenschaftsdefinition entfernen",
 	"neowiki-schema-editor-schema": "Schema",
 	"neowiki-schema-editor-subject-label": "Subjektbezeichnung",
 	"neowiki-schema-editor-subject-label-help": "Jedes Subjekt hat eine optionale Bezeichnung für seinen Namen oder Titel. Du brauchst also keine Eigenschaft „Name“ oder „Titel“.",

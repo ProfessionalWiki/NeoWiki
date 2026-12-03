@@ -13,11 +13,13 @@
 				:selection="selection"
 				:shows-label-row="!subjectsAreDependent"
 				:status-of="statusOf"
+				:removed-properties="removedProperties"
 				@select="moveSelectionTo"
 				@open="openRow"
 				@add-property="addProperty"
-				@property-deleted="onPropertyDeleted"
+				@property-removed="onPropertyRemoved"
 				@property-reordered="onPropertyReordered"
+				@property-restored="onPropertyRestored"
 			/>
 		</template>
 
@@ -65,9 +67,10 @@
 <script setup lang="ts">
 import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
 import { Schema } from '@/domain/Schema.ts';
-import { ComponentPublicInstance, computed, nextTick, provide, ref, watch } from 'vue';
+import { ComponentPublicInstance, computed, nextTick, provide, ref, shallowRef, watch } from 'vue';
 import PropertyList, { type PropertyListExposes } from '@/components/SchemaEditor/PropertyList.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
+import { namesWithRestored, withRemovedProperty, type RemovedProperty } from '@/components/SchemaEditor/RemovedProperty.ts';
 import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts';
 import PropertyDefinitionEditor, { type PropertyDefinitionEditorExposes } from '@/components/SchemaEditor/PropertyDefinitionEditor.vue';
 import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/LabelsInput.vue';
@@ -126,9 +129,9 @@ const PROPERTY_LIST_SIZE: Omit<StartPaneOptions, 'resizeLabel'> = {
 const currentSchema = ref<Schema>( props.initialSchema );
 
 // The properties the Schema was saved with, from the name each has now to the one it was saved with: a rename carries
-// its entry along, a deletion drops it. No other property can take a name while the one holding it is there, so the
-// name identifies the property. Not a name the wiki refuses: the Schema cannot be saved until that name changes, so it
-// is typed over like the name of a property added since.
+// its entry along, a removal moves it into the property's RemovedProperty, which Undo brings back. No other property
+// can take a name while the one holding it is there, so the name identifies the property. Not a name the wiki refuses:
+// the Schema cannot be saved until that name changes, so it is typed over like the name of a property added since.
 const savedNames = ref( savedNamesOf( props.initialSchema ) );
 
 function savedNamesOf( schema: Schema ): Map<string, string> {
@@ -162,9 +165,12 @@ function propertyNameOf( row: PropertyListRow ): string | undefined {
 // name and dropping what the editor's fields hold.
 const propertyEditorKey = ref( 0 );
 
-// The properties the user has selected and moved away from, by name, which a deletion frees and a rename takes along.
-// From then on their fields show their problems, and their rows mark them.
+// The properties the user has selected and moved away from, by name, which a removal moves into the property's
+// RemovedProperty and a rename takes along. From then on their fields show their problems, and their rows mark them.
 const touchedPropertyNames = ref( new Set<string>() );
+
+// The properties removed since the Schema opened, whose rows stay in place with an Undo until the Schema is saved.
+const removedProperties = shallowRef<readonly RemovedProperty[]>( [] );
 
 function select( row: PropertyListRow ): void {
 	if ( !isSelected( row ) ) {
@@ -195,6 +201,7 @@ const createdPropertyName = ref<string | undefined>();
 watch( () => props.initialSchema, ( schema ) => {
 	currentSchema.value = schema;
 	savedNames.value = savedNamesOf( schema );
+	removedProperties.value = [];
 	select( openingRow() );
 	touchedPropertyNames.value.clear();
 } );
@@ -319,10 +326,15 @@ function createNewProperty(): PropertyDefinition {
 	} as PropertyDefinition;
 }
 
+// A removed property's name counts as taken: a property with it would hide that removed property's row and Undo.
 function generateUniquePropertyName(): PropertyName {
+	const takenNames = [
+		...propertyNames.value,
+		...removedProperties.value.map( ( removal ) => removal.definition.name.toString() )
+	];
 	let counter = 1;
 
-	while ( propertyNameProblemBeside( `New Property ${ counter }`, propertyNames.value ) !== null ) {
+	while ( propertyNameProblemBeside( `New Property ${ counter }`, takenNames ) !== null ) {
 		counter++;
 	}
 
@@ -362,24 +374,60 @@ function onKeyup( event: KeyboardEvent ): void {
 	}
 }
 
-function onPropertyDeleted( name: PropertyName ): void {
-	const deletedSelected = selectedPropertyName.value === name.toString();
+function onPropertyRemoved( name: PropertyName ): void {
+	const removedSelected = selectedPropertyName.value === name.toString();
 	const names = propertyNames.value;
 	const index = names.indexOf( name.toString() );
 
+	removedProperties.value = withRemovedProperty(
+		{
+			definition: currentSchema.value.getPropertyDefinition( name ),
+			savedName: savedNames.value.get( name.toString() ) ?? null,
+			touched: touchedPropertyNames.value.has( name.toString() )
+		},
+		currentSchema.value.getPropertyDefinitions(),
+		removedProperties.value
+	);
 	currentSchema.value = currentSchema.value.withRemovedPropertyDefinition( name );
 	savedNames.value.delete( name.toString() );
 
-	if ( deletedSelected ) {
+	if ( removedSelected ) {
 		const neighbour = names[ index + 1 ] ?? names[ index - 1 ];
 		select( neighbour === undefined ? defaultRow() : propertyRow( neighbour ) );
 	}
 
-	// The focus was on the deleted row or its button, which are gone.
+	// The focus was on the removed property's row, which nothing selects now, or on its remove button, which is gone.
 	propertyList.value?.focusSelectedRow();
 
 	touchedPropertyNames.value.delete( name.toString() );
 	emit( 'change' );
+}
+
+// Leaves the selected property first, as adding one does: its editor may hold the restored property's name.
+function onPropertyRestored( removal: RemovedProperty ): void {
+	leaveSelectedRow( () => {
+		const name = removal.definition.name.toString();
+
+		currentSchema.value = currentSchema.value
+			.withAddedPropertyDefinition( removal.definition )
+			.withReorderedPropertyDefinitions(
+				namesWithRestored( removal, currentSchema.value.getPropertyDefinitions(), removedProperties.value )
+			);
+		removedProperties.value = removedProperties.value.filter( ( candidate ) => candidate !== removal );
+
+		if ( removal.savedName !== null ) {
+			savedNames.value.set( name, removal.savedName );
+		}
+
+		if ( removal.touched ) {
+			touchedPropertyNames.value.add( name );
+		}
+
+		select( propertyRow( name ) );
+		emit( 'change' );
+	} );
+
+	propertyList.value?.focusSelectedRow();
 }
 
 function onSchemaLabelsUpdated( labels: Record<string, string> | undefined ): void {

@@ -2,6 +2,7 @@ import { DOMWrapper, enableAutoUnmount, flushPromises, mount, VueWrapper } from 
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import PropertyList from '@/components/SchemaEditor/PropertyList.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
+import type { RemovedProperty } from '@/components/SchemaEditor/RemovedProperty.ts';
 import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { createPropertyDefinitionFromJson, PropertyName } from '@/domain/PropertyDefinition.ts';
@@ -62,7 +63,7 @@ function selecting( wrapper: () => VueWrapper ): Record<string, ( ...args: never
 
 const SCHEMA_ROW_TITLE = 'neowiki-schema-editor-schema';
 const LABEL_ROW_TITLE = 'neowiki-schema-editor-subject-label';
-const DELETE_BUTTON = '[aria-label="neowiki-schema-editor-delete-property"]';
+const REMOVE_BUTTON = '[aria-label="neowiki-schema-editor-remove-property"]';
 
 function rowTitle( row: DOMWrapper<Element> ): string {
 	return row.find( '.ext-neowiki-editor-list-item__label' ).text();
@@ -114,8 +115,8 @@ function rowsEmitted( wrapper: VueWrapper, name: string ): PropertyListRow[] {
 	return ( wrapper.emitted( name ) ?? [] ).map( ( [ row ] ) => row as PropertyListRow );
 }
 
-function deletedNames( wrapper: VueWrapper ): string[] {
-	return ( wrapper.emitted( 'propertyDeleted' ) ?? [] ).map( ( [ name ] ) => ( name as PropertyName ).toString() );
+function removedPropertyNames( wrapper: VueWrapper ): string[] {
+	return ( wrapper.emitted( 'propertyRemoved' ) ?? [] ).map( ( [ name ] ) => ( name as PropertyName ).toString() );
 }
 
 // Keys go to the row that has the focus, which is the selected one: the list's Tab stop.
@@ -246,28 +247,46 @@ describe( 'PropertyList', () => {
 			.toStrictEqual( [ 'A schema with this name already exists.', null, null, 'Target schema is required.' ] );
 	} );
 
-	it( 'offers no delete button on the Schema\'s row or the Label row', () => {
+	it( 'offers no remove button on the Schema\'s row or the Label row', () => {
 		const wrapper = createWrapper( properties, SCHEMA_ROW );
 
-		expect( findRow( wrapper, SCHEMA_ROW_TITLE ).find( DELETE_BUTTON ).exists() ).toBe( false );
-		expect( findRow( wrapper, LABEL_ROW_TITLE ).find( DELETE_BUTTON ).exists() ).toBe( false );
-		expect( findRow( wrapper, 'Alpha' ).find( DELETE_BUTTON ).exists() ).toBe( true );
+		expect( findRow( wrapper, SCHEMA_ROW_TITLE ).find( REMOVE_BUTTON ).exists() ).toBe( false );
+		expect( findRow( wrapper, LABEL_ROW_TITLE ).find( REMOVE_BUTTON ).exists() ).toBe( false );
+		expect( findRow( wrapper, 'Alpha' ).find( REMOVE_BUTTON ).exists() ).toBe( true );
 	} );
 
-	it( 'emits propertyDeleted when delete button is clicked', async () => {
+	it( 'emits propertyRemoved when remove button is clicked', async () => {
 		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
 
-		await findRow( wrapper, 'Beta' ).find( DELETE_BUTTON ).trigger( 'click' );
+		await findRow( wrapper, 'Beta' ).find( REMOVE_BUTTON ).trigger( 'click' );
 
-		const emitted = wrapper.emitted( 'propertyDeleted' ) as PropertyName[][];
+		const emitted = wrapper.emitted( 'propertyRemoved' ) as PropertyName[][];
 		expect( emitted ).toHaveLength( 1 );
 		expect( emitted[ 0 ][ 0 ].toString() ).toBe( 'Beta' );
 	} );
 
-	it( 'selects nothing when a delete button is clicked', async () => {
+	it( 'tells a screen reader which property a remove button removed', async () => {
+		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ), document.body );
+
+		await findRow( wrapper, 'Gamma' ).find( REMOVE_BUTTON ).trigger( 'click' );
+		await flushPromises();
+
+		expect( liveRegionText( wrapper ) ).toBe( 'neowiki-schema-editor-property-removedGamma' );
+	} );
+
+	it( 'tells a screen reader which property Delete removed', async () => {
+		const wrapper = createWrapper( properties, propertyRow( 'Beta' ), document.body );
+
+		await pressOnList( wrapper, 'Delete' );
+		await flushPromises();
+
+		expect( liveRegionText( wrapper ) ).toBe( 'neowiki-schema-editor-property-removedBeta' );
+	} );
+
+	it( 'selects nothing when a remove button is clicked', async () => {
 		const wrapper = createWrapper( properties, propertyRow( 'Alpha' ) );
 
-		await findRow( wrapper, 'Beta' ).find( DELETE_BUTTON ).trigger( 'click' );
+		await findRow( wrapper, 'Beta' ).find( REMOVE_BUTTON ).trigger( 'click' );
 
 		expect( selections( wrapper ) ).toEqual( [] );
 	} );
@@ -326,18 +345,18 @@ describe( 'PropertyList', () => {
 			expect( opened( wrapper ) ).toEqual( [ propertyRow( 'Beta' ) ] );
 		} );
 
-		it( 'deletes the selected property on Delete', async () => {
+		it( 'removes the selected property on Delete', async () => {
 			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
 
 			await pressOnList( wrapper, 'Delete' );
 
-			expect( deletedNames( wrapper ) ).toEqual( [ 'Beta' ] );
+			expect( removedPropertyNames( wrapper ) ).toEqual( [ 'Beta' ] );
 		} );
 
 		it( 'leaves the keys pressed on a control in a row to that control', async () => {
 			const wrapper = createWrapper( properties, propertyRow( 'Beta' ) );
 
-			await pressOn( findRow( wrapper, 'Beta' ).find( DELETE_BUTTON ), 'ArrowDown' );
+			await pressOn( findRow( wrapper, 'Beta' ).find( REMOVE_BUTTON ), 'ArrowDown' );
 
 			expect( selections( wrapper ) ).toEqual( [] );
 		} );
@@ -565,6 +584,164 @@ describe( 'PropertyList', () => {
 			lastSortableOptions().onReorder!( 3, 1 );
 
 			expect( reorderedNames( wrapper ) ).toEqual( [ 'Gamma', 'Alpha', 'Beta' ] );
+		} );
+
+	} );
+
+	// Beta is removed: its row stays between Alpha and Gamma, the Schema's properties.
+	describe( 'with a removed property', () => {
+
+		const beta: RemovedProperty = { definition: property2, position: 1, savedName: null, touched: false };
+		const schemaProperties = new PropertyDefinitionList( [ property1, property3 ] );
+		const UNDO_BUTTON = '[aria-label="neowiki-schema-editor-undo-removal-labelBeta"]';
+
+		function createWithRemovedBeta( selection: PropertyListRow, attachTo?: HTMLElement ): VueWrapper {
+			const wrapper: VueWrapper = createWrapper( schemaProperties, selection, attachTo, true, {
+				removedProperties: [ beta ],
+				...selecting( () => wrapper ),
+			} );
+			return wrapper;
+		}
+
+		function restoredNames( wrapper: VueWrapper ): string[] {
+			return ( wrapper.emitted( 'propertyRestored' ) ?? [] )
+				.map( ( [ removal ] ) => ( removal as RemovedProperty ).definition.name.toString() );
+		}
+
+		it( 'shows the removed property\'s row in its place', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			expect( rowTitles( wrapper ) ).toEqual( [ SCHEMA_ROW_TITLE, LABEL_ROW_TITLE, 'Alpha', 'Beta', 'Gamma' ] );
+		} );
+
+		it( 'says under its name that the property is removed', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			expect( rowDescription( findRow( wrapper, 'Beta' ) ) ).toBe( 'neowiki-schema-editor-removed-property-description' );
+		} );
+
+		it( 'labels the Undo button in the removed row with its text', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			expect( findRow( wrapper, 'Beta' ).find( UNDO_BUTTON ).text() ).toBe( 'neowiki-schema-editor-undo-removal' );
+		} );
+
+		it( 'restores the property with the Undo button in its row', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await findRow( wrapper, 'Beta' ).find( UNDO_BUTTON ).trigger( 'click' );
+
+			expect( restoredNames( wrapper ) ).toEqual( [ 'Beta' ] );
+		} );
+
+		it( 'offers neither a remove button nor a reorder handle in the removed row', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			expect( findRow( wrapper, 'Beta' ).find( REMOVE_BUTTON ).exists() ).toBe( false );
+			expect( findRow( wrapper, 'Beta' ).find( '[aria-label="Reorder Beta"]' ).exists() ).toBe( false );
+		} );
+
+		it( 'opens nothing when the removed row is clicked', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await findRow( wrapper, 'Beta' ).trigger( 'click' );
+
+			expect( opened( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'keeps the property selected below the removed row the list\'s Tab stop', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Gamma' ) );
+
+			expect( focusableRowTitles( wrapper ) ).toEqual( [ 'Gamma' ] );
+		} );
+
+		it( 'focuses the removed row on ArrowDown without selecting it', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ), document.body );
+
+			await pressOnList( wrapper, 'ArrowDown' );
+
+			expect( document.activeElement ).toBe( findRow( wrapper, 'Beta' ).element );
+			expect( selections( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'selects the next property on ArrowDown from the removed row', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await pressOn( findRow( wrapper, 'Beta' ), 'ArrowDown' );
+
+			expect( selections( wrapper ) ).toEqual( [ propertyRow( 'Gamma' ) ] );
+		} );
+
+		it( 'opens nothing on Enter on the removed row', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await pressOn( findRow( wrapper, 'Beta' ), 'Enter' );
+
+			expect( opened( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'removes nothing on Delete on the removed row', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await pressOn( findRow( wrapper, 'Beta' ), 'Delete' );
+
+			expect( removedPropertyNames( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'moves the property below the removed row above the one above it on Alt+ArrowUp', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Gamma' ) );
+
+			await pressOnList( wrapper, 'ArrowUp', true );
+
+			expect( reorderedNames( wrapper ) ).toEqual( [ 'Gamma', 'Alpha' ] );
+		} );
+
+		it( 'moves nothing on Alt+ArrowDown on the removed row', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			await pressOn( findRow( wrapper, 'Beta' ), 'ArrowDown', { altKey: true } );
+
+			expect( wrapper.emitted( 'propertyReordered' ) ).toBeUndefined();
+		} );
+
+		it( 'does not move the last property below the removed row further down on Alt+ArrowDown', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Gamma' ) );
+
+			await pressOnList( wrapper, 'ArrowDown', true );
+
+			expect( wrapper.emitted( 'propertyReordered' ) ).toBeUndefined();
+		} );
+
+		it( 'moves the property below the removed row up with its handle', async () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ), document.body );
+
+			await chooseReorderMove( wrapper, 'Reorder Gamma', 'Move up' );
+
+			expect( reorderedNames( wrapper ) ).toEqual( [ 'Gamma', 'Alpha' ] );
+		} );
+
+		it( 'does not let SortableJS drag the removed row', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			expect( findRow( wrapper, 'Beta' ).element.matches( lastSortableOptions().draggable! ) ).toBe( false );
+		} );
+
+		it( 'moves nothing when a property is dropped past the removed row alone', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			// From the last row, Gamma, to above the removed Beta row.
+			lastSortableOptions().onReorder!( 4, 3 );
+
+			expect( wrapper.emitted( 'propertyReordered' ) ).toBeUndefined();
+		} );
+
+		it( 'moves a property dropped past the removed row to its place among the Schema\'s properties', () => {
+			const wrapper = createWithRemovedBeta( propertyRow( 'Alpha' ) );
+
+			// From the third row, Alpha, to the last, below Gamma.
+			lastSortableOptions().onReorder!( 2, 4 );
+
+			expect( reorderedNames( wrapper ) ).toEqual( [ 'Gamma', 'Alpha' ] );
 		} );
 
 	} );

@@ -242,7 +242,11 @@
 
 	"neowiki-schema-editor-new-property": "Add property definition",
 	"neowiki-schema-editor-new-property-shortcut": "Add a property definition (Ctrl+Enter)",
-	"neowiki-schema-editor-delete-property": "Delete property definition",
+	"neowiki-schema-editor-remove-property": "Remove property definition",
+	"neowiki-schema-editor-removed-property-description": "Removed",
+	"neowiki-schema-editor-property-removed": "$1 removed.",
+	"neowiki-schema-editor-undo-removal": "Undo",
+	"neowiki-schema-editor-undo-removal-label": "Undo removing $1",
 	"neowiki-schema-editor-schema": "Schema",
 	"neowiki-schema-editor-subject-label": "Subject label",
 	"neowiki-schema-editor-subject-label-help": "Each subject has an optional label for its name or title, so you do not need a Name or Title property.",

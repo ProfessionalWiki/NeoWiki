@@ -32,6 +32,7 @@ import {
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import PaneDivider from '@/components/common/PaneDivider.vue';
 import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
+import { shownPropertyRows, type RemovedProperty } from '@/components/SchemaEditor/RemovedProperty.ts';
 import { defineComponent, nextTick, ref } from 'vue';
 import { createPinia } from 'pinia';
 
@@ -44,6 +45,7 @@ const PropertyDefinitionEditorStub = defineComponent( {
 	template: '<div class="property-definition-editor-stub"></div>',
 	props: {
 		property: { type: Object, required: true },
+		savedName: { type: String, default: null },
 	},
 	emits: [ 'update:property-definition' ],
 	methods: {
@@ -65,8 +67,9 @@ const PropertyListStub = {
 		selection: { type: Object, required: true },
 		showsLabelRow: { type: Boolean, required: true },
 		statusOf: { type: Function, default: (): null => null },
+		removedProperties: { type: Array, default: (): [] => [] },
 	},
-	emits: [ 'select', 'open', 'addProperty', 'propertyDeleted', 'propertyReordered' ],
+	emits: [ 'select', 'open', 'addProperty', 'propertyRemoved', 'propertyReordered', 'propertyRestored' ],
 	methods: {
 		focusSelectedRow(): void {
 			// The stub has no rows to focus.
@@ -182,6 +185,29 @@ function propertyList( wrapper: VueWrapper ): VueWrapper {
 
 function schemaWith( ...properties: PropertyDefinition[] ): Schema {
 	return newSchema( { title: 'Test', description: '', properties: new PropertyDefinitionList( properties ) } );
+}
+
+const THREE_PROPERTIES = schemaWith(
+	newTextProperty( { name: 'Alpha' } ),
+	newTextProperty( { name: 'Beta' } ),
+	newTextProperty( { name: 'Gamma' } ),
+);
+
+function propertyNames( wrapper: VueWrapper ): string[] {
+	return [ ...editedSchema( wrapper ).getPropertyDefinitions() ].map( ( property ) => property.name.toString() );
+}
+
+function statusOf( wrapper: VueWrapper, row: PropertyListRow ): ItemStatus | null {
+	return wrapper.findComponent( { name: 'PropertyList' } ).props( 'statusOf' )( row );
+}
+
+function editSelectedProperty( wrapper: VueWrapper, property: PropertyDefinition ): void {
+	wrapper.findComponent( { name: 'PropertyDefinitionEditor' } ).vm.$emit( 'update:propertyDefinition', property );
+}
+
+async function removeProperty( wrapper: VueWrapper, name: string ): Promise<void> {
+	await propertyList( wrapper ).vm.$emit( 'propertyRemoved', new PropertyName( name ) );
+	await flushPromises();
 }
 
 // The state switching a property's type to Relation leaves behind.
@@ -336,7 +362,7 @@ describe( 'SchemaEditor', () => {
 		expect( wrapper.findComponent( { name: 'PropertyDefinitionEditor' } ).exists() ).toBe( false );
 	} );
 
-	it( 'removes property when propertyDeleted event is emitted', async () => {
+	it( 'removes property when propertyRemoved event is emitted', async () => {
 		const schema = newSchema( {
 			title: 'TestSchema',
 			description: 'Description',
@@ -349,14 +375,14 @@ describe( 'SchemaEditor', () => {
 		const wrapper = createWrapper( schema );
 		const propertyList = wrapper.findComponent( { name: 'PropertyList' } );
 
-		await propertyList.vm.$emit( 'propertyDeleted', schema.getPropertyDefinition( 'firstProp' ).name );
+		await propertyList.vm.$emit( 'propertyRemoved', schema.getPropertyDefinition( 'firstProp' ).name );
 
 		const updatedSchema = ( wrapper.vm as any ).getSchema();
 		expect( updatedSchema.getPropertyDefinitions().has( schema.getPropertyDefinition( 'firstProp' ).name ) ).toBe( false );
 		expect( updatedSchema.getPropertyDefinitions().has( schema.getPropertyDefinition( 'secondProp' ).name ) ).toBe( true );
 	} );
 
-	it( 'updates selection when selected property is deleted', async () => {
+	it( 'updates selection when selected property is removed', async () => {
 		const schema = newSchema( {
 			title: 'TestSchema',
 			description: 'Description',
@@ -369,12 +395,12 @@ describe( 'SchemaEditor', () => {
 		const wrapper = createWrapper( schema );
 		const propertyList = wrapper.findComponent( { name: 'PropertyList' } );
 
-		await propertyList.vm.$emit( 'propertyDeleted', schema.getPropertyDefinition( 'firstProp' ).name );
+		await propertyList.vm.$emit( 'propertyRemoved', schema.getPropertyDefinition( 'firstProp' ).name );
 
 		expect( selectedPropertyName( wrapper ) ).toBe( 'secondProp' );
 	} );
 
-	it( 'maintains selection when non-selected property is deleted', async () => {
+	it( 'maintains selection when non-selected property is removed', async () => {
 		const schema = newSchema( {
 			title: 'TestSchema',
 			description: 'Description',
@@ -389,29 +415,29 @@ describe( 'SchemaEditor', () => {
 		const propertyList = wrapper.findComponent( { name: 'PropertyList' } );
 
 		await propertyList.vm.$emit( 'select', propertyRow( 'thirdProp' ) );
-		await propertyList.vm.$emit( 'propertyDeleted', schema.getPropertyDefinition( 'firstProp' ).name );
+		await propertyList.vm.$emit( 'propertyRemoved', schema.getPropertyDefinition( 'firstProp' ).name );
 
 		expect( selectedPropertyName( wrapper ) ).toBe( 'thirdProp' );
 	} );
 
-	it( 'returns to the label pane when the last property is deleted', async () => {
+	it( 'returns to the label pane when the last property is removed', async () => {
 		const wrapper = createWrapper( newSchema( {
 			properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 		} ) );
 
-		await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyDeleted', new PropertyName( 'Alpha' ) );
+		await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyRemoved', new PropertyName( 'Alpha' ) );
 
 		expect( selectedRow( wrapper ) ).toEqual( LABEL_ROW );
 		expect( wrapper.text() ).toContain( LABEL_PANE_TEXT );
 	} );
 
-	it( 'returns to the Schema\'s row when the last property of a Schema of Dependent Subjects is deleted', async () => {
+	it( 'returns to the Schema\'s row when the last property of a Schema of Dependent Subjects is removed', async () => {
 		const wrapper = createWrapper( newSchema( {
 			properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Alpha' } ) ] ),
 			subjectsAreDependent: true,
 		} ) );
 
-		await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyDeleted', new PropertyName( 'Alpha' ) );
+		await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyRemoved', new PropertyName( 'Alpha' ) );
 
 		expect( selectedRow( wrapper ) ).toEqual( SCHEMA_ROW );
 		expect( showsSchemaFields( wrapper ) ).toBe( true );
@@ -621,7 +647,7 @@ describe( 'SchemaEditor', () => {
 			.toEqual( [ 'New Property 1', 'New Property 2', 'New Property 3' ] );
 	} );
 
-	it( 'emits change when a property is deleted', async () => {
+	it( 'emits change when a property is removed', async () => {
 		const schema = newSchema( {
 			title: 'TestSchema',
 			description: 'Description',
@@ -634,7 +660,7 @@ describe( 'SchemaEditor', () => {
 		const wrapper = createWrapper( schema );
 		const propertyList = wrapper.findComponent( { name: 'PropertyList' } );
 
-		await propertyList.vm.$emit( 'propertyDeleted', schema.getPropertyDefinition( 'firstProp' ).name );
+		await propertyList.vm.$emit( 'propertyRemoved', schema.getPropertyDefinition( 'firstProp' ).name );
 
 		expect( wrapper.emitted( 'change' ) ).toHaveLength( 1 );
 	} );
@@ -890,10 +916,10 @@ describe( 'SchemaEditor', () => {
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Score' );
 		} );
 
-		it( 'moves on once the property is deleted', async () => {
+		it( 'moves on once the property is removed', async () => {
 			const wrapper = await editorHoldingUnreadableScore();
 
-			await propertyList( wrapper ).vm.$emit( 'propertyDeleted', new PropertyName( 'Score' ) );
+			await propertyList( wrapper ).vm.$emit( 'propertyRemoved', new PropertyName( 'Score' ) );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Rank' );
 		} );
@@ -1069,10 +1095,6 @@ describe( 'SchemaEditor', () => {
 				await flushPromises();
 			}
 
-			async function deleteProperty( wrapper: VueWrapper, name: string ): Promise<void> {
-				await wrapper.findComponent( { name: 'PropertyList' } ).vm.$emit( 'propertyDeleted', new PropertyName( name ) );
-			}
-
 			it( 'shows rather than offers to type the name of a property the Schema opens with', async () => {
 				const wrapper = editorOn( 'Title', 'Birth date', 'Score' );
 
@@ -1096,18 +1118,9 @@ describe( 'SchemaEditor', () => {
 				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'offers to type the name of an added property after a property with its generated name is deleted', async () => {
-				const wrapper = editorOn( 'New Property 1', 'Title' );
-				await deleteProperty( wrapper, 'New Property 1' );
-
-				await addProperty( wrapper );
-
-				expect( nameIsTyped( wrapper ) ).toBe( true );
-			} );
-
-			it( 'offers to type the name of a property added under the name of a deleted one', async () => {
+			it( 'offers to type the name of a property added under the name of a removed one', async () => {
 				const wrapper = editorOn( 'Birth date', 'Title' );
-				await deleteProperty( wrapper, 'Birth date' );
+				await removeProperty( wrapper, 'Birth date' );
 				await addProperty( wrapper );
 				await findPropertyNameInput( wrapper ).setValue( 'Birth date' );
 				await selectProperty( wrapper, 'Title' );
@@ -1117,9 +1130,9 @@ describe( 'SchemaEditor', () => {
 				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			it( 'shows a deleted property\'s name in a Schema the host switches it to', async () => {
+			it( 'shows a removed property\'s name in a Schema the host switches it to', async () => {
 				const wrapper = editorOn( 'Birth date', 'Title' );
-				await deleteProperty( wrapper, 'Birth date' );
+				await removeProperty( wrapper, 'Birth date' );
 
 				await wrapper.setProps( { initialSchema: schemaWithPropertiesNamed( 'Birth date', 'Score' ) } );
 				await flushPromises();
@@ -1349,14 +1362,6 @@ describe( 'SchemaEditor', () => {
 	} );
 
 	describe( 'Marks on the rows', () => {
-		function statusOf( wrapper: VueWrapper, row: PropertyListRow ): ItemStatus | null {
-			return wrapper.findComponent( { name: 'PropertyList' } ).props( 'statusOf' )( row );
-		}
-
-		function editSelectedProperty( wrapper: VueWrapper, property: PropertyDefinition ): void {
-			wrapper.findComponent( { name: 'PropertyDefinitionEditor' } ).vm.$emit( 'update:propertyDefinition', property );
-		}
-
 		const SCORE = newNumberProperty( { name: 'Score' } );
 		const MAKER_WITHOUT_TARGET = relationPropertyWithoutTarget( 'Maker' );
 
@@ -1424,12 +1429,12 @@ describe( 'SchemaEditor', () => {
 			expect( statusOf( wrapper, propertyRow( 'Makers' ) ) ).toEqual( errorStatus( 'Target schema is required.' ) );
 		} );
 
-		// Added properties take the first free generated name, so one deleted is taken again.
-		it( 'does not mark a new property for a deleted one of the same name that the user left', async () => {
+		// A new property can take a removed one's name by being renamed to it.
+		it( 'does not mark a new property for a removed one of the same name that the user left', async () => {
 			const wrapper = createWrapper( schemaWith( SCORE ) );
 			await propertyList( wrapper ).vm.$emit( 'addProperty' );
 			await selectProperty( wrapper, 'Score' );
-			await propertyList( wrapper ).vm.$emit( 'propertyDeleted', new PropertyName( 'New Property 1' ) );
+			await propertyList( wrapper ).vm.$emit( 'propertyRemoved', new PropertyName( 'New Property 1' ) );
 			await propertyList( wrapper ).vm.$emit( 'addProperty' );
 
 			editSelectedProperty( wrapper, relationPropertyWithoutTarget( 'New Property 1' ) );
@@ -1448,11 +1453,6 @@ describe( 'SchemaEditor', () => {
 		} );
 	} );
 	describe( 'keyboard and focus', () => {
-		const THREE_PROPERTIES = schemaWith(
-			newTextProperty( { name: 'Alpha' } ),
-			newTextProperty( { name: 'Beta' } ),
-			newTextProperty( { name: 'Gamma' } ),
-		);
 
 		// The real list beside the real property editor: which of them takes the focus is what is asserted.
 		async function createAttached( schema: Schema, props: Record<string, unknown> = {} ): Promise<VueWrapper> {
@@ -1485,15 +1485,11 @@ describe( 'SchemaEditor', () => {
 		}
 
 		// As a keyboard user does, from the button holding the focus.
-		async function deleteProperty( wrapper: VueWrapper, name: string ): Promise<void> {
-			const button = row( wrapper, name ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-delete-property"]' );
+		async function clickRemoveButton( wrapper: VueWrapper, name: string ): Promise<void> {
+			const button = row( wrapper, name ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-remove-property"]' );
 			button.element.focus();
 			await button.trigger( 'click' );
 			await flushPromises();
-		}
-
-		function propertyNames( wrapper: VueWrapper ): string[] {
-			return [ ...editedSchema( wrapper ).getPropertyDefinitions() ].map( ( property ) => property.name.toString() );
 		}
 
 		async function pressCtrlEnterOn( element: HTMLElement ): Promise<void> {
@@ -1513,10 +1509,10 @@ describe( 'SchemaEditor', () => {
 			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'New Property 1' ] );
 		} );
 
-		it( 'keeps the property whose delete button has the focus on Ctrl+Enter', async () => {
+		it( 'keeps the property whose remove button has the focus on Ctrl+Enter', async () => {
 			const wrapper = await createAttached( THREE_PROPERTIES );
 
-			await pressCtrlEnterOn( row( wrapper, 'Beta' ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-delete-property"]' ).element );
+			await pressCtrlEnterOn( row( wrapper, 'Beta' ).find<HTMLElement>( '[aria-label="neowiki-schema-editor-remove-property"]' ).element );
 
 			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', 'New Property 1' ] );
 		} );
@@ -1615,35 +1611,205 @@ describe( 'SchemaEditor', () => {
 			expect( dialogKeyup ).not.toHaveBeenCalled();
 		} );
 
-		it( 'selects and focuses the next property once the selected one is deleted', async () => {
+		it( 'selects and focuses the next property once the selected one is removed', async () => {
 			const wrapper = await createAttached( THREE_PROPERTIES );
 			await openRow( wrapper, 'Beta' );
 
-			await deleteProperty( wrapper, 'Beta' );
+			await clickRemoveButton( wrapper, 'Beta' );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Gamma' );
 			expect( document.activeElement ).toBe( row( wrapper, 'Gamma' ).element );
 		} );
 
-		it( 'selects and focuses the property before a deleted last one', async () => {
+		it( 'selects and focuses the property before a removed last one', async () => {
 			const wrapper = await createAttached( THREE_PROPERTIES );
 			await openRow( wrapper, 'Gamma' );
 
-			await deleteProperty( wrapper, 'Gamma' );
+			await clickRemoveButton( wrapper, 'Gamma' );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Beta' );
 			expect( document.activeElement ).toBe( row( wrapper, 'Beta' ).element );
 		} );
 
-		it( 'focuses the selected row once another property is deleted', async () => {
+		it( 'focuses the selected row once another property is removed', async () => {
 			const wrapper = await createAttached( THREE_PROPERTIES );
 			await openRow( wrapper, 'Alpha' );
 
-			await deleteProperty( wrapper, 'Beta' );
+			await clickRemoveButton( wrapper, 'Beta' );
 
 			expect( selectedPropertyName( wrapper ) ).toBe( 'Alpha' );
 			expect( document.activeElement ).toBe( row( wrapper, 'Alpha' ).element );
 		} );
+
+		it( 'selects and focuses a restored property once its Undo button is clicked', async () => {
+			const wrapper = await createAttached( THREE_PROPERTIES );
+			await openRow( wrapper, 'Alpha' );
+			await clickRemoveButton( wrapper, 'Beta' );
+
+			await row( wrapper, 'Beta' ).find( '[aria-label="neowiki-schema-editor-undo-removal-labelBeta"]' ).trigger( 'click' );
+			await flushPromises();
+
+			expect( selectedPropertyName( wrapper ) ).toBe( 'Beta' );
+			expect( document.activeElement ).toBe( row( wrapper, 'Beta' ).element );
+		} );
+	} );
+
+	describe( 'removed properties', () => {
+
+		function removedProperties( wrapper: VueWrapper ): RemovedProperty[] {
+			return wrapper.findComponent( { name: 'PropertyList' } ).props( 'removedProperties' );
+		}
+
+		function removedNames( wrapper: VueWrapper ): string[] {
+			return removedProperties( wrapper ).map( ( removal ) => removal.definition.name.toString() );
+		}
+
+		// Each row as the list shows it: a removed property's name in brackets.
+		function shownRows( wrapper: VueWrapper ): string[] {
+			return shownPropertyRows( editedSchema( wrapper ).getPropertyDefinitions(), removedProperties( wrapper ) ).map( ( row ) =>
+				row.removal === null ? row.definition.name.toString() : `[${ row.definition.name.toString() }]`,
+			);
+		}
+
+		async function undoRemoval( wrapper: VueWrapper, name: string ): Promise<void> {
+			const removal = removedProperties( wrapper ).find( ( candidate ) => candidate.definition.name.toString() === name );
+			await propertyList( wrapper ).vm.$emit( 'propertyRestored', removal );
+			await flushPromises();
+		}
+
+		it( 'keeps the row of a removed property in its place in the list', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+
+			await removeProperty( wrapper, 'Beta' );
+
+			expect( shownRows( wrapper ) ).toEqual( [ 'Alpha', '[Beta]', 'Gamma' ] );
+		} );
+
+		it( 'keeps the rows of several removed properties each in its place', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+
+			await removeProperty( wrapper, 'Alpha' );
+			await removeProperty( wrapper, 'Gamma' );
+
+			expect( shownRows( wrapper ) ).toEqual( [ '[Alpha]', 'Beta', '[Gamma]' ] );
+		} );
+
+		it( 'puts a restored property back in the Schema in its place', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await removeProperty( wrapper, 'Beta' );
+
+			await undoRemoval( wrapper, 'Beta' );
+
+			expect( propertyNames( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma' ] );
+		} );
+
+		it( 'no longer lists a restored property as removed', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await removeProperty( wrapper, 'Beta' );
+
+			await undoRemoval( wrapper, 'Beta' );
+
+			expect( removedNames( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'restores a property with the changes made to it before it was removed', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await selectProperty( wrapper, 'Beta' );
+			editSelectedProperty( wrapper, newTextProperty( { name: 'Beta', required: true } ) );
+			await removeProperty( wrapper, 'Beta' );
+
+			await undoRemoval( wrapper, 'Beta' );
+
+			expect( editedSchema( wrapper ).getPropertyDefinition( 'Beta' ).required ).toBe( true );
+		} );
+
+		it( 'restores a renamed saved property as saved under its old name, so that renaming it stays a rename', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await selectProperty( wrapper, 'Beta' );
+			editSelectedProperty( wrapper, newTextProperty( { name: 'Bet2' } ) );
+			await removeProperty( wrapper, 'Bet2' );
+
+			await undoRemoval( wrapper, 'Bet2' );
+
+			expect( wrapper.findComponent( { name: 'PropertyDefinitionEditor' } ).props( 'savedName' ) ).toBe( 'Beta' );
+		} );
+
+		it( 'does not mark a restored property\'s problem the user had not left', async () => {
+			const wrapper = createWrapper( schemaWith( newTextProperty( { name: 'Alpha' } ), relationPropertyWithoutTarget( 'Author' ) ) );
+			await removeProperty( wrapper, 'Author' );
+
+			await undoRemoval( wrapper, 'Author' );
+
+			expect( statusOf( wrapper, propertyRow( 'Author' ) ) ).toBeNull();
+		} );
+
+		it( 'marks a restored property\'s problem again when the user had left it', async () => {
+			const wrapper = createWrapper( schemaWith( newTextProperty( { name: 'Alpha' } ), relationPropertyWithoutTarget( 'Author' ) ) );
+			await selectProperty( wrapper, 'Author' );
+			await selectProperty( wrapper, 'Alpha' );
+			await removeProperty( wrapper, 'Author' );
+
+			await undoRemoval( wrapper, 'Author' );
+
+			expect( statusOf( wrapper, propertyRow( 'Author' ) ) ).not.toBeNull();
+		} );
+
+		it( 'counts restoring a property as a change', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await removeProperty( wrapper, 'Beta' );
+			const changesBefore = wrapper.emitted( 'change' )!.length;
+
+			await undoRemoval( wrapper, 'Beta' );
+
+			expect( wrapper.emitted( 'change' )!.length ).toBeGreaterThan( changesBefore );
+		} );
+
+		it( 'keeps one row, in the place of the property removed last, for a name whose property is removed again', async () => {
+			const wrapper = createWrapper( schemaWith(
+				newTextProperty( { name: 'Alpha' } ),
+				newTextProperty( { name: 'Beta' } ),
+				newTextProperty( { name: 'Gamma' } ),
+				newTextProperty( { name: 'Delta' } ),
+			) );
+			await removeProperty( wrapper, 'Beta' );
+			await selectProperty( wrapper, 'Gamma' );
+			editSelectedProperty( wrapper, newTextProperty( { name: 'Beta' } ) );
+
+			await removeProperty( wrapper, 'Beta' );
+
+			expect( shownRows( wrapper ) ).toEqual( [ 'Alpha', '[Beta]', 'Delta' ] );
+		} );
+
+		it( 'restores nothing while the selected property holds text it cannot be left with', async () => {
+			const wrapper = createWrapperWithPropertyEditor( schemaWith( newNumberProperty( { name: 'Score' } ), newTextProperty( { name: 'Beta' } ) ) );
+			await removeProperty( wrapper, 'Beta' );
+			await reportUnparseableNumber( wrapper.findComponent( NumberInput ).find( 'input' ) );
+
+			await undoRemoval( wrapper, 'Beta' );
+
+			expect( propertyNames( wrapper ) ).toEqual( [ 'Score' ] );
+		} );
+
+		it( 'gives an added property a name no removed property has', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await propertyList( wrapper ).vm.$emit( 'addProperty' );
+			await removeProperty( wrapper, 'New Property 1' );
+
+			await propertyList( wrapper ).vm.$emit( 'addProperty' );
+			await flushPromises();
+
+			expect( shownRows( wrapper ) ).toEqual( [ 'Alpha', 'Beta', 'Gamma', '[New Property 1]', 'New Property 2' ] );
+		} );
+
+		it( 'forgets the removed properties when the host switches it to another Schema', async () => {
+			const wrapper = createWrapper( THREE_PROPERTIES );
+			await removeProperty( wrapper, 'Beta' );
+
+			await wrapper.setProps( { initialSchema: schemaWith( newTextProperty( { name: 'Delta' } ) ) } );
+
+			expect( removedNames( wrapper ) ).toEqual( [] );
+		} );
+
 	} );
 } );
 
