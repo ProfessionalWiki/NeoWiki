@@ -36,6 +36,10 @@ For Neo4j, register a builder that converts the Value to Neo4j scalars under the
 $registrar->addNeo4jValueBuilder( ColorType::NAME, static fn ( $value ) => $value->toScalars() );
 ```
 
+To write more node properties beside it, register a builder per suffix with
+`NeoWikiRegistrar::addNeo4jSuffixedValueBuilder( $propertyTypeName, $suffix, $builder )`: its result goes under the
+Property Name followed by the suffix, as the [`_latest` days of a `date`](../api/graph-model.md#dynamic-properties) do.
+
 For the [RDF export](../api/rdf-export.md), register a mapper under the Property Type name with
 `NeoWikiRegistrar::addRdfValueMapper()`. It receives the Statement's `NeoValue` and returns a list of RDF terms —
 `Literal`s, or `Iri`s for values that denote a resource, as the built-in `url` mapper does — one per value part.

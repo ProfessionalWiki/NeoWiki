@@ -13,6 +13,7 @@ use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\TextType;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfValueMapperRegistry;
 use ProfessionalWiki\NeoWiki\Application\RevisionPolicyRegistry;
 use ProfessionalWiki\NeoWiki\Domain\Source\SourceRegistry;
+use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSubjectIds;
 use ProfessionalWiki\NeoWiki\Tests\TestDoubles\FixedRevisionPolicy;
 use ProfessionalWiki\NeoWiki\Tests\TestDoubles\InMemorySource;
@@ -43,6 +44,18 @@ class NeoWikiRegistrarTest extends TestCase {
 		$registrar->addNeo4jValueBuilder( 'custom', static fn() => 'value' );
 
 		$this->assertTrue( $valueBuilderRegistry->hasBuilder( 'custom' ) );
+	}
+
+	public function testAddNeo4jSuffixedValueBuilderRegistersInRegistry(): void {
+		$valueBuilderRegistry = new Neo4jValueBuilderRegistry();
+		$registrar = $this->newRegistrar( valueBuilderRegistry: $valueBuilderRegistry );
+
+		$registrar->addNeo4jSuffixedValueBuilder( 'custom', '_extra', static fn() => 'value' );
+
+		$this->assertSame(
+			[ '_extra' => 'value' ],
+			$valueBuilderRegistry->buildSuffixedValues( 'custom', new StringValue( 'x' ) )
+		);
 	}
 
 	public function testAddPagePropertyProviderRegistersInRegistry(): void {

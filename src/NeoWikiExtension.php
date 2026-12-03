@@ -523,6 +523,16 @@ class NeoWikiExtension {
 			$registrar->addPropertyType( new EdtfType() );
 			$registrar->addRdfValueMapper( EdtfType::NAME, RdfValueMapperRegistry::mapEdtf( ... ) );
 			$registrar->addNeo4jValueBuilder( EdtfType::NAME, static fn ( NeoValue $value ): mixed => $value->toScalars() );
+			$registrar->addNeo4jSuffixedValueBuilder(
+				EdtfType::NAME,
+				Neo4jValueBuilderRegistry::EARLIEST_DATE_SUFFIX,
+				Neo4jValueBuilderRegistry::buildEdtfEarliestDays( ... )
+			);
+			$registrar->addNeo4jSuffixedValueBuilder(
+				EdtfType::NAME,
+				Neo4jValueBuilderRegistry::LATEST_DATE_SUFFIX,
+				Neo4jValueBuilderRegistry::buildEdtfLatestDays( ... )
+			);
 		}
 
 		MediaWikiServices::getInstance()->getHookContainer()->run( 'NeoWikiRegistration', [ $registrar ] );

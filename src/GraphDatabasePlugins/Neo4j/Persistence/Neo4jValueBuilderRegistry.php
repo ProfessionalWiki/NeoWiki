@@ -6,6 +6,7 @@ namespace ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Persistence;
 
 use DateTimeImmutable;
 use Laudis\Neo4j\Types\Date;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\EdtfDayRange;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\DateTimeProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\PartialDate;
 use ProfessionalWiki\NeoWiki\Domain\Value\MonolingualText;
@@ -14,12 +15,18 @@ use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
 
 class Neo4jValueBuilderRegistry {
 
+	public const string EARLIEST_DATE_SUFFIX = '_earliest';
 	public const string LATEST_DATE_SUFFIX = '_latest';
 
 	/**
 	 * @var array<string, callable(NeoValue): mixed>
 	 */
 	private array $builders = [];
+
+	/**
+	 * @var array<string, array<string, callable(NeoValue): mixed>> Builders by Property Type name, then by suffix
+	 */
+	private array $suffixedBuilders = [];
 
 	/**
 	 * @param callable(NeoValue): mixed $builder
@@ -37,19 +44,19 @@ class Neo4jValueBuilderRegistry {
 	}
 
 	/**
-	 * The latest day of each date in a value, stored under its Property's name plus LATEST_DATE_SUFFIX, or null
-	 * for a value of another Property Type. Index-aligned with the list the date builder returns.
-	 *
-	 * @return Date[]|null
+	 * @param callable(NeoValue): mixed $builder
 	 */
-	public function buildLatestDates( string $propertyTypeName, NeoValue $value ): ?array {
-		if ( $propertyTypeName !== 'date' ) {
-			return null;
-		}
+	public function registerSuffixedBuilder( string $propertyTypeName, string $suffix, callable $builder ): void {
+		$this->suffixedBuilders[$propertyTypeName][$suffix] = $builder;
+	}
 
-		return self::buildParsedValues(
-			$value,
-			static fn( string $string ): ?Date => self::toNeo4jDate( PartialDate::tryParse( $string )?->latest )
+	/**
+	 * @return array<string, mixed> The node property values by suffix
+	 */
+	public function buildSuffixedValues( string $propertyTypeName, NeoValue $value ): array {
+		return array_map(
+			static fn( callable $builder ): mixed => $builder( $value ),
+			$this->suffixedBuilders[$propertyTypeName] ?? []
 		);
 	}
 
@@ -69,6 +76,7 @@ class Neo4jValueBuilderRegistry {
 		$registry->registerBuilder( 'boolean', $toScalars );
 		$registry->registerBuilder( 'dateTime', self::buildDateTimeNeo4jValue( ... ) );
 		$registry->registerBuilder( 'date', self::buildDateNeo4jValue( ... ) );
+		$registry->registerSuffixedBuilder( 'date', self::LATEST_DATE_SUFFIX, self::buildLatestDates( ... ) );
 		$registry->registerBuilder( 'monolingualText', self::buildMonolingualTextNeo4jValue( ... ) );
 
 		return $registry;
@@ -116,6 +124,41 @@ class Neo4jValueBuilderRegistry {
 		return self::buildParsedValues(
 			$value,
 			static fn( string $string ): ?Date => self::toNeo4jDate( PartialDate::tryParse( $string )?->earliest )
+		);
+	}
+
+	/**
+	 * The latest day of each date, index-aligned with the list the date builder returns.
+	 *
+	 * @return Date[]
+	 */
+	private static function buildLatestDates( NeoValue $value ): array {
+		return self::buildParsedValues(
+			$value,
+			static fn( string $string ): ?Date => self::toNeo4jDate( PartialDate::tryParse( $string )?->latest )
+		);
+	}
+
+	/**
+	 * The earliest day of each value that has both an earliest and a latest day, index-aligned with
+	 * buildEdtfLatestDays().
+	 *
+	 * @return Date[]
+	 */
+	public static function buildEdtfEarliestDays( NeoValue $value ): array {
+		return self::buildParsedValues(
+			$value,
+			static fn( string $string ): ?Date => self::toNeo4jDate( EdtfDayRange::tryParse( $string )?->earliest )
+		);
+	}
+
+	/**
+	 * @return Date[]
+	 */
+	public static function buildEdtfLatestDays( NeoValue $value ): array {
+		return self::buildParsedValues(
+			$value,
+			static fn( string $string ): ?Date => self::toNeo4jDate( EdtfDayRange::tryParse( $string )?->latest )
 		);
 	}
 

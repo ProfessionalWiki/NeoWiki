@@ -210,8 +210,42 @@ class Neo4jSubjectUpdaterTest extends TestCase {
 
 		$this->assertEquals(
 			[ 'Born_latest' => [ new Date( 5478 ) ] ], // 1984-12-31
-			$this->newSubjectUpdater()->latestDateProperties( $statements, TestSchema::build() )
+			$this->newSubjectUpdater()->suffixedProperties( $statements, TestSchema::build() )
 		);
+	}
+
+	public function testWritesEachSuffixedValueUnderThePropertyNameFollowedByItsSuffix(): void {
+		$this->assertSame(
+			[ 'Shade_hex' => [ '#00ff00' ], 'Shade_name' => [ 'green' ] ],
+			$this->newSubjectUpdater( $this->registryWithTwoColorSuffixes() )
+				->suffixedProperties( $this->shadeStatements(), TestSchema::build() )
+		);
+	}
+
+	public function testAPropertyNamedLikeOneSuffixedValueLeavesTheOthersWritten(): void {
+		$schema = TestSchema::build( properties: new PropertyDefinitions( [
+			'Shade_hex' => TestProperty::buildText(),
+		] ) );
+
+		$this->assertSame(
+			[ 'Shade_name' => [ 'green' ] ],
+			$this->newSubjectUpdater( $this->registryWithTwoColorSuffixes() )
+				->suffixedProperties( $this->shadeStatements(), $schema )
+		);
+	}
+
+	private function registryWithTwoColorSuffixes(): Neo4jValueBuilderRegistry {
+		$registry = new Neo4jValueBuilderRegistry();
+		$registry->registerSuffixedBuilder( 'color', '_hex', static fn( $value ): array => [ '#00ff00' ] );
+		$registry->registerSuffixedBuilder( 'color', '_name', static fn( $value ): array => [ 'green' ] );
+
+		return $registry;
+	}
+
+	private function shadeStatements(): StatementList {
+		return new StatementList( [
+			TestStatement::build( property: 'Shade', value: new StringValue( 'green' ), propertyType: 'color' ),
+		] );
 	}
 
 	/**
@@ -221,7 +255,7 @@ class Neo4jSubjectUpdaterTest extends TestCase {
 	public function testAStatementNamedLikeTheLatestDaysKeepsTheName( array $statements ): void {
 		$this->assertSame(
 			[],
-			$this->newSubjectUpdater()->latestDateProperties( new StatementList( $statements ), TestSchema::build() )
+			$this->newSubjectUpdater()->suffixedProperties( new StatementList( $statements ), TestSchema::build() )
 		);
 	}
 
@@ -245,7 +279,7 @@ class Neo4jSubjectUpdaterTest extends TestCase {
 			'Born_latest' => TestProperty::buildText(),
 		] ) );
 
-		$this->assertSame( [], $this->newSubjectUpdater()->latestDateProperties( $statements, $schema ) );
+		$this->assertSame( [], $this->newSubjectUpdater()->suffixedProperties( $statements, $schema ) );
 	}
 
 	public function testWarnsWhenDateValuesAreDroppedFromTheProjection(): void {
