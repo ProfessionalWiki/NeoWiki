@@ -1,4 +1,4 @@
-import { DOMWrapper, mount, VueWrapper } from '@vue/test-utils';
+import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import SubjectEditor from '@/components/SubjectEditor/SubjectEditor.vue';
 import type { SubjectEditorExposes } from '@/components/SubjectEditor/SubjectEditor.vue';
@@ -145,6 +145,8 @@ describe( 'SubjectEditor', () => {
 			setupMwMock( {
 				messages: {
 					'neowiki-subject-editor-saved-value': ( text: string ) => `Saved value: ${ text }`,
+					'neowiki-subject-editor-saved-value-edit': 'Edit',
+					'neowiki-subject-editor-saved-value-edit-label': ( label: string ) => `Edit the saved value of ${ label }`,
 					'neowiki-select-unknown-option': 'Unknown option',
 				},
 			} );
@@ -162,8 +164,12 @@ describe( 'SubjectEditor', () => {
 		const storedDissolved = new Statement( dissolved, NumberType.typeName, newNumberValue( 2001 ) );
 		const stored = new StatementList( [ storedFounded, storedDissolved ] );
 
-		function mountWithStored( schema: Schema, statements: StatementList ): VueWrapper {
-			return createTestWrapper( SubjectEditor, { statements: schema.statementsFrom( statements ), schema } );
+		// Waits for the fields to mount, which decides where Edit is offered.
+		async function mountWithStored( schema: Schema, statements: StatementList ): Promise<VueWrapper> {
+			const wrapper = createTestWrapper( SubjectEditor, { statements: schema.statementsFrom( statements ), schema } );
+			await flushPromises();
+
+			return wrapper;
 		}
 
 		async function changeSchema( wrapper: VueWrapper, schema: Schema ): Promise<void> {
@@ -173,14 +179,17 @@ describe( 'SubjectEditor', () => {
 		const foundedField = ( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> =>
 			wrapper.findAll<HTMLInputElement>( '.ext-neowiki-text-input-with-footer__text input' )[ 0 ];
 
-		it( 'is edited in an empty field of the property\'s type', () => {
-			const wrapper = mountWithStored( asDates, stored );
+		const editButtons = ( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement>[] =>
+			wrapper.findAll<HTMLButtonElement>( 'button' ).filter( ( button ) => button.text() === 'Edit' );
+
+		it( 'is edited in an empty field of the property\'s type', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
 
 			expect( foundedField( wrapper ).element.value ).toBe( '' );
 		} );
 
 		it( 'is saved as a value of the property\'s type once its field is edited', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 
 			await foundedField( wrapper ).setValue( '1985' );
 
@@ -188,14 +197,14 @@ describe( 'SubjectEditor', () => {
 				.toEqual( new Statement( founded, DateType.typeName, newStringValue( '1985' ) ) );
 		} );
 
-		it( 'is saved as stored while its field is not edited', () => {
-			const wrapper = mountWithStored( asDates, stored );
+		it( 'is saved as stored while its field is not edited', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
 
 			expect( editor( wrapper ).getSubjectData().get( founded ) ).toEqual( storedFounded );
 		} );
 
 		it( 'is saved as stored while another such field is edited', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 
 			await foundedField( wrapper ).setValue( '1985' );
 
@@ -203,7 +212,7 @@ describe( 'SubjectEditor', () => {
 		} );
 
 		it( 'keeps its edit when the Schema changes while it is being edited', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 			await foundedField( wrapper ).setValue( '1990' );
 
 			await changeSchema( wrapper, asDates.withDescription( 'Changed' ) );
@@ -213,7 +222,7 @@ describe( 'SubjectEditor', () => {
 		} );
 
 		it( 'is saved as stored once its property changes type again after an edit', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 			await foundedField( wrapper ).setValue( '1990' );
 
 			await changeSchema( wrapper, newSchema( {
@@ -224,33 +233,76 @@ describe( 'SubjectEditor', () => {
 		} );
 
 		it( 'holds the save over text its field cannot read', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 
 			await foundedField( wrapper ).setValue( 'c. 1985' );
 
 			expect( editor( wrapper ).saveBlocker()?.propertyName ).toBe( 'Founded' );
 		} );
 
-		it( 'shows the stored value under its field', () => {
-			const wrapper = mountWithStored( asDates, stored );
+		it( 'shows the stored value under its field', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
 
 			expect( wrapper.text() ).toContain( 'Saved value: 1985' );
 		} );
 
 		it( 'keeps showing the stored value while its field is edited', async () => {
-			const wrapper = mountWithStored( asDates, stored );
+			const wrapper = await mountWithStored( asDates, stored );
 
 			await foundedField( wrapper ).setValue( '1990' );
 
 			expect( wrapper.text() ).toContain( 'Saved value: 1985' );
 		} );
 
-		it( 'shows a stored option, whose label went with the old type, as an unknown option', () => {
+		it( 'enters the stored value in its field when Edit is pressed', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
+
+			await editButtons( wrapper )[ 0 ].trigger( 'click' );
+
+			expect( editor( wrapper ).getSubjectData().get( founded ) )
+				.toEqual( new Statement( founded, DateType.typeName, newStringValue( '1985' ) ) );
+		} );
+
+		it( 'focuses its field when Edit is pressed', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
+			document.body.append( wrapper.element );
+
+			await editButtons( wrapper )[ 0 ].trigger( 'click' );
+			await flushPromises();
+
+			expect( document.activeElement ).toBe( foundedField( wrapper ).element );
+			wrapper.unmount();
+		} );
+
+		it( 'names the field its Edit enters the stored value in', async () => {
+			const wrapper = await mountWithStored( asDates, stored );
+
+			expect( editButtons( wrapper )[ 0 ].attributes( 'aria-label' ) ).toBe( 'Edit the saved value of Founded' );
+		} );
+
+		it( 'offers no Edit where its field does not take typed text', async () => {
+			const wrapper = await mountWithStored(
+				newSchema( { properties: new PropertyDefinitionList( [ createPropertyDefinitionFromJson( 'Founded', { type: NumberType.typeName } ) ] ) } ),
+				new StatementList( [ new Statement( founded, TextType.typeName, newStringValue( 'about 1985' ) ) ] ),
+			);
+
+			expect( editButtons( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'offers no Edit for a stored option, which has no text to enter', async () => {
+			const wrapper = await mountWithStored( asDates, new StatementList( [
+				new Statement( founded, SelectType.typeName, newStringValue( 'o1' ) ),
+			] ) );
+
+			expect( editButtons( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'shows a stored option, whose label went with the old type, as an unknown option', async () => {
 			const foundedAsNumber = newSchema( {
 				properties: new PropertyDefinitionList( [ createPropertyDefinitionFromJson( 'Founded', { type: NumberType.typeName } ) ] ),
 			} );
 
-			const wrapper = mountWithStored( foundedAsNumber, new StatementList( [
+			const wrapper = await mountWithStored( foundedAsNumber, new StatementList( [
 				new Statement( founded, SelectType.typeName, newStringValue( 'o1' ) ),
 			] ) );
 

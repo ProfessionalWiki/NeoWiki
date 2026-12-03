@@ -186,6 +186,14 @@ describe( 'UrlInput', () => {
 			expect( mockGetCurrentValue ).toHaveBeenCalledTimes( 1 );
 			expect( exposedValue ).toEqual( newStringValue( 'https://exposed.url' ) );
 		} );
+
+		it( 'takes text entered for it as typed text', () => {
+			const wrapper = newWrapper();
+
+			( wrapper.vm as unknown as ValueInputExposes ).enterText!( 'acme.example' );
+
+			expect( mockOnInput ).toHaveBeenCalledWith( 'acme.example' );
+		} );
 	} );
 
 	describe( 'Server violations (multi-value)', () => {

@@ -50,6 +50,11 @@ export interface ValueInputExposes {
 	 * Inputs whose widget cannot reach such a state omit this.
 	 */
 	unparseableInputMessage?(): string | null;
+	/**
+	 * Puts the text in the field as if the user typed it there. Offered by inputs
+	 * whose field takes typed text.
+	 */
+	enterText?( text: string ): void;
 }
 
 export type ValueInputEmitFunction = {

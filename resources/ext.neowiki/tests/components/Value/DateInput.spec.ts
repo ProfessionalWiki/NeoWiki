@@ -555,6 +555,15 @@ describe( 'DateInput', () => {
 		} );
 	} );
 
+	it( 'reads text entered for it as typed text', async () => {
+		const wrapper = newWrapper();
+
+		exposed( wrapper ).enterText!( '15 June 1984' );
+		await nextTick();
+
+		expect( exposed( wrapper ).getCurrentValue() ).toEqual( newStringValue( '1984-06-15' ) );
+	} );
+
 	describe( 'getCurrentValue', () => {
 		it( 'returns the initial modelValue', () => {
 			expect( exposed( newWrapper( { modelValue: newStringValue( '2025-06-15' ) } ) ).getCurrentValue() )

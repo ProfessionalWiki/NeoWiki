@@ -184,6 +184,14 @@ describe( 'TextInput', () => {
 			expect( mockGetCurrentValue ).toHaveBeenCalledTimes( 1 );
 			expect( exposedValue ).toEqual( expectedValue );
 		} );
+
+		it( 'takes text entered for it as typed text', () => {
+			const wrapper = newWrapper();
+
+			( wrapper.vm as unknown as ValueInputExposes ).enterText!( 'Make things' );
+
+			expect( mockOnInput ).toHaveBeenCalledWith( 'Make things' );
+		} );
 	} );
 
 	describe( 'Server violations', () => {

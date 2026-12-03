@@ -190,6 +190,15 @@ describe( 'EdtfInput', () => {
 		expect( exposed( newWrapper( { modelValue: value } ) ).getCurrentValue() ).toEqual( value );
 	} );
 
+	it( 'reads text entered for it as typed text', async () => {
+		const wrapper = newWrapper();
+
+		exposed( wrapper ).enterText!( '15 June 1984' );
+		await flushPromises();
+
+		expect( exposed( wrapper ).getCurrentValue() ).toEqual( newStringValue( '1984-06-15' ) );
+	} );
+
 	it( 'gives the typed value as the current value before typing pauses', async () => {
 		const wrapper = newWrapper( { modelValue: newStringValue( '1850~' ) } );
 

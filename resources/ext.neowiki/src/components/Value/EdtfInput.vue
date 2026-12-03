@@ -147,7 +147,8 @@ const footer = computed<'reading' | 'stored' | null>( () => {
 defineExpose<ValueInputExposes>( {
 	// A value the field still holds as received keeps all its parts, though the field shows the first.
 	getCurrentValue: (): Value | undefined =>
-		lastReadIso.value === edtfOf( props.modelValue ) ? props.modelValue : valueOf( lastReadIso.value )
+		lastReadIso.value === edtfOf( props.modelValue ) ? props.modelValue : valueOf( lastReadIso.value ),
+	enterText: onText
 } );
 </script>
 

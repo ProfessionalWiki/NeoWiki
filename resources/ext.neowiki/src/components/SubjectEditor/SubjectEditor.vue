@@ -6,7 +6,7 @@
 		>
 			<component
 				:is="valueEditingComponent( field )"
-				:ref="( el: any ) => { if ( el ) valueEditors[ index ] = el; }"
+				:ref="( el: any ) => { if ( el ) registerEditor( index, field, el ); }"
 				:label="propertyDisplayName( props.schema.getPropertyDefinition( field.propertyName ) )"
 				:model-value="field.value"
 				:property="props.schema.getPropertyDefinition( field.propertyName )"
@@ -17,10 +17,21 @@
 				@dependent-subject-change="emit( 'dependent-subject-change', $event )"
 			/>
 			<template
-				v-if="savedValueNotes[ index ] !== null"
+				v-if="savedValues[ index ] !== null"
 				#help-text
 			>
-				{{ savedValueNotes[ index ] }}
+				<span class="ext-neowiki-subject-editor__saved-value">
+					{{ savedValues[ index ]?.note }}
+					<CdxButton
+						v-if="savedValues[ index ]?.enterable && takesText[ field.propertyName.toString() ]"
+						weight="quiet"
+						action="progressive"
+						:aria-label="savedValues[ index ]?.editLabel"
+						@click="enterSavedValue( index, $event )"
+					>
+						{{ editText }}
+					</CdxButton>
+				</span>
 			</template>
 		</CdxField>
 	</div>
@@ -54,11 +65,12 @@ export interface SubjectEditorExposes {
 </script>
 
 <script setup lang="ts">
-import { computed, ref, onBeforeUpdate, inject, type Component } from 'vue';
-import { CdxField } from '@wikimedia/codex';
+import { computed, ref, nextTick, onBeforeUpdate, inject, type Component } from 'vue';
+import { CdxButton, CdxField } from '@wikimedia/codex';
 import { Statement } from '@/domain/Statement.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { RelationType, type RelationProperty } from '@/domain/propertyTypes/Relation.ts';
+import { SelectType } from '@/domain/propertyTypes/Select.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
 import { Schema } from '@/domain/Schema.ts';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -66,6 +78,7 @@ import type { SubjectId } from '@/domain/SubjectId';
 import DependentSubjectsInput from '@/components/SubjectEditor/DependentSubjectsInput.vue';
 import type { DependentSubjectsInputExposes } from '@/components/SubjectEditor/DependentSubjectsInput.vue';
 import { DependentSubjectEditingKey } from '@/components/SubjectEditor/DependentSubjectEditing.ts';
+import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 import { propertyDisplayName } from '@/presentation/propertyDisplayName.ts';
 import { valueText } from '@/presentation/valueText.ts';
 
@@ -103,10 +116,18 @@ function fieldOf( statement: Statement ): Statement {
 		new Statement( statement.propertyName, propertyType, undefined );
 }
 
-const savedValueNotes = computed( (): ( string | null )[] => [ ...props.statements ].map( savedValueNote ) );
+interface SavedValue {
+	readonly text: string;
+	readonly note: string;
+	readonly editLabel: string;
+	readonly enterable: boolean;
+}
 
-// The value reads as the type it was saved as, whose attributes left the Schema with that type.
-function savedValueNote( stored: Statement ): string | null {
+const savedValues = computed( (): ( SavedValue | null )[] => [ ...props.statements ].map( savedValueOf ) );
+
+// The value reads as the type it was saved as, whose attributes left the Schema with that type. An option's text is a
+// stand-in once its label is gone, so it is not entered.
+function savedValueOf( stored: Statement ): SavedValue | null {
 	const property = props.schema.getPropertyDefinition( stored.propertyName );
 
 	if (
@@ -122,7 +143,39 @@ function savedValueNote( stored: Statement ): string | null {
 		stored.value
 	);
 
-	return text === null ? null : mw.message( 'neowiki-subject-editor-saved-value', text ).text();
+	return text === null ? null : {
+		text,
+		note: mw.message( 'neowiki-subject-editor-saved-value', text ).text(),
+		editLabel: mw.message( 'neowiki-subject-editor-saved-value-edit-label', propertyDisplayName( property ) ).text(),
+		enterable: stored.propertyType !== SelectType.typeName
+	};
+}
+
+const editText = mw.message( 'neowiki-subject-editor-saved-value-edit' ).text();
+
+// Filled as the fields mount, by property name.
+const takesText = ref<Record<string, boolean>>( {} );
+
+function registerEditor( index: number, field: Statement, editor: ValueInputExposes | DependentSubjectsInputExposes ): void {
+	valueEditors.value[ index ] = editor;
+
+	const name = field.propertyName.toString();
+	const takes = 'enterText' in editor;
+
+	if ( takesText.value[ name ] !== takes ) {
+		takesText.value[ name ] = takes;
+	}
+}
+
+async function enterSavedValue( index: number, event: MouseEvent ): Promise<void> {
+	const container = ( event.currentTarget as HTMLElement ).closest<HTMLElement>( '.cdx-field' );
+
+	( valueEditors.value[ index ] as ValueInputExposes ).enterText?.( savedValues.value[ index ]?.text ?? '' );
+	await nextTick();
+
+	if ( container !== null ) {
+		focusFirstValueControl( container );
+	}
 }
 
 function valueEditingComponent( field: Statement ): Component {
@@ -213,3 +266,14 @@ const violationsBlockSaving = (): boolean => valueEditors.value.some(
 defineExpose<SubjectEditorExposes>( { getSubjectData, getDependentSubjects, saveBlocker, violationsBlockSaving } );
 
 </script>
+
+<style lang="less">
+@import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+
+.ext-neowiki-subject-editor__saved-value {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: @spacing-25;
+}
+</style>
