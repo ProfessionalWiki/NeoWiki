@@ -51,7 +51,8 @@ readonly class EdtfDayRange {
 	 */
 	private static function hasComputableEnds( EdtfValue|SetElement $edtf ): bool {
 		return match ( true ) {
-			$edtf instanceof ExtDate => $edtf->getYear() !== null && self::isStorableYear( $edtf->getYear() ),
+			$edtf instanceof ExtDate => $edtf->getYear() !== null && self::isStorableYear( $edtf->getYear() )
+				&& self::isStorableYear( $edtf->getUnspecifiedDigit()->yearWithUnspecifiedDigitsAsNine() ?? $edtf->getYear() ),
 			$edtf instanceof ExtDateTime, $edtf instanceof SingleDateSetElement => self::hasComputableEnds( $edtf->getDate() ),
 			$edtf instanceof Season => self::isStorableYear( $edtf->getStartYear() )
 				&& self::isStorableYear( $edtf->getEndYear() ),
