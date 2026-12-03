@@ -3,7 +3,15 @@ import { PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
 import { BasePropertyType } from '@/domain/PropertyType';
 
-export type EdtfProperty = PropertyDefinition;
+export const EDTF_SHOW_AS = [ 'words', 'edtf', 'edtfAndWords' ] as const;
+
+export type EdtfShowAs = typeof EDTF_SHOW_AS[ number ];
+
+export interface EdtfProperty extends PropertyDefinition {
+
+	readonly showAs?: EdtfShowAs;
+
+}
 
 export class EdtfType extends BasePropertyType<EdtfProperty, StringValue> {
 
@@ -12,17 +20,28 @@ export class EdtfType extends BasePropertyType<EdtfProperty, StringValue> {
 	public static readonly typeName = 'edtf';
 
 	public getDisplayAttributeNames(): string[] {
-		return [];
+		return [ 'showAs' ];
 	}
 
 	public getExampleValue(): StringValue {
 		return newStringValue( '15XX-12-25' );
 	}
 
-	public createPropertyDefinitionFromJson( base: PropertyDefinition ): EdtfProperty {
-		return { ...base } as EdtfProperty;
+	public createPropertyDefinitionFromJson( base: PropertyDefinition, json: any ): EdtfProperty {
+		return {
+			...base,
+			showAs: json.showAs ?? undefined,
+		} as EdtfProperty;
 	}
 
+}
+
+/**
+ * Words where the property names no way the date shows, or none NeoWiki knows, as a Schema saved while EDTF date was
+ * off or a Layout written by hand can.
+ */
+export function showAsOf( property: Pick<EdtfProperty, 'showAs'> ): EdtfShowAs {
+	return EDTF_SHOW_AS.find( ( showAs ) => showAs === property.showAs ) ?? 'words';
 }
 
 type EdtfPropertyAttributes = Omit<Partial<EdtfProperty>, 'name'> & {
@@ -36,5 +55,6 @@ export function newEdtfProperty( attributes: EdtfPropertyAttributes = {} ): Edtf
 		description: attributes.description ?? '',
 		required: attributes.required ?? false,
 		default: attributes.default,
+		showAs: attributes.showAs,
 	};
 }
