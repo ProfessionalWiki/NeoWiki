@@ -385,9 +385,8 @@ defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusN
 
 .ext-neowiki-property-editor {
 	&__heading {
-		margin: @spacing-150 0 0;
-		padding: @spacing-100 0 0;
-		border-top: @border-width-base @border-style-base @border-color-muted;
+		margin: @spacing-250 0 0;
+		padding: 0;
 		font-size: @font-size-medium;
 		font-weight: @font-weight-bold;
 		line-height: @line-height-xx-small;
