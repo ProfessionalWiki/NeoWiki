@@ -237,6 +237,19 @@ class NeoWikiValueParserFunctionTest extends TestCase {
 		$this->assertNoParseHtml( 'In review, Published', $result );
 	}
 
+	// --- EDTF values ---
+
+	public function testReturnsEdtfValuesAsStored(): void {
+		$subject = $this->createSubject(
+			new Statement( new PropertyName( 'Created' ), 'edtf', new StringValue( '1850~', '1985?' ) )
+		);
+
+		$result = $this->createPF( $this->repositoryWithSubject( $subject ) )
+			->handle( $this->createMockParser(), 'Created' );
+
+		$this->assertNoParseHtml( '1850~, 1985?', $result );
+	}
+
 	// --- Monolingual text values ---
 
 	public function testJoinsTheTextsOfAMonolingualTextValue(): void {
