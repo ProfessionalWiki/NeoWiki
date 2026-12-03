@@ -502,7 +502,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		it( 'reports the message of an attribute the definition cannot take', async () => {
 			const wrapper = newWrapper( newDateProperty( { name: 'Born', minimum: '1990' } ) );
 
-			await wrapper.find( '.date-attributes__minimum .ext-neowiki-date-text-input__text input' ).setValue( '198x' );
+			await wrapper.find( '.date-attributes__minimum .ext-neowiki-text-input-with-footer__text input' ).setValue( '198x' );
 
 			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-field-unreadable-date198x' );
 		} );
