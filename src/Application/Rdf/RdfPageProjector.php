@@ -289,7 +289,7 @@ class RdfPageProjector implements PageProjector {
 			return null;
 		}
 
-		return RdfLiteralFactory::typed( $dateTime->format( 'Y-m-d\TH:i:s\Z' ), 'dateTime' );
+		return RdfLiteralFactory::dateTime( $dateTime );
 	}
 
 }

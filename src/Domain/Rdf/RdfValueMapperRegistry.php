@@ -31,8 +31,6 @@ use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
  */
 class RdfValueMapperRegistry {
 
-	private const string EDTF_DATATYPE = 'http://id.loc.gov/datatypes/edtf/EDTF';
-
 	/**
 	 * @var array<string, callable(NeoValue): RdfTerm[]>
 	 */
@@ -209,7 +207,7 @@ class RdfValueMapperRegistry {
 
 		foreach ( $scalars as $part ) {
 			if ( is_string( $part ) && trim( $part ) !== '' ) {
-				$literals[] = new Literal( $part, new Iri( self::EDTF_DATATYPE ) );
+				$literals[] = new Literal( $part, new Iri( RdfNamespaces::EDTF_DATATYPE ) );
 			}
 		}
 

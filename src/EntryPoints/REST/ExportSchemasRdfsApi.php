@@ -4,15 +4,18 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\EntryPoints\REST;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use MediaWiki\Rest\Response;
 use MediaWiki\Rest\SimpleHandler;
 use MediaWiki\Rest\StringStream;
+use MediaWiki\Title\Title;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfFormat;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 use Wikimedia\ParamValidator\ParamValidator;
+use Wikimedia\Timestamp\ConvertibleTimestamp;
 
 /**
  * The Schemas the caller may read, described in RDF Schema, as Turtle or RDF/XML.
@@ -26,11 +29,14 @@ class ExportSchemasRdfsApi extends SimpleHandler {
 
 	public function run(): Response {
 		$extension = NeoWikiExtension::getInstance();
-		$quads = $extension->newSchemaRdfsDescriber()->describe( ...$this->readableSchemas( $extension ) );
+		$describer = $extension->newSchemaRdfsDescriber();
+		$schemas = $this->readableSchemas( $extension );
+		$quads = $describer->describeOntology( $this->lastModified( $extension, $schemas ) )
+			->merge( $describer->describe( ...$schemas ) );
 
 		[ $contentType, $fileExtension, $document ] = match ( $this->requestedFormat() ) {
 			self::FORMAT_RDF_XML => [ 'application/rdf+xml', 'rdf', $extension->newRdfXmlSerializer()->serialize( $quads ) ],
-			default => [ 'text/turtle', 'ttl', $extension->getRdfSerializer()->serialize( $quads, RdfFormat::Turtle ) ],
+			default => [ 'text/turtle', 'ttl', $extension->newSchemaRdfsSerializer()->serialize( $quads, RdfFormat::Turtle ) ],
 		};
 
 		$response = $this->getResponseFactory()->create();
@@ -68,6 +74,28 @@ class ExportSchemasRdfsApi extends SimpleHandler {
 		}
 
 		return $schemas;
+	}
+
+	/**
+	 * When the newest of the revisions the Schemas are read from, the ones their pages publish, was saved.
+	 *
+	 * @param Schema[] $schemas
+	 */
+	private function lastModified( NeoWikiExtension $extension, array $schemas ): ?DateTimeImmutable {
+		$contentFetcher = $extension->getPageContentFetcher();
+
+		$timestamps = array_filter( array_map(
+			static fn ( Schema $schema ): ?string => $contentFetcher->getPublishedRevision(
+				Title::makeTitle( NeoWikiExtension::NS_SCHEMA, $schema->getName()->getText() )
+			)?->getTimestamp(),
+			$schemas
+		) );
+
+		if ( $timestamps === [] ) {
+			return null;
+		}
+
+		return DateTimeImmutable::createFromMutable( ( new ConvertibleTimestamp( max( $timestamps ) ) )->timestamp );
 	}
 
 	/**

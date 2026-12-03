@@ -33,6 +33,14 @@ readonly class HardfRdfSerializer implements RdfSerializer {
 	}
 
 	/**
+	 * Abbreviates with the namespaces the Schemas' RDFS uses, and with a prefix per Schema whose properties it
+	 * describes.
+	 */
+	public static function forSchemaRdfs( RdfNamespaces $namespaces, LoggerInterface $logger ): self {
+		return new self( $namespaces->schemaRdfsPrefixMap(), $namespaces->propertyPrefixes( ... ), $logger );
+	}
+
+	/**
 	 * @param array<string, string> $prefixes Prefix label to namespace IRI, used for abbreviation.
 	 */
 	public static function withPrefixes( array $prefixes, LoggerInterface $logger ): self {
