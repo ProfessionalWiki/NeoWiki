@@ -37,7 +37,7 @@ describe( 'DateAttributesEditor', () => {
 
 	// Types and leaves the field: unreadable text is reported once the editing ends.
 	async function typeInto( wrapper: VueWrapper, bound: string, text: string ): Promise<void> {
-		const input = wrapper.find( `.date-attributes__${ bound } .ext-neowiki-date-text-input__text input` );
+		const input = wrapper.find( `.date-attributes__${ bound } .ext-neowiki-text-input-with-footer__text input` );
 		await input.trigger( 'focusin' );
 		await input.setValue( text );
 		await input.trigger( 'focusout', { relatedTarget: document.body } );
@@ -60,7 +60,7 @@ describe( 'DateAttributesEditor', () => {
 	}
 
 	it.each( [ 'minimum', 'maximum' ] )( 'names the %s text field by its label', ( bound: string ) => {
-		const input = newWrapper().find( `.date-attributes__${ bound } .ext-neowiki-date-text-input__text input` );
+		const input = newWrapper().find( `.date-attributes__${ bound } .ext-neowiki-text-input-with-footer__text input` );
 
 		expect( accessibleName( input.element ) ).toBe( `neowiki-property-editor-${ bound }` );
 	} );
@@ -184,7 +184,7 @@ describe( 'DateAttributesEditor', () => {
 
 		it( 'says nothing about the text of a bound while it is still being typed', async () => {
 			const wrapper = newWrapper();
-			const input = wrapper.find( '.date-attributes__minimum .ext-neowiki-date-text-input__text input' );
+			const input = wrapper.find( '.date-attributes__minimum .ext-neowiki-text-input-with-footer__text input' );
 
 			await input.trigger( 'focusin' );
 			await input.setValue( '198x' );

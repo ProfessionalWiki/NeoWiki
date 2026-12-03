@@ -149,6 +149,7 @@ export { default as DateTimeDisplay } from './components/Value/DateTimeDisplay.v
 export { default as DateTimeInput } from './components/Value/DateTimeInput.vue';
 export { default as DateDisplay } from './components/Value/DateDisplay.vue';
 export { default as EdtfDisplay } from './components/Value/EdtfDisplay.vue';
+export { default as EdtfInput } from './components/Value/EdtfInput.vue';
 export { default as DateInput } from './components/Value/DateInput.vue';
 export { default as MonolingualTextDisplay } from './components/Value/MonolingualTextDisplay.vue';
 export { default as MonolingualTextInput } from './components/Value/MonolingualTextInput.vue';

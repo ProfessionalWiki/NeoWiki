@@ -44,11 +44,11 @@ describe( 'DateInput', () => {
 	}
 
 	const textInput = ( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> =>
-		wrapper.find<HTMLInputElement>( '.ext-neowiki-date-text-input__text input' );
+		wrapper.find<HTMLInputElement>( '.ext-neowiki-text-input-with-footer__text input' );
 
 	const footer = ( wrapper: VueWrapper ): string =>
-		wrapper.find( '.ext-neowiki-date-text-input__footer' ).exists() ?
-			wrapper.find( '.ext-neowiki-date-text-input__footer' ).text() :
+		wrapper.find( '.ext-neowiki-text-input-with-footer__footer' ).exists() ?
+			wrapper.find( '.ext-neowiki-text-input-with-footer__footer' ).text() :
 			'';
 
 	const edit = ( wrapper: VueWrapper ): Promise<void> => textInput( wrapper ).trigger( 'focusin' );
@@ -156,7 +156,7 @@ describe( 'DateInput', () => {
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '198x' );
 
-			expect( wrapper.find( '.ext-neowiki-date-text-input__footer' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-text-input-with-footer__footer' ).exists() ).toBe( false );
 		} );
 
 		it( 'shows neither hint nor footer under an empty field that has a message', async () => {
@@ -169,7 +169,7 @@ describe( 'DateInput', () => {
 
 			await edit( wrapper );
 
-			expect( wrapper.find( '.ext-neowiki-date-text-input__footer' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-text-input-with-footer__footer' ).exists() ).toBe( false );
 			expect( wrapper.text() ).not.toContain( 'neowiki-date-input-hint' );
 		} );
 
@@ -200,14 +200,22 @@ describe( 'DateInput', () => {
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( 'June 1984' );
 
-			expect( wrapper.find( '.ext-neowiki-date-text-input__stored' ).text() ).toBe( 'neowiki-date-input-stored-as1984-06' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__text' ).text() ).toBe( 'neowiki-date-input-stored-as1984-06' );
+		} );
+
+		it( 'claims no other stored form for a stored date it reads as one', async () => {
+			const wrapper = newWrapper( { modelValue: newStringValue( '984' ) } );
+
+			await edit( wrapper );
+
+			expect( footer( wrapper ) ).toBe( '' );
 		} );
 
 		it( 'keeps the footer while it is being selected, so it can be copied', async () => {
 			const wrapper = newWrapper( { modelValue: newStringValue( '1984-06' ) } );
 
 			await edit( wrapper );
-			const footerElement = wrapper.find( '.ext-neowiki-date-text-input__footer' ).element;
+			const footerElement = wrapper.find( '.ext-neowiki-text-input-with-footer__footer' ).element;
 			await textInput( wrapper ).trigger( 'focusout', { relatedTarget: footerElement } );
 
 			expect( footer( wrapper ) ).toContain( '1984-06' );
@@ -306,12 +314,12 @@ describe( 'DateInput', () => {
 
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '06/07/1984' );
-			await wrapper.find( '.ext-neowiki-date-text-input__alternative' ).trigger( 'click' );
+			await wrapper.find( '.ext-neowiki-stored-as__alternative' ).trigger( 'click' );
 			await textInput( wrapper ).trigger( 'focusout', { relatedTarget: document.body } );
 			await edit( wrapper );
 
 			expect( textInput( wrapper ).element.value ).toBe( 'Jun 7, 1984' );
-			expect( wrapper.find( '.ext-neowiki-date-text-input__alternative' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).exists() ).toBe( false );
 		} );
 
 		it( 'empties the field when the modelValue becomes undefined', async () => {
@@ -331,7 +339,7 @@ describe( 'DateInput', () => {
 			await textInput( wrapper ).setValue( '06/07/1984' );
 
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-07-06' ) );
-			expect( wrapper.find( '.ext-neowiki-date-text-input__alternative' ).text() ).toContain( 'Jun 7, 1984' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( 'Jun 7, 1984' );
 		} );
 
 		it( 'emits the other reading when it is taken', async () => {
@@ -339,11 +347,11 @@ describe( 'DateInput', () => {
 
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '06/07/1984' );
-			await wrapper.find( '.ext-neowiki-date-text-input__alternative' ).trigger( 'click' );
+			await wrapper.find( '.ext-neowiki-stored-as__alternative' ).trigger( 'click' );
 
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-06-07' ) );
-			expect( wrapper.find( '.ext-neowiki-date-text-input__alternative' ).text() ).toContain( 'Jul 6, 1984' );
-			expect( wrapper.find( '.ext-neowiki-date-text-input__stored' ).text() ).toContain( '1984-06-07' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( 'Jul 6, 1984' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__text' ).text() ).toContain( '1984-06-07' );
 		} );
 
 		it( 'reads the next ambiguous date day first again after the other reading was taken', async () => {
@@ -351,7 +359,7 @@ describe( 'DateInput', () => {
 
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '06/07/1984' );
-			await wrapper.find( '.ext-neowiki-date-text-input__alternative' ).trigger( 'click' );
+			await wrapper.find( '.ext-neowiki-stored-as__alternative' ).trigger( 'click' );
 			await textInput( wrapper ).setValue( '07/08/1984' );
 
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-08-07' ) );
@@ -363,7 +371,7 @@ describe( 'DateInput', () => {
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '15/06/1984' );
 
-			expect( wrapper.find( '.ext-neowiki-date-text-input__alternative' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).exists() ).toBe( false );
 		} );
 
 		it( 'keeps the footer while focus moves to its own button', async () => {
@@ -371,7 +379,7 @@ describe( 'DateInput', () => {
 
 			await edit( wrapper );
 			await textInput( wrapper ).setValue( '06/07/1984' );
-			const button = wrapper.find( '.ext-neowiki-date-text-input__alternative' );
+			const button = wrapper.find( '.ext-neowiki-stored-as__alternative' );
 			await textInput( wrapper ).trigger( 'focusout', { relatedTarget: button.element } );
 
 			expect( footer( wrapper ) ).toContain( 'neowiki-date-input-alternative' );
