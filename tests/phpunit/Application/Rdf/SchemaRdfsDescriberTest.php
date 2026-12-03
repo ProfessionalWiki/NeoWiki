@@ -166,7 +166,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 			new MonolingualTextProperty( self::core(), multiple: false, uniqueLanguages: false, minLength: null, maxLength: null ),
 			'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString',
 		];
-		yield 'edtf' => [ new EdtfProperty( self::core() ), 'http://id.loc.gov/datatypes/edtf/EDTF' ];
+		yield 'edtf' => [ new EdtfProperty( self::core(), showAs: null ), 'http://id.loc.gov/datatypes/edtf/EDTF' ];
 	}
 
 	public function testUrlPropertyRangesOverEveryResource(): void {
