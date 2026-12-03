@@ -8,9 +8,9 @@ Status: Accepted
 
 Historically, the NeoWiki frontend interacted directly with Neo4j through Cypher queries.
 
-We discovered that Neo4j does not support restricting write permissions outside of the Enterprise
-Edition. We did not know this when choosing Neo4j (ADR 3). Users should not be able to do arbitrary
-writes to the data in Neo4j. Those with technical knowhow could do so in our old implementation.
+We discovered that Neo4j does not support restricting write permissions outside of the Enterprise Edition. We did not
+know this when choosing Neo4j ([ADR 3](003-neo4j-as-graph-database.md)). Users should not be able to do arbitrary writes
+to the data in Neo4j. Those with technical knowhow could do so in our old implementation.
 
 ## Decision
 

@@ -6,7 +6,7 @@ Status: Accepted
 
 ## Context
 
-In ADR 006, we decided to use JSON Schema for our schemas. However, we have since found that using
+In [ADR 006](006-schemas.md), we decided to use JSON Schema for our schemas. However, we have since found that using
 JSON schema internally introduces accidental complexity.
 
 The accidental complexity comes from the expressivity of JSON schema that we do not need, and from a mismatch
