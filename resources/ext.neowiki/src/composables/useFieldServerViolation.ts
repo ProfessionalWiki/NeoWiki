@@ -13,7 +13,7 @@ interface FieldServerViolation {
 
 /**
  * Field-level server-violation handling for the single-value inputs (Boolean,
- * Number, Date, DateTime). A thin adapter over useServerViolations: these
+ * Number, Date, DateTime, EDTF date). A thin adapter over useServerViolations: these
  * inputs have no per-part slot, so only the field-level violation (valuePartIndex
  * null/undefined) is displayed — keyed by its severity, with the matching Codex
  * status — and clearing passes an empty touched-index set so exactly that
