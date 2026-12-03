@@ -4,7 +4,6 @@ import { ValidationMessages } from '@wikimedia/codex';
 import { Value, StringValue } from '@/domain/Value.ts';
 import { newStringValue, ValueType } from '@/domain/Value.ts';
 import { MultiStringProperty } from '@/domain/PropertyDefinition.ts';
-import { PropertyType } from '@/domain/PropertyType.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { SubjectViolation } from '@/domain/SubjectViolation.ts';
 import { ValueInputEmitFunction } from '@/components/Value/ValueInputContract.ts';
@@ -16,14 +15,13 @@ interface UseStringValueInputReturn {
 	inputMessages: Ref<ValidationMessages[]>;
 	onInput: ( newValue: string | string[] ) => void;
 	getCurrentValue: () => Value | undefined;
-	startIcon: Icon | undefined;
+	startIcon: ComputedRef<Icon>;
 }
 
 export function useStringValueInput<P extends MultiStringProperty>(
 	modelValue: Ref<Value | undefined>,
 	property: Ref<P>,
 	emit: ValueInputEmitFunction,
-	propertyType: PropertyType,
 	serverViolations?: Ref<readonly SubjectViolation[] | undefined>,
 ): UseStringValueInputReturn {
 	const internalValue: Ref<StringValue | undefined> = ref( undefined );
@@ -31,9 +29,8 @@ export function useStringValueInput<P extends MultiStringProperty>(
 	const fieldMessages: Ref<ValidationMessages> = ref( {} );
 	const inputMessages: Ref<ValidationMessages[]> = ref( [] );
 
-	const startIcon: Icon | undefined = propertyType ?
-		NeoWikiServices.getComponentRegistry().getIcon( propertyType.getTypeName() ) :
-		undefined;
+	const componentRegistry = NeoWikiServices.getComponentRegistry();
+	const startIcon = computed( () => componentRegistry.getIcon( property.value.type ) );
 
 	function initializeInternalValue( value: Value | undefined ): void {
 		if ( value && value.type === ValueType.String ) {

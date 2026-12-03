@@ -20,7 +20,6 @@ export * from './application/SchemaPermissionHints';
 export * from './application/SchemaLookup';
 export * from './application/SchemaRepository';
 export * from './application/SubjectPermissionHints';
-export * from './assets/CustomIcons';
 export * from './components/SchemaEditor/Property/AttributesEditorContract';
 export * from './components/DisplayAttributes/DisplayAttributesEditorContract';
 export * from './components/SchemaEditor/Property/minExceedsMax';

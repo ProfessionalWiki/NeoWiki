@@ -15,7 +15,7 @@
 				<template #icon>
 					<CdxIcon
 						class="ext-neowiki-property-list__item__icon"
-						:icon="cdxIconSettings"
+						:icon="iconSettings"
 					/>
 				</template>
 				{{ $i18n( 'neowiki-schema-editor-schema' ).text() }}
@@ -29,7 +29,7 @@
 				<template #icon>
 					<CdxIcon
 						class="ext-neowiki-property-list__item__icon"
-						:icon="cdxIconTag"
+						:icon="iconSell"
 					/>
 				</template>
 				{{ $i18n( 'neowiki-schema-editor-subject-label' ).text() }}
@@ -106,7 +106,8 @@
 <script setup lang="ts">
 import { ref, computed, nextTick } from 'vue';
 import { CdxButton, CdxIcon } from '@wikimedia/codex';
-import { cdxIconAdd, cdxIconSettings, cdxIconTag, cdxIconTrash } from '@wikimedia/codex-icons';
+import { cdxIconAdd, cdxIconTrash } from '@wikimedia/codex-icons';
+import { iconSell, iconSettings } from '@/assets/MaterialSymbols.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts';
 import { TextType } from '@/domain/propertyTypes/Text.ts';

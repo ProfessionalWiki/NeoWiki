@@ -69,7 +69,6 @@ describe( 'UrlInput', () => {
 			const useStringValueInputArgs = ( useStringValueInput as import( 'vitest' ).Mock ).mock.calls[ 0 ];
 			expect( useStringValueInputArgs[ 0 ].value ).toEqual( testModelValue );
 			expect( useStringValueInputArgs[ 1 ].value ).toEqual( testProperty );
-			expect( useStringValueInputArgs[ 3 ] ).toBeInstanceOf( UrlType );
 		} );
 	} );
 
@@ -190,7 +189,7 @@ describe( 'UrlInput', () => {
 	} );
 
 	describe( 'Server violations (multi-value)', () => {
-		it( 'passes serverViolations to useStringValueInput as the fifth argument', () => {
+		it( 'passes serverViolations to useStringValueInput as the fourth argument', () => {
 			const violation = { propertyName: 'Website', code: 'invalid-url', args: [], severity: 'error' as const, valuePartIndex: 1 };
 			newWrapper( {
 				property: newUrlProperty( { name: 'Website', multiple: true } ),
@@ -199,7 +198,7 @@ describe( 'UrlInput', () => {
 
 			expect( useStringValueInput ).toHaveBeenCalledTimes( 1 );
 			const args = ( useStringValueInput as import( 'vitest' ).Mock ).mock.calls[ 0 ];
-			expect( args[ 4 ].value ).toEqual( [ violation ] );
+			expect( args[ 3 ].value ).toEqual( [ violation ] );
 		} );
 
 		it( 'renders server violation on the matching valuePartIndex via inputMessages', () => {

@@ -29,11 +29,11 @@ import type { Value } from '@/domain/Value';
 </script>
 
 <script setup lang="ts">
-import { ref, toRef, watch } from 'vue';
+import { computed, ref, toRef, watch } from 'vue';
 import { CdxField, CdxIcon } from '@wikimedia/codex';
 import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { newNumberValue, NumberValue, ValueType } from '@/domain/Value';
-import { NumberType, NumberProperty } from '@/domain/propertyTypes/Number.ts';
+import { NumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { useFieldServerViolation } from '@/composables/useFieldServerViolation.ts';
@@ -48,7 +48,8 @@ const props = withDefaults(
 	}
 );
 
-const startIcon = NeoWikiServices.getComponentRegistry().getIcon( NumberType.typeName );
+const componentRegistry = NeoWikiServices.getComponentRegistry();
+const startIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
 const emit = defineEmits<ValueInputEmits>();
 

@@ -6,7 +6,7 @@ import NeoMultiTextInput from '@/components/common/NeoMultiTextInput.vue';
 import { CdxField, CdxIcon, CdxTextInput, ValidationMessages } from '@wikimedia/codex';
 import { Icon } from '@wikimedia/codex-icons';
 import { newStringValue } from '@/domain/Value';
-import { TextProperty, newTextProperty, TextType } from '@/domain/propertyTypes/Text';
+import { TextProperty, newTextProperty } from '@/domain/propertyTypes/Text';
 import { createTestWrapper } from '../../VueTestHelpers.ts';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useStringValueInput } from '@/composables/useStringValueInput.ts';
@@ -69,7 +69,6 @@ describe( 'TextInput', () => {
 			const useStringValueInputArgs = ( useStringValueInput as import( 'vitest' ).Mock ).mock.calls[ 0 ];
 			expect( useStringValueInputArgs[ 0 ].value ).toEqual( testModelValue );
 			expect( useStringValueInputArgs[ 1 ].value ).toEqual( testProperty );
-			expect( useStringValueInputArgs[ 3 ] ).toBeInstanceOf( TextType );
 		} );
 	} );
 
@@ -206,7 +205,7 @@ describe( 'TextInput', () => {
 	} );
 
 	describe( 'Server violations', () => {
-		it( 'passes serverViolations to useStringValueInput as the fifth argument', () => {
+		it( 'passes serverViolations to useStringValueInput as the fourth argument', () => {
 			const violation = { propertyName: 'Foo', code: 'required', args: [], severity: 'error' as const, valuePartIndex: null };
 			newWrapper( {
 				property: newTextProperty( { name: 'Foo', multiple: false } ),
@@ -215,7 +214,7 @@ describe( 'TextInput', () => {
 
 			expect( useStringValueInput ).toHaveBeenCalledTimes( 1 );
 			const args = ( useStringValueInput as import( 'vitest' ).Mock ).mock.calls[ 0 ];
-			expect( args[ 4 ].value ).toEqual( [ violation ] );
+			expect( args[ 3 ].value ).toEqual( [ violation ] );
 		} );
 
 		it( 'renders server-sourced error when composable surfaces it via fieldMessages', () => {
@@ -240,7 +239,7 @@ describe( 'TextInput', () => {
 			} );
 
 			const args = ( useStringValueInput as import( 'vitest' ).Mock ).mock.calls[ 0 ];
-			expect( args[ 4 ].value ).toEqual( [ violation ] );
+			expect( args[ 3 ].value ).toEqual( [ violation ] );
 		} );
 
 		it( 'emits clear-server-violation when the composable emits it via the shared emit function', async () => {

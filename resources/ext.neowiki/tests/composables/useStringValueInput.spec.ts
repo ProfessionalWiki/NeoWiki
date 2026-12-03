@@ -10,9 +10,8 @@ vi.mock( '@/NeoWikiServices.ts', () => ( {
 } ) );
 
 import { useStringValueInput } from '@/composables/useStringValueInput.ts';
-import { Value, newStringValue, ValueType } from '@/domain/Value.ts';
+import { Value, newStringValue } from '@/domain/Value.ts';
 import { MultiStringProperty, PropertyName } from '@/domain/PropertyDefinition.ts';
-import { PropertyType } from '@/domain/PropertyType.ts';
 import { SubjectViolation } from '@/domain/SubjectViolation.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 
@@ -43,24 +42,17 @@ const createMockPropertyDefinition = ( options: Partial<MultiStringProperty> = {
 	} as MultiStringProperty;
 };
 
-const createMockPropertyType = ( typeName: string ): PropertyType => ( {
-	getTypeName: vi.fn().mockReturnValue( typeName ),
-	getValueType: vi.fn().mockReturnValue( ValueType.String ),
-	createPropertyDefinitionFromJson: vi.fn(),
-	getExampleValue: vi.fn(),
-} ) as unknown as PropertyType;
-
 type EmitMock = Parameters<typeof useStringValueInput>[ 2 ] & Mock;
 
-const PROPERTY_TYPE_NAME = 'TestStringProperty';
+function giveEachTypeAnIconNamedAfterIt(): void {
+	( NeoWikiServices.getComponentRegistry().getIcon as Mock ).mockImplementation( ( type: string ) => `${ type } icon` );
+}
 
 describe( 'useStringValueInput', () => {
 	let mockEmit: EmitMock;
-	let mockPropertyType: PropertyType;
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		mockPropertyType = createMockPropertyType( PROPERTY_TYPE_NAME );
 		( NeoWikiServices.getComponentRegistry().getIcon as ReturnType<typeof vi.fn> ).mockReturnValue( 'testIcon' );
 		mockEmit = vi.fn() as unknown as EmitMock;
 	} );
@@ -72,7 +64,7 @@ describe( 'useStringValueInput', () => {
 		const modelValueRef = ref( options.modelValue );
 		const propertyRef = ref( createMockPropertyDefinition( options.property ) ) as Ref<MultiStringProperty>;
 
-		return useStringValueInput( modelValueRef, propertyRef, emit, mockPropertyType );
+		return useStringValueInput( modelValueRef, propertyRef, emit );
 	};
 
 	describe( 'Initialization', () => {
@@ -120,11 +112,22 @@ describe( 'useStringValueInput', () => {
 			expect( displayValues.value ).toEqual( [] );
 		} );
 
-		it( 'fetches startIcon from the ComponentRegistry by type name', () => {
-			const { startIcon } = createComposable();
+		it( 'starts the field with the icon of the property\'s type', () => {
+			giveEachTypeAnIconNamedAfterIt();
 
-			expect( startIcon ).toBe( 'testIcon' );
-			expect( NeoWikiServices.getComponentRegistry().getIcon ).toHaveBeenCalledWith( PROPERTY_TYPE_NAME );
+			const { startIcon } = createComposable( { property: { type: 'edtf' } } );
+
+			expect( startIcon.value ).toBe( 'edtf icon' );
+		} );
+
+		it( 'changes the icon when the property changes type', () => {
+			giveEachTypeAnIconNamedAfterIt();
+			const propertyRef = ref( createMockPropertyDefinition( { type: 'text' } ) ) as Ref<MultiStringProperty>;
+			const { startIcon } = useStringValueInput( ref( undefined ), propertyRef, mockEmit );
+
+			propertyRef.value = createMockPropertyDefinition( { type: 'edtf' } );
+
+			expect( startIcon.value ).toBe( 'edtf icon' );
 		} );
 	} );
 
@@ -203,7 +206,7 @@ describe( 'useStringValueInput', () => {
 		it( 're-initializes the value when props.modelValue changes', async () => {
 			const modelValueRef = ref<Value | undefined>( newStringValue( 'initial' ) );
 			const propertyRef = ref( createMockPropertyDefinition( { multiple: false } ) ) as Ref<MultiStringProperty>;
-			const composable = useStringValueInput( modelValueRef, propertyRef, mockEmit, mockPropertyType );
+			const composable = useStringValueInput( modelValueRef, propertyRef, mockEmit );
 
 			modelValueRef.value = newStringValue( 'changed' );
 			await nextTick();
@@ -236,7 +239,7 @@ describe( 'useStringValueInput', () => {
 			const propertyRef = ref( createMockPropertyDefinition( property ) ) as Ref<MultiStringProperty>;
 			const serverViolationsRef = ref<SubjectViolation[]>( violations );
 
-			const result = useStringValueInput( modelValueRef, propertyRef, emit, mockPropertyType, serverViolationsRef );
+			const result = useStringValueInput( modelValueRef, propertyRef, emit, serverViolationsRef );
 			return { ...result, serverViolationsRef };
 		};
 
@@ -266,7 +269,7 @@ describe( 'useStringValueInput', () => {
 			] );
 
 			const { fieldMessages } = useStringValueInput(
-				modelValueRef, propertyRef, mockEmit, mockPropertyType, serverViolationsRef,
+				modelValueRef, propertyRef, mockEmit, serverViolationsRef,
 			);
 			await nextTick();
 
@@ -381,7 +384,7 @@ describe( 'useStringValueInput', () => {
 			} ) ) as Ref<MultiStringProperty>;
 			const serverViolationsRef = ref<SubjectViolation[]>( [ violation( { code: 'invalid-url', valuePartIndex: 1 } ) ] );
 
-			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, mockPropertyType, serverViolationsRef );
+			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, serverViolationsRef );
 			await nextTick();
 			mockEmit.mockClear();
 
@@ -401,7 +404,7 @@ describe( 'useStringValueInput', () => {
 			} ) ) as Ref<MultiStringProperty>;
 			const serverViolationsRef = ref<SubjectViolation[]>( [ violation( { code: 'invalid-url', valuePartIndex: 1 } ) ] );
 
-			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, mockPropertyType, serverViolationsRef );
+			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, serverViolationsRef );
 			await nextTick();
 			mockEmit.mockClear();
 
@@ -418,7 +421,7 @@ describe( 'useStringValueInput', () => {
 			} ) ) as Ref<MultiStringProperty>;
 			const serverViolationsRef = ref<SubjectViolation[]>( [ violation( { code: 'unique-items', valuePartIndex: null } ) ] );
 
-			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, mockPropertyType, serverViolationsRef );
+			const { onInput } = useStringValueInput( modelValueRef, propertyRef, mockEmit, serverViolationsRef );
 			await nextTick();
 			mockEmit.mockClear();
 

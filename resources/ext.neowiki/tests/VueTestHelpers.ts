@@ -4,6 +4,7 @@ import { expect, onTestFinished, vi } from 'vitest';
 import { ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { NeoWikiTestServices } from './NeoWikiTestServices.ts';
+import { Service } from '@/NeoWikiServices.ts';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import LabelsInput from '@/components/SchemaEditor/LabelsInput.vue';
 import { useSortable, type UseSortableOptions } from '@/composables/useSortable.ts';
@@ -311,6 +312,11 @@ export function stubBadInput( input: DOMWrapper<Element>, badInput: boolean ): v
 /** The message an attributes editor holds the save with, as the property editor asks it. */
 export function unparseableAttributeMessage( attributesEditor: VueWrapper ): string | null {
 	return ( attributesEditor.vm as unknown as AttributesEditorExposes ).unparseableInputMessage?.() ?? null;
+}
+
+/** Services whose component registry gives each Property Type an icon named after it, such as `date icon`. */
+export function servicesWithTypeNamedIcons(): Record<string, unknown> {
+	return { [ Service.ComponentRegistry ]: { getIcon: ( type: string ): string => `${ type } icon` } };
 }
 
 export function createTestWrapper<TComponent extends DefineComponent<any, any, any>>(

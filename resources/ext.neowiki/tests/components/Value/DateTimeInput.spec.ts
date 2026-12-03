@@ -1,12 +1,11 @@
 import { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CdxField, CdxTextInput } from '@wikimedia/codex';
-import { cdxIconClock } from '@wikimedia/codex-icons';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import { newDateTimeProperty, DateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper, reportPartlyClearedDate } from '../../VueTestHelpers.ts';
+import { createTestWrapper, reportPartlyClearedDate, servicesWithTypeNamedIcons } from '../../VueTestHelpers.ts';
 import { toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion';
 
 describe( 'DateTimeInput', () => {
@@ -19,13 +18,13 @@ describe( 'DateTimeInput', () => {
 		} );
 	} );
 
-	function newWrapper( props: Partial<ValueInputProps<DateTimeProperty>> = {} ): VueWrapper {
+	function newWrapper( props: Partial<ValueInputProps<DateTimeProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
 		return createTestWrapper( DateTimeInput, {
 			modelValue: undefined,
 			label: 'Test Label',
 			property: newDateTimeProperty( {} ),
 			...props,
-		} );
+		}, services );
 	}
 
 	function findMessageCall( key: string ): unknown[] | undefined {
@@ -33,7 +32,7 @@ describe( 'DateTimeInput', () => {
 		return calls.find( ( call ) => call[ 0 ] === key );
 	}
 
-	it( 'renders a CdxTextInput with datetime-local input-type and clock start-icon', () => {
+	it( 'renders a CdxTextInput with datetime-local input-type', () => {
 		const wrapper = newWrapper();
 
 		expect( wrapper.findComponent( CdxField ).exists() ).toBe( true );
@@ -42,8 +41,13 @@ describe( 'DateTimeInput', () => {
 		const textInput = wrapper.findComponent( CdxTextInput );
 		expect( textInput.exists() ).toBe( true );
 		expect( textInput.props( 'inputType' ) ).toBe( 'datetime-local' );
-		expect( textInput.props( 'startIcon' ) ).toBe( cdxIconClock );
 		expect( wrapper.text() ).toContain( 'Test Label' );
+	} );
+
+	it( 'starts the field with the icon of the property\'s type', () => {
+		const wrapper = newWrapper( { property: { ...newDateTimeProperty( {} ), type: 'reviewedAt' } }, servicesWithTypeNamedIcons() );
+
+		expect( wrapper.findComponent( CdxTextInput ).props( 'startIcon' ) ).toBe( 'reviewedAt icon' );
 	} );
 
 	it( 'displays ISO modelValue as the host-local wall-clock in the input', () => {

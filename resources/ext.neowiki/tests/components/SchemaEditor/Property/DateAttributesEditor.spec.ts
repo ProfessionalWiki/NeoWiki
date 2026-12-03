@@ -1,12 +1,12 @@
 import { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CdxSelect } from '@wikimedia/codex';
+import { CdxSelect, CdxTextInput } from '@wikimedia/codex';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import DateTextInput from '@/components/Value/DateTextInput.vue';
 import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newDateProperty, DateProperty } from '@/domain/propertyTypes/Date';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { accessibleName, createTestWrapper, FieldProps, setupMwMock, unparseableAttributeMessage } from '../../../VueTestHelpers.ts';
+import { accessibleName, createTestWrapper, FieldProps, servicesWithTypeNamedIcons, setupMwMock, unparseableAttributeMessage } from '../../../VueTestHelpers.ts';
 
 describe( 'DateAttributesEditor', () => {
 	beforeEach( () => {
@@ -20,12 +20,20 @@ describe( 'DateAttributesEditor', () => {
 		} );
 	} );
 
-	function newWrapper( props: Partial<AttributesEditorProps<DateProperty>> = {} ): VueWrapper {
+	function newWrapper( props: Partial<AttributesEditorProps<DateProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
 		return createTestWrapper( DateAttributesEditor, {
 			property: newDateProperty( {} ),
 			...props,
-		} );
+		}, services );
 	}
+
+	it( 'starts the minimum and maximum fields with the icon of the property\'s type', () => {
+		const wrapper = newWrapper( { property: { ...newDateProperty( {} ), type: 'birthDate' } }, servicesWithTypeNamedIcons() );
+		const [ minimum, maximum ] = wrapper.findAllComponents( DateTextInput );
+
+		expect( minimum.findComponent( CdxTextInput ).props( 'startIcon' ) ).toBe( 'birthDate icon' );
+		expect( maximum.findComponent( CdxTextInput ).props( 'startIcon' ) ).toBe( 'birthDate icon' );
+	} );
 
 	// Types and leaves the field: unreadable text is reported once the editing ends.
 	async function typeInto( wrapper: VueWrapper, bound: string, text: string ): Promise<void> {

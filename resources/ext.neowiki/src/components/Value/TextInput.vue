@@ -37,11 +37,10 @@ import { CdxField, CdxIcon, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { toRef } from 'vue';
 import NeoMultiTextInput from '@/components/common/NeoMultiTextInput.vue';
-import { TextProperty, TextType } from '@/domain/propertyTypes/Text.ts';
+import { TextProperty } from '@/domain/propertyTypes/Text.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract';
 import { useStringValueInput } from '@/composables/useStringValueInput.ts';
 import { violationStatus } from '@/composables/useServerViolations.ts';
-import { NeoWikiServices } from '@/NeoWikiServices.ts';
 const props = withDefaults(
 	defineProps<ValueInputProps<TextProperty>>(),
 	{
@@ -52,8 +51,6 @@ const props = withDefaults(
 
 const emit = defineEmits<ValueInputEmits>();
 
-const propertyType = NeoWikiServices.getPropertyTypeRegistry().getType( TextType.typeName );
-
 const {
 	displayValues,
 	fieldMessages,
@@ -61,7 +58,7 @@ const {
 	startIcon,
 	onInput,
 	getCurrentValue
-} = useStringValueInput( toRef( props, 'modelValue' ), toRef( props, 'property' ), emit, propertyType, toRef( props, 'serverViolations' ) );
+} = useStringValueInput( toRef( props, 'modelValue' ), toRef( props, 'property' ), emit, toRef( props, 'serverViolations' ) );
 
 defineExpose<ValueInputExposes>( {
 	getCurrentValue: getCurrentValue

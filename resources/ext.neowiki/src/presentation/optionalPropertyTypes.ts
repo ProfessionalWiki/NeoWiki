@@ -4,7 +4,7 @@ import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import EdtfDisplay from '@/components/Value/EdtfDisplay.vue';
 import TextInput from '@/components/Value/TextInput.vue';
 import BooleanAttributesEditor from '@/components/SchemaEditor/Property/BooleanAttributesEditor.vue';
-import { cdxIconCalendar } from '@wikimedia/codex-icons';
+import { iconDateRange } from '@/assets/MaterialSymbols';
 
 const edtfType = new EdtfType();
 
@@ -19,7 +19,7 @@ export const OPTIONAL_PROPERTY_TYPES: readonly PropertyTypeRegistration[] = [
 		inputComponent: TextInput,
 		attributesEditor: BooleanAttributesEditor,
 		label: 'neowiki-property-type-edtf',
-		icon: cdxIconCalendar,
+		icon: iconDateRange,
 	},
 ];
 

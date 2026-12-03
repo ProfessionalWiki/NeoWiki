@@ -16,7 +16,7 @@
 		</template>
 		<NeoNativeInput
 			input-type="datetime-local"
-			:start-icon="cdxIconClock"
+			:start-icon="startIcon"
 			:model-value="internalInputValue"
 			:min="toLocalInputValue( props.property.minimum )"
 			:max="toLocalInputValue( props.property.maximum )"
@@ -31,9 +31,9 @@ import type { Value } from '@/domain/Value';
 </script>
 
 <script setup lang="ts">
-import { ref, shallowRef, toRef, watch } from 'vue';
+import { computed, ref, shallowRef, toRef, watch } from 'vue';
 import { CdxField, CdxIcon } from '@wikimedia/codex';
-import { cdxIconInfo, cdxIconClock } from '@wikimedia/codex-icons';
+import { cdxIconInfo } from '@wikimedia/codex-icons';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { DateTimeProperty, formatDateTimeForDisplay } from '@/domain/propertyTypes/DateTime.ts';
 import { fromLocalInputValue, toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion.ts';
@@ -41,6 +41,7 @@ import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/component
 import { useFieldServerViolation } from '@/composables/useFieldServerViolation.ts';
 import { useUnparseableInput } from '@/composables/useUnparseableInput.ts';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
+import { NeoWikiServices } from '@/NeoWikiServices.ts';
 
 const props = withDefaults(
 	defineProps<ValueInputProps<DateTimeProperty>>(),
@@ -51,6 +52,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<ValueInputEmits>();
+
+const componentRegistry = NeoWikiServices.getComponentRegistry();
+const startIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
 const { validationMessages, clearServerViolation } = useFieldServerViolation(
 	toRef( props, 'property' ),

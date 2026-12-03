@@ -67,8 +67,18 @@ import RelationInput from '@/components/Value/RelationInput.vue';
 import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver.ts';
 import { SubjectDeserializer } from '@/persistence/SubjectDeserializer.ts';
 import { Neo } from '@/Neo.ts';
-// import { cdxIconStringInteger } from '@/assets/CustomIcons.ts';
-import { cdxIconLink, cdxIconSearchCaseSensitive, cdxIconArticles, cdxIconListBullet, cdxIconMathematics, cdxIconClock, cdxIconCalendar, cdxIconCheck, cdxIconAlert, cdxIconLanguage } from '@wikimedia/codex-icons';
+import {
+	iconCalendarClock,
+	iconCheckBox,
+	iconChecklist,
+	iconConversionPath,
+	iconEvent,
+	iconExtensionOff,
+	iconLink,
+	iconMatchCase,
+	iconNumbers,
+	iconTranslate,
+} from '@/assets/MaterialSymbols.ts';
 import UnregisteredTypeValueDisplay from '@/components/Value/UnregisteredTypeValueDisplay.vue';
 import UnregisteredTypeValueInput from '@/components/Value/UnregisteredTypeValueInput.vue';
 import UnregisteredTypeAttributesEditor from '@/components/SchemaEditor/Property/UnregisteredTypeAttributesEditor.vue';
@@ -112,7 +122,7 @@ export class NeoWikiExtension {
 			valueEditor: TextInput,
 			attributesEditor: TextAttributesEditor,
 			label: 'neowiki-property-type-text',
-			icon: cdxIconSearchCaseSensitive,
+			icon: iconMatchCase,
 		} );
 
 		registry.registerType( UrlType.typeName, {
@@ -120,7 +130,7 @@ export class NeoWikiExtension {
 			valueEditor: UrlInput,
 			attributesEditor: UrlAttributesEditor,
 			label: 'neowiki-property-type-url',
-			icon: cdxIconLink,
+			icon: iconLink,
 		} );
 
 		registry.registerType( NumberType.typeName, {
@@ -129,7 +139,7 @@ export class NeoWikiExtension {
 			attributesEditor: NumberAttributesEditor,
 			displayAttributesEditor: NumberDisplayAttributesEditor,
 			label: 'neowiki-property-type-number',
-			icon: cdxIconMathematics,
+			icon: iconNumbers,
 		} );
 
 		registry.registerType( SelectType.typeName, {
@@ -137,7 +147,7 @@ export class NeoWikiExtension {
 			valueEditor: SelectInput,
 			attributesEditor: SelectAttributesEditor,
 			label: 'neowiki-property-type-select',
-			icon: cdxIconListBullet,
+			icon: iconChecklist,
 		} );
 
 		registry.registerType( RelationType.typeName, {
@@ -145,7 +155,7 @@ export class NeoWikiExtension {
 			valueEditor: RelationInput,
 			attributesEditor: RelationAttributesEditor,
 			label: 'neowiki-property-type-relation',
-			icon: cdxIconArticles,
+			icon: iconConversionPath,
 		} );
 
 		registry.registerType( DateTimeType.typeName, {
@@ -153,7 +163,7 @@ export class NeoWikiExtension {
 			valueEditor: DateTimeInput,
 			attributesEditor: DateTimeAttributesEditor,
 			label: 'neowiki-property-type-datetime',
-			icon: cdxIconClock,
+			icon: iconCalendarClock,
 		} );
 
 		registry.registerType( DateType.typeName, {
@@ -161,7 +171,7 @@ export class NeoWikiExtension {
 			valueEditor: DateInput,
 			attributesEditor: DateAttributesEditor,
 			label: 'neowiki-property-type-date',
-			icon: cdxIconCalendar,
+			icon: iconEvent,
 		} );
 
 		registry.registerType( MonolingualTextType.typeName, {
@@ -169,7 +179,7 @@ export class NeoWikiExtension {
 			valueEditor: MonolingualTextInput,
 			attributesEditor: MonolingualTextAttributesEditor,
 			label: 'neowiki-property-type-monolingualtext',
-			icon: cdxIconLanguage,
+			icon: iconTranslate,
 		} );
 
 		registry.registerType( BooleanType.typeName, {
@@ -177,7 +187,7 @@ export class NeoWikiExtension {
 			valueEditor: BooleanInput,
 			attributesEditor: BooleanAttributesEditor,
 			label: 'neowiki-property-type-boolean',
-			icon: cdxIconCheck,
+			icon: iconCheckBox,
 		} );
 
 		// Render any property type that is not registered (e.g. owned by a disabled
@@ -187,7 +197,7 @@ export class NeoWikiExtension {
 			valueEditor: UnregisteredTypeValueInput,
 			attributesEditor: UnregisteredTypeAttributesEditor,
 			label: 'neowiki-property-type-unregistered',
-			icon: cdxIconAlert,
+			icon: iconExtensionOff,
 		} );
 
 		return registry;

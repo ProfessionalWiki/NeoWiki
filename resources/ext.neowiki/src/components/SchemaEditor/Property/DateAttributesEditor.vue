@@ -18,6 +18,7 @@
 					<DateTextInput
 						ref="minimumField"
 						:model-value="minimumInput"
+						:icon="typeIcon"
 						@update:model-value="updateMinimum"
 					/>
 					<SeverityInput
@@ -42,6 +43,7 @@
 					<DateTextInput
 						ref="maximumField"
 						:model-value="maximumInput"
+						:icon="typeIcon"
 						@update:model-value="updateMaximum"
 					/>
 					<SeverityInput
@@ -87,9 +89,13 @@ import DateTextInput from '@/components/Value/DateTextInput.vue';
 import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
 import type { Severity } from '@/domain/Severity.ts';
+import { NeoWikiServices } from '@/NeoWikiServices.ts';
 
 const props = defineProps<AttributesEditorProps<DateProperty>>();
 const emit = defineEmits<AttributesEditorEmits<DateProperty>>();
+
+const componentRegistry = NeoWikiServices.getComponentRegistry();
+const typeIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
 const minimumField = ref<InstanceType<typeof DateTextInput> | null>( null );
 const maximumField = ref<InstanceType<typeof DateTextInput> | null>( null );
