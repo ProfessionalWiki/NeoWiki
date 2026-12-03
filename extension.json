@@ -192,7 +192,8 @@
 		"neowiki-mapping-edit",
 		"neowiki-query",
 		"neowiki-admin",
-		"neowiki-controlled-subject-edit"
+		"neowiki-controlled-subject-edit",
+		"neowiki-property-rename"
 	],
 
 	"GroupPermissions": {
@@ -206,7 +207,8 @@
 		},
 		"sysop": {
 			"neowiki-admin": true,
-			"neowiki-controlled-subject-edit": true
+			"neowiki-controlled-subject-edit": true,
+			"neowiki-property-rename": true
 		}
 	},
 
@@ -723,7 +725,23 @@
 				"neowiki-property-editor-labels",
 				"neowiki-property-editor-labels-description",
 				"neowiki-property-editor-name-taken",
-				"neowiki-property-editor-name-locked",
+				"neowiki-property-editor-rename",
+				"neowiki-property-editor-rename-label",
+				"neowiki-property-rename-title",
+				"neowiki-property-rename-new-name",
+				"neowiki-property-rename-safe",
+				"neowiki-property-rename-restores",
+				"neowiki-property-rename-breaking-title",
+				"neowiki-property-rename-breaking-subjects-count",
+				"neowiki-property-rename-breaking-subjects",
+				"neowiki-property-rename-breaking-references",
+				"neowiki-property-rename-use-label",
+				"neowiki-property-rename-confirm",
+				"neowiki-property-rename-copy",
+				"neowiki-property-rename-copied",
+				"neowiki-property-rename-copy-error",
+				"neowiki-property-rename-on-save",
+				"neowiki-property-rename-button",
 				"neowiki-property-name-not-canonical",
 				"neowiki-property-name-not-canonical-invisible",
 				"neowiki-property-name-empty",

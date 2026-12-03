@@ -24,4 +24,9 @@ export class RightsBasedSchemaPermissionHints implements SchemaPermissionHints {
 		const rights = await this.rightsFetcher.getRights();
 		return rights.includes( 'delete' ) && await this.canEditSchema( schemaName );
 	}
+
+	public async canRenameUsedProperties(): Promise<boolean> {
+		const rights = await this.rightsFetcher.getRights();
+		return rights.includes( 'neowiki-property-rename' );
+	}
 }

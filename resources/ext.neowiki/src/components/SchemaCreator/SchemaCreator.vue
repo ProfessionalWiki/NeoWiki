@@ -5,7 +5,7 @@
 		:initial-schema="baseSchema"
 		:subjects-are-dependent="subjectsAreDependent"
 		:opens-on-schema="true"
-		:subjects-may-use-schema="false"
+		:schema-is-new="true"
 		:schema-error="nameError"
 		@change="onChange"
 	>

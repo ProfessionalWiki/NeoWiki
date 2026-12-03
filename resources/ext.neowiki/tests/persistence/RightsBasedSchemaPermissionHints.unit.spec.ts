@@ -20,4 +20,12 @@ describe( 'RightsBasedSchemaPermissionHints', () => {
 		expect( await newHints( [ 'edit', 'neowiki-schema-edit', 'read' ] ).canDeleteSchema( 'Artist' ) ).toBe( false );
 	} );
 
+	it( 'offers renaming the properties of a Schema Subjects use with the right to rename them', async () => {
+		expect( await newHints( [ 'edit', 'neowiki-schema-edit', 'neowiki-property-rename' ] ).canRenameUsedProperties() ).toBe( true );
+	} );
+
+	it( 'does not offer renaming the properties of a Schema Subjects use with only the right to edit Schemas', async () => {
+		expect( await newHints( [ 'edit', 'neowiki-schema-edit', 'read' ] ).canRenameUsedProperties() ).toBe( false );
+	} );
+
 } );

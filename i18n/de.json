@@ -179,7 +179,7 @@
 	"neowiki-schema-editor-new-property-shortcut": "Eigenschaftsdefinition hinzufügen (Strg+Eingabetaste)",
 	"neowiki-schema-editor-delete-property": "Eigenschaftsdefinition löschen",
 	"neowiki-schema-editor-schema": "Schema",
-	"neowiki-schema-editor-subject-label": "Bezeichnung",
+	"neowiki-schema-editor-subject-label": "Subjektbezeichnung",
 	"neowiki-schema-editor-subject-label-help": "Jedes Subjekt hat eine optionale Bezeichnung für seinen Namen oder Titel. Du brauchst also keine Eigenschaft „Name“ oder „Titel“.",
 	"neowiki-schema-editor-optional-property-type": "$1 · Optional",
 	"neowiki-schema-editor-description": "Beschreibung",

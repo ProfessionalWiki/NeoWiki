@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { createSchema, pageJson, uniqueName } from '../wikiApi';
+import { createSchema, createSubjectPage, pageJson, uniqueName } from '../wikiApi';
 
 test( 'a new Schema saves a Relation property with its target Schema', async ( { page, request } ) => {
 	const targetName = uniqueName( 'Target' );
@@ -44,6 +44,43 @@ test( 'a Schema saves the labels given in the pane of its own row', async ( { pa
 	await expect( dialog ).toBeHidden();
 
 	expect( await pageJson( request, `Schema:${ schemaName }` ) ).toMatchObject( { labels: { en: 'Firm' } } );
+} );
+
+test( 'a property of a Schema that Subjects use is renamed once the rename is confirmed and the Schema saved', async ( { page, request } ) => {
+	const schemaName = uniqueName( 'Firm' );
+	await createSchema( request, schemaName, { Founded: { type: 'number' } } );
+	await createSubjectPage( request, {
+		pageTitle: uniqueName( 'Acme' ),
+		label: 'Acme',
+		schema: schemaName,
+		statements: { Founded: { propertyType: 'number', value: 1990 } }
+	} );
+
+	const dialog = await openSchemaEditor( page, schemaName );
+	await dialog.getByRole( 'button', { name: 'Rename property' } ).click();
+	const renameDialog = page.getByRole( 'dialog', { name: 'Rename property' } );
+	await renameDialog.getByRole( 'textbox', { name: 'New name' } ).fill( 'Date founded' );
+	const rename = renameDialog.getByRole( 'button', { name: 'Rename', exact: true } );
+	await expect( rename ).toBeDisabled();
+	await renameDialog.getByRole( 'textbox', { name: `To confirm, type ${ schemaName }/Founded` } ).fill( `${ schemaName }/Founded` );
+	await rename.click();
+	await dialog.getByRole( 'button', { name: 'Save schema' } ).click();
+	await expect( dialog ).toBeHidden();
+
+	const saved = await pageJson( request, `Schema:${ schemaName }` ) as { propertyDefinitions: Record<string, object> };
+	expect( Object.keys( saved.propertyDefinitions ) ).toEqual( [ 'Date founded' ] );
+} );
+
+test( 'closing the rename dialog gives the focus back to Rename', async ( { page, request } ) => {
+	const schemaName = uniqueName( 'Firm' );
+	await createSchema( request, schemaName, { Founded: { type: 'number' } } );
+
+	const dialog = await openSchemaEditor( page, schemaName );
+	const renameControl = dialog.getByRole( 'button', { name: 'Rename property' } );
+	await renameControl.click();
+	await page.getByRole( 'dialog', { name: 'Rename property' } ).getByRole( 'button', { name: 'Cancel' } ).click();
+
+	await expect( renameControl ).toBeFocused();
 } );
 
 // A menu opening past the bottom of the pane it is in escapes the pane's scrolling, as Codex intends for

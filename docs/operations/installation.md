@@ -284,6 +284,11 @@ not. Administrators have it by default; grant it to whoever maintains your contr
 `importupload` or `mergehistory` can change Controlled Subjects without it, as can maintenance scripts that write as a
 system user.
 
+`neowiki-property-rename` makes the Schema editor offer renaming the properties of a Schema that has Subjects. The
+Subjects' values of a renamed property stop showing until it gets its old name back. Administrators have it by default.
+For a Schema without Subjects, the editor offers renaming to everyone who can edit the Schema. The right controls
+nothing else: anyone who can edit a Schema can rename its properties by editing its JSON or through the REST API.
+
 `neowiki-query` gates the query surfaces; see [Permissions](../api/query-api.md#permissions). The remaining rights —
 `neowiki-schema-edit`, `neowiki-layout-edit` and `neowiki-mapping-edit` — gate editing in NeoWiki's own namespaces and
 are granted to logged-in users.

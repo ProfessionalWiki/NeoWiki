@@ -17,7 +17,7 @@
 			<SchemaEditor
 				ref="schemaEditor"
 				:initial-schema="initialSchema"
-				:subjects-may-use-schema="subjectsMayUseSchema"
+				:schema-is-new="false"
 				@change="markChanged"
 			>
 				<template #schema>
@@ -65,6 +65,14 @@
 		/>
 
 		<!-- Mounted only while open: Codex stacks dialogs in mount order. -->
+		<PropertyRenameDialog
+			v-if="propertyToRename !== null"
+			:schema-name="props.initialSchema.getName()"
+			:property="propertyToRename"
+			:subjects-may-use-schema="subjectsMayUseSchema"
+			@rename="propertyRenamed"
+			@close="closePropertyRename"
+		/>
 		<SchemaCreatorDialog
 			v-if="stackedSchemaName !== null"
 			:open="true"
@@ -82,6 +90,7 @@ import SummaryAction from '@/components/common/SummaryAction.vue';
 import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
 import SubjectsAreControlledInput from '@/components/SchemaEditor/SubjectsAreControlledInput.vue';
+import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog.vue';
 import { CdxDialog, CdxField, CdxTextArea } from '@wikimedia/codex';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { Schema } from '@/domain/Schema.ts';
@@ -91,6 +100,7 @@ import { useCloseConfirmation } from '@/composables/useCloseConfirmation.ts';
 import { useSchemaCreation } from '@/composables/useSchemaCreation.ts';
 import { useSaveGuard } from '@/composables/useSaveGuard.ts';
 import { useSubjectsMayUseSchema } from '@/composables/useSubjectsMayUseSchema.ts';
+import { usePropertyRenaming } from '@/composables/usePropertyRenaming.ts';
 
 export type SchemaSaveHandler = ( schema: Schema, comment: string ) => Promise<void>;
 
@@ -146,6 +156,12 @@ watch( () => props.open, ( isOpen ) => {
 } );
 
 const subjectsMayUseSchema = useSubjectsMayUseSchema( () => props.initialSchema.getName(), () => props.open );
+
+const {
+	propertyToRename,
+	renamed: propertyRenamed,
+	closed: closePropertyRename
+} = usePropertyRenaming( subjectsMayUseSchema );
 
 const { saving, save: handleSave } = useSaveGuard( writeSchema );
 

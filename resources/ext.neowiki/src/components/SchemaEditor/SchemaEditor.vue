@@ -47,7 +47,7 @@
 				:key="propertyEditorKey"
 				:property="selectedProperty as PropertyDefinition"
 				:other-property-names="otherPropertyNames"
-				:name-locked="selectedNameLocked"
+				:saved-name="selectedSavedName"
 				@update:property-definition="onPropertyUpdated"
 			/>
 			<template v-else>
@@ -92,11 +92,8 @@ const props = withDefaults( defineProps<{
 	subjectsAreDependent?: boolean | null;
 	/** Opens on the Schema's own row, for a host whose fields there come first. */
 	opensOnSchema?: boolean;
-	/**
-	 * Whether Subjects may hold values under the names of the properties the Schema opens with. Renaming one of those
-	 * properties would hide its values, so their names cannot change.
-	 */
-	subjectsMayUseSchema: boolean;
+	/** The Schema is being created, so the properties it opens with have not been saved. */
+	schemaIsNew: boolean;
 	/** A problem the host's fields show, marked on the Schema's row: they are out of sight while another row is selected. */
 	schemaError?: string | null;
 }>(), {
@@ -128,8 +125,22 @@ const PROPERTY_LIST_SIZE: Omit<StartPaneOptions, 'resizeLabel'> = {
 
 const currentSchema = ref<Schema>( props.initialSchema );
 
-// A property added under one of these names is a new property, whose name can change.
-const deletedPropertyNames = ref<string[]>( [] );
+// The properties the Schema was saved with, from the name each has now to the one it was saved with: a rename carries
+// its entry along, a deletion drops it. No other property can take a name while the one holding it is there, so the
+// name identifies the property. Not a name the wiki refuses: the Schema cannot be saved until that name changes, so it
+// is typed over like the name of a property added since.
+const savedNames = ref( savedNamesOf( props.initialSchema ) );
+
+function savedNamesOf( schema: Schema ): Map<string, string> {
+	if ( props.schemaIsNew ) {
+		return new Map();
+	}
+
+	const names = propertyNamesOf( schema );
+	const refusedNames = new Set( propertyNameProblemsInSchema( names ).map( ( problem ) => problem.name ) );
+
+	return new Map( names.filter( ( name ) => !refusedNames.has( name ) ).map( ( name ) => [ name, name ] ) );
+}
 
 const subjectsAreDependent = computed( (): boolean =>
 	props.subjectsAreDependent ?? currentSchema.value.subjectsAreDependent() );
@@ -166,8 +177,8 @@ function openingRow(): PropertyListRow {
 	return props.opensOnSchema ? SCHEMA_ROW : defaultRow();
 }
 
-// The first property's row, else the Label row, else the Schema's own, which is always there. Dependent Subjects
-// have no label.
+// The first property's row, else the Subject label row, else the Schema's own, which is always there. Dependent
+// Subjects have no label.
 function defaultRow(): PropertyListRow {
 	const firstProperty = [ ...currentSchema.value.getPropertyDefinitions() ][ 0 ];
 
@@ -183,7 +194,7 @@ const createdPropertyName = ref<string | undefined>();
 
 watch( () => props.initialSchema, ( schema ) => {
 	currentSchema.value = schema;
-	deletedPropertyNames.value = [];
+	savedNames.value = savedNamesOf( schema );
 	select( openingRow() );
 	touchedPropertyNames.value.clear();
 } );
@@ -193,11 +204,11 @@ const propertyList = ref<PropertyListExposes | null>( null );
 
 useEscapeLayer( detail, true, () => propertyList.value?.focusSelectedRow() );
 
-// The selected row's first field takes the focus once the row is opened. The Label row's pane has no field, so the
-// focus goes to the row.
+// The selected row's first field takes the focus once the row is opened. The Subject label row's pane has no field, so
+// the focus goes to the row.
 function focusDetail(): void {
 	if ( selection.value.kind === 'property' ) {
-		propertyDefinitionEditor.value?.focusName( selectedPropertyName.value === createdPropertyName.value );
+		propertyDefinitionEditor.value?.focusFirstField( selectedPropertyName.value === createdPropertyName.value );
 	} else if ( selection.value.kind === 'schema' ) {
 		focusSchemaFields();
 	} else {
@@ -244,22 +255,8 @@ const otherPropertyNames = computed( (): string[] =>
 	propertyNames.value.filter( ( name ) => name !== selectedPropertyName.value )
 );
 
-// The properties the Schema opens with, while it holds them. Not a name the wiki refuses: the Schema cannot be saved
-// until that name changes.
-const lockedPropertyNames = computed( (): string[] => {
-	if ( !props.subjectsMayUseSchema ) {
-		return [];
-	}
-
-	const storedNames = propertyNamesOf( props.initialSchema );
-	const refusedNames = new Set( propertyNameProblemsInSchema( storedNames ).map( ( problem ) => problem.name ) );
-
-	return storedNames.filter( ( name ) => !refusedNames.has( name ) && !deletedPropertyNames.value.includes( name ) );
-} );
-
-// No other property can take a locked name while the one holding it is there, so the name identifies the property.
-const selectedNameLocked = computed( (): boolean =>
-	selectedPropertyName.value !== undefined && lockedPropertyNames.value.includes( selectedPropertyName.value ) );
+const selectedSavedName = computed( (): string | null =>
+	selectedPropertyName.value === undefined ? null : savedNames.value.get( selectedPropertyName.value ) ?? null );
 
 function moveSelectionTo( row: PropertyListRow ): void {
 	if ( !isSelected( row ) ) {
@@ -371,7 +368,7 @@ function onPropertyDeleted( name: PropertyName ): void {
 	const index = names.indexOf( name.toString() );
 
 	currentSchema.value = currentSchema.value.withRemovedPropertyDefinition( name );
-	deletedPropertyNames.value = [ ...deletedPropertyNames.value, name.toString() ];
+	savedNames.value.delete( name.toString() );
 
 	if ( deletedSelected ) {
 		const neighbour = names[ index + 1 ] ?? names[ index - 1 ];
@@ -403,9 +400,22 @@ function onPropertyUpdated( updatedProperty: PropertyDefinition ): void {
 		touchedPropertyNames.value.add( updatedProperty.name.toString() );
 	}
 
+	if ( selectedPropertyName.value !== undefined ) {
+		carrySavedName( selectedPropertyName.value, updatedProperty.name.toString() );
+	}
+
 	// Renamed in place: the editor showing it stays.
 	selection.value = propertyRow( updatedProperty.name.toString() );
 	emit( 'change' );
+}
+
+function carrySavedName( from: string, to: string ): void {
+	const savedName = savedNames.value.get( from );
+
+	if ( savedName !== undefined && from !== to ) {
+		savedNames.value.delete( from );
+		savedNames.value.set( to, savedName );
+	}
 }
 
 function propertyExists( name: string | undefined ): boolean {

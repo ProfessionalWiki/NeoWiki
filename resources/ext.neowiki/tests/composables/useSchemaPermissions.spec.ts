@@ -10,6 +10,7 @@ function permissionsFor( mayDelete: boolean ): SchemaPermissions {
 		canCreateSchemas: async () => true,
 		canEditSchema: async () => true,
 		canDeleteSchema: async () => mayDelete,
+		canRenameUsedProperties: async () => false,
 	};
 	let permissions: SchemaPermissions | undefined;
 
