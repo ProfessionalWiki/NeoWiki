@@ -61,6 +61,16 @@ describe( 'FrontendRegistrar', () => {
 		expect( componentRegistry.getDisplayAttributesEditor( 'gauge' ) ).toBe( displayAttributesEditor );
 	} );
 
+	it( 'inserts the value text a type gives into the component registry', () => {
+		const componentRegistry = new TypeSpecificComponentRegistry();
+		const registrar = new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry() );
+		const valueText = (): string => 'a year';
+
+		registrar.registerPropertyType( { ...registration( 'year' ), valueText } );
+
+		expect( componentRegistry.getValueText( 'year' ) ).toBe( valueText );
+	} );
+
 	it( 'inserts a registered view type into the view type registry', () => {
 		const viewTypeRegistry = new ViewTypeRegistry();
 		const registrar = new FrontendRegistrar(

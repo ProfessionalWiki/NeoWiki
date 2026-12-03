@@ -15,22 +15,22 @@ class EdtfHumanizerTest extends TestCase {
 	private EdtfHumanizer $humanizer;
 
 	protected function setUp(): void {
-		$this->humanizer = new EdtfHumanizer();
+		$this->humanizer = new EdtfHumanizer( 'en' );
 	}
 
 	public function testInvalidStringReturnsNull(): void {
-		$this->assertNull( $this->humanizer->humanize( 'not-a-date', 'en' ) );
+		$this->assertNull( $this->humanizer->humanize( 'not-a-date' ) );
 	}
 
 	public function testUncertainDateReturnsHumanization(): void {
-		$humanized = $this->humanizer->humanize( '1985?', 'en' );
+		$humanized = $this->humanizer->humanize( '1985?' );
 
 		$this->assertNotNull( $humanized );
 		$this->assertNotSame( '1985?', $humanized );
 	}
 
 	public function testSetReturnsHumanization(): void {
-		$humanized = $this->humanizer->humanize( '{2010,2015..2020}', 'en' );
+		$humanized = $this->humanizer->humanize( '{2010,2015..2020}' );
 
 		$this->assertNotNull( $humanized );
 		$this->assertStringContainsString( '2010', $humanized );

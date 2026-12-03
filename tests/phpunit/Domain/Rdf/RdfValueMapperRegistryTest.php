@@ -141,6 +141,18 @@ class RdfValueMapperRegistryTest extends TestCase {
 		);
 	}
 
+	public function testEdtfMapsEachPartToOneLiteralOfTheLibraryOfCongressEdtfDatatype(): void {
+		$edtf = new Iri( 'http://id.loc.gov/datatypes/edtf/EDTF' );
+
+		$this->assertEquals(
+			[
+				new Literal( '1850~', $edtf ),
+				new Literal( '1984-06-15', $edtf ),
+			],
+			RdfValueMapperRegistry::mapEdtf( new StringValue( '1850~', '1984-06-15' ) )
+		);
+	}
+
 	public function testMonolingualTextMapsEachPartToALiteralTaggedWithItsOwnLanguage(): void {
 		$langString = new Iri( 'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString' );
 

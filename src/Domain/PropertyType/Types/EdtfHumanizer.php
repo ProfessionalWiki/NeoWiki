@@ -5,18 +5,24 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 
 use EDTF\EdtfFactory;
+use EDTF\StructuredHumanizer;
 
 class EdtfHumanizer {
 
-	public function humanize( string $edtfString, string $language ): ?string {
-		$parsingResult = EdtfFactory::newParser()->parse( $edtfString );
+	private readonly StructuredHumanizer $humanizer;
 
-		if ( !$parsingResult->isValid() ) {
+	public function __construct( string $language ) {
+		$this->humanizer = EdtfFactory::newStructuredHumanizerForLanguage( $language, 'en' );
+	}
+
+	public function humanize( string $edtfString ): ?string {
+		$edtf = EdtfType::parse( $edtfString );
+
+		if ( $edtf === null ) {
 			return null;
 		}
 
-		$humanization = EdtfFactory::newStructuredHumanizerForLanguage( $language, 'en' )
-			->humanize( $parsingResult->getEdtfValue() );
+		$humanization = $this->humanizer->humanize( $edtf );
 
 		if ( !$humanization->wasHumanized() ) {
 			return null;

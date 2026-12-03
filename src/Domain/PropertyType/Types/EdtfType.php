@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 
 use EDTF\EdtfFactory;
+use EDTF\EdtfValue;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\EdtfProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
@@ -14,6 +15,7 @@ use ProfessionalWiki\NeoWiki\Domain\Validation\Violation;
 use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\ValueType;
+use TypeError;
 
 class EdtfType implements PropertyType {
 
@@ -56,6 +58,20 @@ class EdtfType implements PropertyType {
 		}
 
 		return [ new Violation( propertyName: null, code: 'invalid-edtf', severity: Severity::Error ) ];
+	}
+
+	/**
+	 * Null for a value that is not EDTF, including one the library fails on, such as a winter season of a year at PHP's
+	 * integer limit: `9223372036854775807-24`.
+	 */
+	public static function parse( string $value ): ?EdtfValue {
+		try {
+			$parsingResult = EdtfFactory::newParser()->parse( $value );
+		} catch ( TypeError ) {
+			return null;
+		}
+
+		return $parsingResult->isValid() ? $parsingResult->getEdtfValue() : null;
 	}
 
 	public function searchText( NeoValue $value, ?PropertyDefinition $definition ): array {

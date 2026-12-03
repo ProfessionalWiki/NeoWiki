@@ -11,18 +11,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { ValueType } from '@/domain/Value.ts';
 import type { EdtfProperty } from '@/domain/propertyTypes/Edtf.ts';
-import { userLanguageTag } from '@/presentation/languages.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { ValueDisplayProps } from '@/components/Value/ValueDisplayContract.ts';
 
 const props = defineProps<ValueDisplayProps<EdtfProperty>>();
 
-const language = userLanguageTag();
-
-const edtfHumanizer = NeoWikiServices.getEdtfHumanizer();
+const edtfReadings = NeoWikiServices.getEdtfReadings();
 
 const parts = computed( (): string[] => {
 	if ( props.value.type !== ValueType.String ) {
@@ -31,20 +28,7 @@ const parts = computed( (): string[] => {
 	return props.value.parts.filter( ( part ) => part.trim() !== '' );
 } );
 
-const readings = ref<( string | null )[]>( [] );
-
-let requestId = 0;
-
-watch( parts, async ( current ) => {
-	const request = ++requestId;
-	const results = await Promise.all(
-		current.map( ( part ) => edtfHumanizer.humanize( part, language )
-			.catch( () => null ) )
-	);
-	if ( request === requestId ) {
-		readings.value = results;
-	}
-}, { immediate: true } );
+const readings = computed( (): ( string | null )[] => parts.value.map( ( part ) => edtfReadings.readingOf( part ) ) );
 </script>
 
 <style lang="less">

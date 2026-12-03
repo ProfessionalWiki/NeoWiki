@@ -131,7 +131,7 @@ class Neo4jSubjectUpdater {
 		$subject = $pageSubject->subject;
 
 		$properties = $this->statementsToNodeProperties( $subject->getStatements() )
-			+ $this->latestDateProperties( $subject->getStatements(), $pageSubject->schema );
+			+ $this->suffixedProperties( $subject->getStatements(), $pageSubject->schema );
 
 		// Assigned rather than array_merge()d: a property named like a decimal integer is an int
 		// key by then, and array_merge() renumbers those, which would file its value under a
@@ -214,22 +214,25 @@ class Neo4jSubjectUpdater {
 	}
 
 	/**
-	 * The node properties holding the latest day of each date, next to the earliest days under the date's own
-	 * name. A Property can carry the name the latest days would get, and then keeps it. The Schema is asked as
-	 * well as the Statements, so that a Subject leaving that Property empty does not get the latest days under
-	 * its name.
+	 * The node properties a Statement's Property Type writes beside the Statement's own, under its Property's name
+	 * followed by a suffix, such as the latest day of each date. A Property can carry such a name, and then keeps it.
+	 * The Schema is asked as well as the Statements, so that a Subject leaving that Property empty does not get the
+	 * suffixed values under its name.
 	 *
 	 * @return array<string, mixed>
 	 */
-	public function latestDateProperties( StatementList $statements, Schema $schema ): array {
+	public function suffixedProperties( StatementList $statements, Schema $schema ): array {
 		$properties = [];
 
 		foreach ( $statements->asArray() as $statement ) {
-			$latestDates = $this->valueBuilderRegistry->buildLatestDates( $statement->getPropertyType(), $statement->getValue() );
-			$name = $statement->getPropertyName()->text . Neo4jValueBuilderRegistry::LATEST_DATE_SUFFIX;
+			$values = $this->valueBuilderRegistry->buildSuffixedValues( $statement->getPropertyType(), $statement->getValue() );
 
-			if ( $latestDates !== null && !$schema->hasProperty( $name ) && $statements->getStatement( new PropertyName( $name ) ) === null ) {
-				$properties[$name] = $latestDates;
+			foreach ( $values as $suffix => $value ) {
+				$name = $statement->getPropertyName()->text . $suffix;
+
+				if ( !$schema->hasProperty( $name ) && $statements->getStatement( new PropertyName( $name ) ) === null ) {
+					$properties[$name] = $value;
+				}
 			}
 		}
 

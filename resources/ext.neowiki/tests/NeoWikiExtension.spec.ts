@@ -31,6 +31,13 @@ describe( 'NeoWikiExtension registry caching', () => {
 		expect( NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry().getPropertyTypes() ).not.toContain( 'edtf' );
 	} );
 
+	it( 'returns the same EdtfReadings instance on repeated calls so a page reads its EDTF values in one batch', () => {
+		setupMwMock( { functions: [ 'config', 'language', 'util' ] } );
+		const ext = NeoWikiExtension.getInstance();
+		expect( ext.getEdtfReadings() )
+			.toBe( ext.getEdtfReadings() );
+	} );
+
 	it( 'returns the same ViewTypeRegistry instance on repeated calls so extension registrations persist', () => {
 		const ext = NeoWikiExtension.getInstance();
 		expect( ext.getViewTypeRegistry() )

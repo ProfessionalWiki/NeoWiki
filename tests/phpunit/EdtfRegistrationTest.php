@@ -4,6 +4,8 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests;
 
+use Laudis\Neo4j\Types\Date;
+use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 
 /**
@@ -52,6 +54,18 @@ class EdtfRegistrationTest extends NeoWikiIntegrationTestCase {
 		$this->setEdtfEnabled( false );
 
 		$this->assertFalse( NeoWikiExtension::getInstance()->getValueBuilderRegistry()->hasBuilder( 'edtf' ) );
+	}
+
+	public function testEdtfValuesGetTheirEarliestAndLatestDaysInNeo4jWhereTheWikiEnablesIt(): void {
+		$this->setEdtfEnabled( true );
+
+		$this->assertEquals(
+			[
+				'_earliest' => [ new Date( -43829 ) ], // 1850-01-01
+				'_latest' => [ new Date( -43465 ) ], // 1850-12-31
+			],
+			NeoWikiExtension::getInstance()->getValueBuilderRegistry()->buildSuffixedValues( 'edtf', new StringValue( '1850~' ) )
+		);
 	}
 
 	private function setEdtfEnabled( bool $enabled ): void {

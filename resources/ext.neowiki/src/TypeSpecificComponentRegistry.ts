@@ -1,11 +1,13 @@
 import type { Component } from 'vue';
 import type { Icon } from '@wikimedia/codex-icons';
+import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 
 export interface TypeSpecificStuff {
 	valueDisplayComponent: Component;
 	valueEditor: Component;
 	attributesEditor: Component;
 	displayAttributesEditor?: Component;
+	valueText?: PropertyTypeRegistration[ 'valueText' ];
 	label: string;
 	icon: Icon;
 }
@@ -76,6 +78,10 @@ export class TypeSpecificComponentRegistry {
 	 */
 	public getDisplayAttributesEditor( propertyType: string ): Component | undefined {
 		return this.resolveType( propertyType ).displayAttributesEditor;
+	}
+
+	public getValueText( propertyType: string ): PropertyTypeRegistration[ 'valueText' ] {
+		return this.typeMap.get( propertyType )?.valueText;
 	}
 
 	public getPropertyTypes(): string[] {

@@ -52,6 +52,8 @@ import { RestSubjectRepository } from '@/persistence/RestSubjectRepository.ts';
 import { SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import { EdtfHumanizer } from '@/domain/EdtfHumanizer.ts';
 import { RestEdtfHumanizer } from '@/persistence/RestEdtfHumanizer.ts';
+import { EdtfReadings } from '@/presentation/EdtfReadings.ts';
+import { userLanguageTag } from '@/presentation/languages.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
 import { RestSubjectLabelSearch } from '@/persistence/RestSubjectLabelSearch.ts';
 import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts';
@@ -329,7 +331,14 @@ export class NeoWikiExtension {
 		);
 	}
 
-	public getEdtfHumanizer(): EdtfHumanizer {
+	private edtfReadings: EdtfReadings | undefined;
+
+	public getEdtfReadings(): EdtfReadings {
+		this.edtfReadings ??= new EdtfReadings( this.getEdtfHumanizer(), userLanguageTag() );
+		return this.edtfReadings;
+	}
+
+	private getEdtfHumanizer(): EdtfHumanizer {
 		return new RestEdtfHumanizer(
 			this.getMediaWiki().util.wikiScript( 'rest' ),
 			this.newHttpClient(),

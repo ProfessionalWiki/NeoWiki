@@ -157,16 +157,16 @@ class Neo4jValueBuilderRegistryTest extends TestCase {
 		);
 	}
 
-	public function testLatestDatesHoldTheLatestDayOfEachDate(): void {
+	public function testDateValuesWriteTheLatestDayOfEachDateUnderLatest(): void {
 		$registry = Neo4jValueBuilderRegistry::withCoreBuilders();
 
 		$this->assertEquals(
-			[
+			[ '_latest' => [
 				new Date( 5478 ), // 1984-12-31
 				new Date( 5294 ), // 1984-06-30
 				new Date( 5279 ), // 1984-06-15
-			],
-			$registry->buildLatestDates( 'date', new StringValue( '1984', '1984-06', '1984-06-15' ) )
+			] ],
+			$registry->buildSuffixedValues( 'date', new StringValue( '1984', '1984-06', '1984-06-15' ) )
 		);
 	}
 
@@ -174,15 +174,48 @@ class Neo4jValueBuilderRegistryTest extends TestCase {
 		$registry = Neo4jValueBuilderRegistry::withCoreBuilders();
 
 		$this->assertEquals(
-			[ new Date( 5478 ), new Date( 5294 ) ],
-			$registry->buildLatestDates( 'date', new StringValue( '1984', 'not a date', '1984-06' ) )
+			[ '_latest' => [ new Date( 5478 ), new Date( 5294 ) ] ],
+			$registry->buildSuffixedValues( 'date', new StringValue( '1984', 'not a date', '1984-06' ) )
 		);
 	}
 
-	public function testOtherPropertyTypesHaveNoLatestDates(): void {
+	public function testOtherCorePropertyTypesWriteNoSuffixedValues(): void {
 		$registry = Neo4jValueBuilderRegistry::withCoreBuilders();
 
-		$this->assertNull( $registry->buildLatestDates( 'text', new StringValue( 'hello' ) ) );
+		$this->assertSame( [], $registry->buildSuffixedValues( 'text', new StringValue( 'hello' ) ) );
+	}
+
+	public function testSuffixedBuildersOfAPropertyTypeAreKeyedBySuffix(): void {
+		$registry = new Neo4jValueBuilderRegistry();
+		$registry->registerSuffixedBuilder( 'shape', '_sides', static fn( $value ): array => [ 4 ] );
+		$registry->registerSuffixedBuilder( 'color', '_hex', static fn( $value ): array => [ '#00ff00' ] );
+		$registry->registerSuffixedBuilder( 'color', '_name', static fn( $value ): array => [ 'green' ] );
+		$registry->registerSuffixedBuilder( 'size', '_inches', static fn( $value ): array => [ 12 ] );
+
+		$this->assertSame(
+			[ '_hex' => [ '#00ff00' ], '_name' => [ 'green' ] ],
+			$registry->buildSuffixedValues( 'color', new StringValue( 'green' ) )
+		);
+	}
+
+	public function testEdtfEarliestDaysHoldTheEarliestDayOfEachValueWithBothEnds(): void {
+		$this->assertEquals(
+			[
+				new Date( -43829 ), // 1850-01-01
+				new Date( 5265 ), // 1984-06-01
+			],
+			Neo4jValueBuilderRegistry::buildEdtfEarliestDays( new StringValue( '1850~', '../1900', '1984-06' ) )
+		);
+	}
+
+	public function testEdtfLatestDaysHoldTheLatestDayOfEachValueWithBothEnds(): void {
+		$this->assertEquals(
+			[
+				new Date( -43465 ), // 1850-12-31
+				new Date( 5294 ), // 1984-06-30
+			],
+			Neo4jValueBuilderRegistry::buildEdtfLatestDays( new StringValue( '1850~', '../1900', '1984-06' ) )
+		);
 	}
 
 	public function testDateBuilderDropsValuesThatAreNotIsoDates(): void {

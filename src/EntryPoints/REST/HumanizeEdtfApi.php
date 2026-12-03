@@ -6,7 +6,6 @@ namespace ProfessionalWiki\NeoWiki\EntryPoints\REST;
 
 use MediaWiki\Rest\Response;
 use MediaWiki\Rest\SimpleHandler;
-use MediaWiki\Rest\StringStream;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\EdtfHumanizer;
 use Wikimedia\ParamValidator\ParamValidator;
 
@@ -16,15 +15,17 @@ class HumanizeEdtfApi extends SimpleHandler {
 
 	public function run(): Response {
 		$params = $this->getValidatedParams();
+		$humanizer = new EdtfHumanizer( $params['language'] );
 
-		$response = $this->getResponseFactory()->create();
-		$response->setBody( new StringStream( json_encode( [
-			'value' => $params['value'],
-			'humanized' => ( new EdtfHumanizer() )->humanize( $params['value'], $params['language'] ),
-		] ) ) );
-		$response->setHeader( 'Content-Type', 'application/json' );
+		$values = array_map(
+			static fn( string $value ): array => [
+				'value' => $value,
+				'humanized' => $humanizer->humanize( $value ),
+			],
+			$params['value']
+		);
 
-		return $response;
+		return $this->getResponseFactory()->createJson( [ 'values' => $values ] );
 	}
 
 	public function getParamSettings(): array {
@@ -32,8 +33,9 @@ class HumanizeEdtfApi extends SimpleHandler {
 			'value' => [
 				self::PARAM_SOURCE => 'query',
 				ParamValidator::PARAM_TYPE => 'string',
+				ParamValidator::PARAM_ISMULTI => true,
 				ParamValidator::PARAM_REQUIRED => true,
-				self::PARAM_DESCRIPTION => 'EDTF value to humanize, e.g. "1985?" or "{2010,2015..2020}".',
+				self::PARAM_DESCRIPTION => 'EDTF values to humanize, separated by "|", e.g. "1985?|{2010,2015..2020}".',
 			],
 			'language' => [
 				self::PARAM_SOURCE => 'query',

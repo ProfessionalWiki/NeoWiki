@@ -49,6 +49,17 @@ readonly class NeoWikiRegistrar {
 	}
 
 	/**
+	 * Registers a Neo4j node property that a Statement of the Property Type writes beside its own, under its
+	 * Property's name followed by the suffix. Where the Schema or the Subject has a Property of that name, the node
+	 * property holds that Property instead.
+	 *
+	 * @param callable(NeoValue): mixed $builder
+	 */
+	public function addNeo4jSuffixedValueBuilder( string $propertyTypeName, string $suffix, callable $builder ): void {
+		$this->valueBuilderRegistry->registerSuffixedBuilder( $propertyTypeName, $suffix, $builder );
+	}
+
+	/**
 	 * Registers how a Property Type's value projects to RDF terms for the native RDF export: a list of
 	 * literals, or IRIs for values that denote a resource.
 	 *

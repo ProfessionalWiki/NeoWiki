@@ -96,8 +96,11 @@ The PropertyType determines the value's Neo4j type:
 | `relation` | stored as a [relationship](#typed-relations), not a node property |
 
 A `date` Statement also writes `<Property Name>_latest`, the latest day of each value in the same order: `Born: 1984`
-gives `Born: [1984-01-01]` and `Born_latest: [1984-12-31]`. Where the Schema or the Subject has a Property of that
-name, the key holds that Property instead.
+gives `Born: [1984-01-01]` and `Born_latest: [1984-12-31]`. An `edtf` Statement also writes `<Property Name>_earliest`
+and `<Property Name>_latest`: the earliest and latest day of each value that has both, the two lists in the same order
+but not aligned with the values. `Created: ['../1900', '1850~']` gives `Created_earliest: [1850-01-01]` and
+`Created_latest: [1850-12-31]`. Open intervals and values reaching past the year ±999,999,999 get no days. Where the
+Schema or the Subject has a Property of such a name, the key holds that Property instead.
 
 A Property cannot be named after a fixed property: their names are [reserved](schema-format.md#property-names). Names
 are case-sensitive, so `s.name` is the Subject's label and `s.Name` a Property named "Name".

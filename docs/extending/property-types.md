@@ -36,6 +36,10 @@ For Neo4j, register a builder that converts the Value to Neo4j scalars under the
 $registrar->addNeo4jValueBuilder( ColorType::NAME, static fn ( $value ) => $value->toScalars() );
 ```
 
+To write more node properties beside it, register a builder per suffix with
+`NeoWikiRegistrar::addNeo4jSuffixedValueBuilder( $propertyTypeName, $suffix, $builder )`: its result goes under the
+Property Name followed by the suffix, as the [`_latest` days of a `date`](../api/graph-model.md#dynamic-properties) do.
+
 For the [RDF export](../api/rdf-export.md), register a mapper under the Property Type name with
 `NeoWikiRegistrar::addRdfValueMapper()`. It receives the Statement's `NeoValue` and returns a list of RDF terms —
 `Literal`s, or `Iri`s for values that denote a resource, as the built-in `url` mapper does — one per value part.
@@ -87,7 +91,7 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 
 The registration object's shape is defined by
 [`PropertyTypeRegistration.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/PropertyTypeRegistration.ts); every field is required but
-`displayAttributesEditor`, including `attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
+`displayAttributesEditor` and `valueText`, including `attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
 `PropertyType::getTypeName()`; `createPropertyDefinitionFromJson( base, json )` extends the common definition `base`
 with the type-specific fields your `PropertyDefinition` class serializes; `label` is a message key your module
 registers. The components conform to
@@ -105,6 +109,8 @@ component.
 An input shows the property's description through `nw.InfoButton`, placed outside its label and after it, with an
 `nw.InfoButtonSpace` right after the label text and an `nw.InfoButtonText` in the field's description slot, as RedHerb's
 [`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue) does.
+`valueText( property, value )` returns a value as one line of plain text, or null for none, where NeoWiki names a
+Subject after one of its values; without it, the text the value holds is used.
 
 `icon` is a Codex `Icon`: a stock icon from the
 [gallery](https://doc.wikimedia.org/codex/latest/icons/all-icons.html), declared via `CodexModule::getIcons` as
