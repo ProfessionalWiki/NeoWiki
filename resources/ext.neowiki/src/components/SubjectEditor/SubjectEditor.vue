@@ -1,21 +1,27 @@
 <template>
 	<div class="ext-neowiki-ui ext-neowiki-subject-editor">
 		<CdxField
-			v-for="( statement, index ) in props.statements"
-			:key="statement.propertyName.toString()"
+			v-for="( field, index ) in fields"
+			:key="field.propertyName.toString()"
 		>
 			<component
-				:is="valueEditingComponent( statement )"
+				:is="valueEditingComponent( field )"
 				:ref="( el: any ) => { if ( el ) valueEditors[ index ] = el; }"
-				:label="propertyDisplayName( props.schema.getPropertyDefinition( statement.propertyName ) )"
-				:model-value="statement.value"
-				:property="props.schema.getPropertyDefinition( statement.propertyName )"
-				:server-violations="violationsFor( statement.propertyName.toString() )"
-				@update:model-value="onValueChanged( statement )"
+				:label="propertyDisplayName( props.schema.getPropertyDefinition( field.propertyName ) )"
+				:model-value="field.value"
+				:property="props.schema.getPropertyDefinition( field.propertyName )"
+				:server-violations="violationsFor( field.propertyName.toString() )"
+				@update:model-value="onValueChanged( field )"
 				@clear-server-violation="emit( 'clear-server-violation', $event )"
 				@edit-relation-target="emit( 'edit-relation-target', $event )"
 				@dependent-subject-change="emit( 'dependent-subject-change', $event )"
 			/>
+			<template
+				v-if="savedValueNotes[ index ] !== null"
+				#help-text
+			>
+				{{ savedValueNotes[ index ] }}
+			</template>
 		</CdxField>
 	</div>
 </template>
@@ -30,6 +36,8 @@ export interface SubjectEditorExposes {
 	 * The statements as the fields currently hold them. A field showing text it
 	 * cannot turn into a Value yields the last value it could read rather than
 	 * that text — check saveBlocker() first and hold the save while it is non-null.
+	 * A field whose Statement was written before the Schema changed the property's
+	 * type yields that Statement unchanged until the user edits the field.
 	 */
 	getSubjectData(): StatementList;
 	/**
@@ -46,7 +54,7 @@ export interface SubjectEditorExposes {
 </script>
 
 <script setup lang="ts">
-import { ref, onBeforeUpdate, inject, type Component } from 'vue';
+import { computed, ref, onBeforeUpdate, inject, type Component } from 'vue';
 import { CdxField } from '@wikimedia/codex';
 import { Statement } from '@/domain/Statement.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
@@ -59,6 +67,7 @@ import DependentSubjectsInput from '@/components/SubjectEditor/DependentSubjects
 import type { DependentSubjectsInputExposes } from '@/components/SubjectEditor/DependentSubjectsInput.vue';
 import { DependentSubjectEditingKey } from '@/components/SubjectEditor/DependentSubjectEditing.ts';
 import { propertyDisplayName } from '@/presentation/propertyDisplayName.ts';
+import { valueText } from '@/presentation/valueText.ts';
 
 const props = defineProps<{
 	statements: StatementList;
@@ -79,28 +88,65 @@ const emit = defineEmits<{
 }>();
 
 const componentRegistry = NeoWikiServices.getComponentRegistry();
+const propertyTypeRegistry = NeoWikiServices.getPropertyTypeRegistry();
 const dependentSubjectEditing = inject( DependentSubjectEditingKey, undefined );
 
-function valueEditingComponent( statement: Statement ): Component {
-	const property = props.schema.getPropertyDefinition( statement.propertyName );
+// A Statement written before the Schema changed its property's type holds a value only the old type reads, so its
+// field starts empty.
+const fields = computed( (): Statement[] => [ ...props.statements ].map( fieldOf ) );
+
+function fieldOf( statement: Statement ): Statement {
+	const propertyType = props.schema.getPropertyDefinition( statement.propertyName ).type;
+
+	return statement.propertyType === propertyType ?
+		statement :
+		new Statement( statement.propertyName, propertyType, undefined );
+}
+
+const savedValueNotes = computed( (): ( string | null )[] => [ ...props.statements ].map( savedValueNote ) );
+
+// The value reads as the type it was saved as, whose attributes left the Schema with that type.
+function savedValueNote( stored: Statement ): string | null {
+	const property = props.schema.getPropertyDefinition( stored.propertyName );
 
 	if (
-		statement.propertyType === RelationType.typeName &&
-		property?.type === RelationType.typeName &&
+		stored.propertyType === property.type ||
+		stored.value === undefined ||
+		!propertyTypeRegistry.hasType( stored.propertyType )
+	) {
+		return null;
+	}
+
+	const text = valueText(
+		propertyTypeRegistry.getType( stored.propertyType ).createPropertyDefinition( { ...property, type: stored.propertyType } ),
+		stored.value
+	);
+
+	return text === null ? null : mw.message( 'neowiki-subject-editor-saved-value', text ).text();
+}
+
+function valueEditingComponent( field: Statement ): Component {
+	const property = props.schema.getPropertyDefinition( field.propertyName );
+
+	if (
+		property.type === RelationType.typeName &&
 		dependentSubjectEditing?.targetsDependentSubjects( property as RelationProperty ) === true
 	) {
 		return DependentSubjectsInput;
 	}
 
-	return componentRegistry.getValueEditingComponent( statement.propertyType );
+	return componentRegistry.getValueEditingComponent( property.type );
 }
 
-// Tested on the Statement's own property type, which is what selected the widget above and,
-// unlike schema.getPropertyDefinition(), cannot throw on a name the Schema does not carry.
-function onValueChanged( statement: Statement ): void {
+// Keyed by the stored Statement, which outlives a change to the Schema while the editor is open. An edit counts only
+// for the type it was made as.
+const editedAs = new WeakMap<Statement, string>();
+
+function onValueChanged( field: Statement ): void {
+	editedAs.set( props.statements.get( field.propertyName ), field.propertyType );
 	emit( 'change' );
 
-	if ( statement.propertyType === RelationType.typeName ) {
+	if ( field.propertyType === RelationType.typeName ) {
 		emit( 'relation-change' );
 	}
 }
@@ -118,17 +164,19 @@ onBeforeUpdate( () => {
 
 const valueEditors = ref<( ValueInputExposes | DependentSubjectsInputExposes )[]>( [] );
 
-const getSubjectData = (): StatementList => {
-	const newStatements = [ ...props.statements ].map( ( statement, index ) =>
-		new Statement(
-			statement.propertyName,
-			statement.propertyType,
-			valueEditors.value[ index ]?.getCurrentValue?.()
-		)
-	);
+const getSubjectData = (): StatementList => new StatementList(
+	fields.value.map( ( field, index ) =>
+		keepsStoredStatement( field ) ?
+			props.statements.get( field.propertyName ) :
+			field.withValue( valueEditors.value[ index ]?.getCurrentValue?.() )
+	)
+);
 
-	return new StatementList( newStatements );
-};
+function keepsStoredStatement( field: Statement ): boolean {
+	const stored = props.statements.get( field.propertyName );
+
+	return stored.propertyType !== field.propertyType && editedAs.get( stored ) !== field.propertyType;
+}
 
 const getDependentSubjects = (): Subject[] => {
 	const subjects: Subject[] = [];

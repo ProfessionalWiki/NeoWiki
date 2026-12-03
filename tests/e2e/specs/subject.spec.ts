@@ -55,6 +55,30 @@ test( 'an edited Subject shows and keeps its new value without losing the rest',
 	await expect( page.getByRole( 'heading', { name: 'Acme Corporation' } ) ).toBeVisible();
 } );
 
+test( 'a value written before its property changed type is saved as the new type once edited', async ( { page, request } ) => {
+	const schemaName = uniqueName( 'Company' );
+	const pageTitle = uniqueName( 'Acme' );
+	await createSchema( request, schemaName, companyProperties );
+	await createSubjectPage( request, {
+		pageTitle,
+		label: 'Acme Corporation',
+		schema: schemaName,
+		statements: { Founded: { propertyType: 'number', value: 1999 } }
+	} );
+	await createSchema( request, schemaName, { ...companyProperties, Founded: { type: 'date', minPrecision: 'year' } } );
+
+	await page.goto( `index.php?title=${ encodeURIComponent( pageTitle ) }` );
+	await page.getByRole( 'button', { name: 'Edit', exact: true } ).click();
+	const dialog = page.getByRole( 'dialog', { name: 'Edit subject' } );
+	await expect( dialog.getByText( 'Saved value: 1999' ) ).toBeVisible();
+	await dialog.getByRole( 'textbox', { name: 'Founded (optional)' } ).fill( '1999' );
+	await dialog.getByRole( 'button', { name: 'Save changes' } ).click();
+	await expect( dialog ).toBeHidden();
+	await page.reload();
+
+	await expect( infoboxValue( page, 'Founded' ) ).toHaveText( '1999' );
+} );
+
 test.describe( 'a Subject saved elsewhere while it is being edited', () => {
 	async function editFoundedWhileChangedElsewhere(
 		page: Page,

@@ -902,6 +902,7 @@
 				"neowiki-subject-editor-error",
 				"neowiki-subject-editor-validation-failed",
 				"neowiki-subject-editor-stored-on",
+				"neowiki-subject-editor-saved-value",
 				"neowiki-subject-editor-unsaved",
 				"neowiki-subject-editor-save-blocked",
 				"neowiki-subject-editor-load-error",
