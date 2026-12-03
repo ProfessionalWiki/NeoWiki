@@ -27,6 +27,10 @@ class EdtfDayRangeTest extends TestCase {
 		$this->assertSpans( '1560-01-01', '1569-12-31', EdtfDayRange::tryParse( '156X' ) );
 	}
 
+	public function testUnspecifiedDigitInsideAYearSpansEveryYearItCanStandFor(): void {
+		$this->assertSpans( '1905-01-01', '1995-12-31', EdtfDayRange::tryParse( '19X5' ) );
+	}
+
 	public function testIntervalSpansFromItsStartToItsEnd(): void {
 		$this->assertSpans( '1960-01-01', '1970-06-30', EdtfDayRange::tryParse( '1960/1970-06' ) );
 	}
@@ -89,6 +93,7 @@ class EdtfDayRangeTest extends TestCase {
 		yield 'not EDTF' => [ 'not-a-date' ];
 		yield 'value the library fails on' => [ '9223372036854775807-24' ];
 		yield 'year past 999,999,999' => [ 'Y1E9' ];
+		yield 'unspecified digits reaching past 999,999,999' => [ 'X000000000' ];
 		yield 'winter ending past 999,999,999' => [ 'Y999999999-24' ];
 		yield 'year before -999,999,999' => [ 'Y-45E8' ];
 		yield 'year the library overflows on' => [ 'Y1E20' ];
