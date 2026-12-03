@@ -44,34 +44,22 @@
 				class="ext-neowiki-schema-creator__dependence"
 				:hide-label="true"
 			>
-				<div class="ext-neowiki-schema-creator__dependence-option">
-					<CdxCheckbox
-						v-model="subjectsAreDependent"
-						@update:model-value="onChange"
-					>
-						{{ $i18n( 'neowiki-schema-creator-dependent' ).text() }}
-						<template #description>
-							{{ $i18n( 'neowiki-schema-creator-dependent-help' ).text() }}
-						</template>
-					</CdxCheckbox>
-					<!-- Outside the checkbox's label, which would take its name into the checkbox's own. A toggle rather
-						than a tooltip: a tap shows it too, and Escape is left to what is around it. -->
-					<CdxButton
-						weight="quiet"
-						:aria-label="$i18n( 'neowiki-schema-creator-dependent-info-label' ).text()"
-						:title="$i18n( 'neowiki-schema-creator-dependent-info-label' ).text()"
-						:aria-expanded="explanationShown"
-						@click="explanationShown = !explanationShown"
-					>
-						<CdxIcon :icon="cdxIconInfo" />
-					</CdxButton>
-				</div>
-				<p
-					v-if="explanationShown"
-					class="ext-neowiki-schema-creator__dependence-explanation"
+				<CdxCheckbox
+					v-model="subjectsAreDependent"
+					@update:model-value="onChange"
 				>
-					{{ $i18n( 'neowiki-schema-creator-dependent-info' ).text() }}
-				</p>
+					{{ $i18n( 'neowiki-schema-creator-dependent' ).text() }}
+					<InfoButtonSpace />
+					<template #description>
+						{{ $i18n( 'neowiki-schema-creator-dependent-help' ).text() }}
+						<InfoButtonText :text="$i18n( 'neowiki-schema-creator-dependent-info' ).text()" />
+					</template>
+				</CdxCheckbox>
+				<InfoButton
+					:field-label="$i18n( 'neowiki-schema-creator-dependent' ).text()"
+					:name="$i18n( 'neowiki-schema-creator-dependent-info-label' ).text()"
+					:text="$i18n( 'neowiki-schema-creator-dependent-info' ).text()"
+				/>
 			</CdxField>
 			<p
 				v-else-if="subjectsAreDependent"
@@ -91,10 +79,12 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { CdxButton, CdxCheckbox, CdxField, CdxIcon, CdxTextArea, CdxTextInput } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxCheckbox, CdxField, CdxTextArea, CdxTextInput } from '@wikimedia/codex';
 import type { ValidationStatusType } from '@wikimedia/codex';
 import SchemaEditor from '@/components/SchemaEditor/SchemaEditor.vue';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import SubjectsAreControlledInput from '@/components/SchemaEditor/SubjectsAreControlledInput.vue';
 import type { SchemaEditorExposes } from '@/components/SchemaEditor/SchemaEditor.vue';
 import { Schema } from '@/domain/Schema.ts';
@@ -132,7 +122,6 @@ const schemaDescription = ref( baseSchema.getDescription() );
 const subjectsAreDependent = ref( props.subjectsAreDependent ?? baseSchema.subjectsAreDependent() );
 const subjectsAreControlled = ref( baseSchema.subjectsAreControlled() );
 const { whenAnswered: controlledSubjectRightAnswered } = useControlledSubjectRight();
-const explanationShown = ref( false );
 const nameError = ref( '' );
 const nameStatus = ref<ValidationStatusType>( 'default' );
 const schemaEditorRef = ref<SchemaEditorExposes | null>( null );
@@ -254,21 +243,6 @@ defineExpose<SchemaCreatorExposes>( { validate, getSchema, saveBlocker, revealEr
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .ext-neowiki-schema-creator {
-	/* The button ends the line saying that the choice is final, and the explanation opens below that line. On the
-		baseline rather than at the end: the checkbox's margin and padding reach below its last line. */
-	&__dependence-option {
-		display: flex;
-		align-items: last baseline;
-		gap: @spacing-25;
-	}
-
-	/* In line with the checkbox's own text, past its box. */
-	&__dependence-explanation {
-		margin: @spacing-25 0 0;
-		padding-inline-start: calc( @size-125 + @spacing-50 );
-		color: @color-subtle;
-	}
-
 	&__dependence-decided {
 		margin: @spacing-100 0 0;
 		color: @color-subtle;

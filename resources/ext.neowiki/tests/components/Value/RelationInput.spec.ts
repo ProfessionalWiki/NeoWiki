@@ -1,7 +1,7 @@
 import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { CdxField, CdxIcon } from '@wikimedia/codex';
+import { CdxField } from '@wikimedia/codex';
 import RelationInput from '@/components/Value/RelationInput.vue';
 import SubjectPicker from '@/components/common/SubjectPicker.vue';
 import NeoMultiLookupInput from '@/components/common/NeoMultiLookupInput.vue';
@@ -14,7 +14,7 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices';
-import { createI18nMock, servicesWithTypeNamedIcons, setupMwMock } from '../../VueTestHelpers';
+import { createI18nMock, servicesWithTypeNamedIcons, setupMwMock, offeredInfo, fieldDescription } from '../../VueTestHelpers';
 import { newSubject } from '@/TestHelpers';
 
 // The same stub with no name resolved yet, for the control's id stand-in.
@@ -98,7 +98,6 @@ describe( 'RelationInput', () => {
 			},
 			global: {
 				provide: { ...NeoWikiTestServices.getServices(), ...services },
-				directives: { tooltip: {} },
 				mocks: { $i18n: createI18nMock() },
 				stubs,
 			},
@@ -132,21 +131,6 @@ describe( 'RelationInput', () => {
 			expect( wrapper.findComponent( SubjectPicker ).exists() ).toBe( false );
 		} );
 
-		it( 'renders description icon when property has description', () => {
-			const wrapper = newWrapper( {
-				property: newRelationProperty( { description: 'Pick a company' } ),
-			} );
-
-			expect( wrapper.findComponent( CdxIcon ).exists() ).toBe( true );
-		} );
-
-		it( 'does not render description icon without description', () => {
-			const wrapper = newWrapper( {
-				property: newRelationProperty( { description: '' } ),
-			} );
-
-			expect( wrapper.findComponent( CdxIcon ).exists() ).toBe( false );
-		} );
 	} );
 
 	describe( 'single mode', () => {
@@ -340,7 +324,6 @@ describe( 'RelationInput', () => {
 						...NeoWikiTestServices.getServices(),
 						[ RelationTargetEditingKey as symbol ]: targetEditing,
 					},
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { SubjectPicker: SubjectPickerWithSlots, NeoMultiLookupInput: true },
 				},
@@ -386,7 +369,6 @@ describe( 'RelationInput', () => {
 						...NeoWikiTestServices.getServices(),
 						[ RelationTargetEditingKey as symbol ]: true,
 					},
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { SubjectPicker: SubjectPickerWithoutName, NeoMultiLookupInput: true },
 				},
@@ -409,7 +391,6 @@ describe( 'RelationInput', () => {
 						...NeoWikiTestServices.getServices(),
 						[ RelationTargetEditingKey as symbol ]: true,
 					},
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { SubjectPicker: SubjectPickerShowingNoTarget, NeoMultiLookupInput: true },
 				},
@@ -437,7 +418,6 @@ describe( 'RelationInput', () => {
 						...NeoWikiTestServices.getServices(),
 						[ RelationTargetEditingKey as symbol ]: true,
 					},
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 				},
 			} );
@@ -474,7 +454,6 @@ describe( 'RelationInput', () => {
 							[ Service.SubjectPermissionHints ]: { canEditControlledSubjects: async () => mayEditControlledSubjects },
 							[ RelationTargetEditingKey as symbol ]: true,
 						},
-						directives: { tooltip: {} },
 						mocks: { $i18n: createI18nMock() },
 					},
 				} );
@@ -512,7 +491,6 @@ describe( 'RelationInput', () => {
 							...NeoWikiTestServices.getServices(),
 							[ RelationTargetEditingKey as symbol ]: targetEditing,
 						},
-						directives: { tooltip: {} },
 						mocks: { $i18n: createI18nMock() },
 						stubs: { SubjectPicker: SubjectPickerWithSlots, NeoMultiLookupInput: NeoMultiLookupInputWithSlots },
 					},
@@ -802,4 +780,23 @@ describe( 'RelationInput', () => {
 			] );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Owner', property: newRelationProperty( { targetSchemas: [ 'Company' ], description: 'Who owns it' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelOwner', text: 'Who owns it' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Owner', property: newRelationProperty( { targetSchemas: [ 'Company' ], description: 'Who owns it' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'Who owns it' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newRelationProperty( { targetSchemas: [ 'Company' ] } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

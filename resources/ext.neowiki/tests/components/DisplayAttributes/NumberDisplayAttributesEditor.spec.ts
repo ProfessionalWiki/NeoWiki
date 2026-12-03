@@ -5,7 +5,7 @@ import NumberDisplayAttributesEditor from '@/components/DisplayAttributes/Number
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
 import type { DisplayAttributesEditorProps } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
 import { newNumberProperty, type NumberProperty } from '@/domain/propertyTypes/Number.ts';
-import { createTestWrapper, type FieldProps, reportUnparseableNumber, setupMwMock, unparseableAttributeMessage } from '../../VueTestHelpers.ts';
+import { createTestWrapper, describedAs, type FieldProps, offeredInfo, reportUnparseableNumber, setupMwMock, unparseableAttributeMessage } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -177,6 +177,19 @@ describe( 'NumberDisplayAttributesEditor', () => {
 		await resetButton( wrapper ).trigger( 'click' );
 
 		expect( emittedAttributes( wrapper ) ).toStrictEqual( [ { precision: undefined } ] );
+	} );
+
+	// The Layout editor puts the focus in the field, past its info button.
+	it( 'describes its field with what Precision sets', () => {
+		const wrapper = newWrapper();
+
+		expect( describedAs( wrapper, wrapper.find( 'input' ) ) ).toContain( 'neowiki-display-attribute-precision-description' );
+	} );
+
+	it( 'says what Precision sets behind an info button', () => {
+		expect( offeredInfo( newWrapper() ) ).toEqual( [
+			{ name: 'neowiki-info-button-labelneowiki-property-editor-precision', text: 'neowiki-display-attribute-precision-description' },
+		] );
 	} );
 
 } );

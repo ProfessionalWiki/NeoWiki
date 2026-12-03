@@ -2,7 +2,6 @@
 	'use strict';
 
 	const Vue = require( 'vue' );
-	const codex = require( './codex.js' );
 	const nw = require( 'ext.neowiki' );
 	const EditMainSubjectDialog = require( './EditMainSubjectDialog.vue' );
 	const DIALOG_STATE_KEY = require( './constants.js' ).DIALOG_STATE_KEY;
@@ -20,8 +19,7 @@
 		host.className = 'ext-redherb-edit-main-subject-mount';
 		document.body.appendChild( host );
 
-		const app = Vue.createMwApp( EditMainSubjectDialog )
-			.directive( 'tooltip', codex.CdxTooltip );
+		const app = Vue.createMwApp( EditMainSubjectDialog );
 		app.use( nw.NeoWikiExtension.getInstance().getPinia() );
 		nw.NeoWikiServices.registerServices( app );
 		app.provide( DIALOG_STATE_KEY, dialogState );

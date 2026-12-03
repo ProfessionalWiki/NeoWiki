@@ -30,6 +30,8 @@ import {
 	describedAs,
 	reportUnparseableNumber,
 	setupMwMock,
+	offeredInfo,
+	fieldDescription,
 } from '../../VueTestHelpers.ts';
 
 // Focus is read from the document, where a group an earlier test left mounted would still be.
@@ -156,7 +158,6 @@ function mountInput( {
 		attachTo: document.body,
 		global: {
 			provide: NeoWikiTestServices.getServices(),
-			directives: { tooltip: {} },
 			mocks: { $i18n: createI18nMock() },
 		},
 	} );
@@ -264,6 +265,26 @@ describe( 'DependentSubjectsInput', () => {
 		validateSubjectUpdate = vi.fn().mockResolvedValue( [] );
 		useSubjectStore().validateSubject = validateSubject;
 		useSubjectStore().validateSubjectUpdate = validateSubjectUpdate;
+	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = mountInput( { property: { ...birthProperty, description: 'Who was born' } } );
+
+		expect( offeredInfo( wrapper ) ).toContainEqual(
+			{ name: `neowiki-info-button-label${ birthProperty.name.toString() }`, text: 'Who was born' },
+		);
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = mountInput( { property: { ...birthProperty, description: 'Who was born' } } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'Who was born' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = mountInput( { property: { ...birthProperty, description: '' } } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
 	} );
 
 	it( 'shows the fields of each Dependent Subject the value points at, as they are stored', async () => {

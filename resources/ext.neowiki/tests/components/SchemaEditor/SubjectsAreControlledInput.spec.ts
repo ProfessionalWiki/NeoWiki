@@ -1,7 +1,7 @@
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import SubjectsAreControlledInput from '@/components/SchemaEditor/SubjectsAreControlledInput.vue';
-import { accessibleName, createI18nMock } from '../../VueTestHelpers.ts';
+import { accessibleName, createI18nMock, fieldDescription, offeredInfo } from '../../VueTestHelpers.ts';
 import { Service } from '@/NeoWikiServices.ts';
 
 describe( 'SubjectsAreControlledInput', () => {
@@ -23,22 +23,6 @@ describe( 'SubjectsAreControlledInput', () => {
 
 	function checkbox( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> {
 		return wrapper.find<HTMLInputElement>( 'input[type="checkbox"]' );
-	}
-
-	function explanationToggle( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement> {
-		const toggle = wrapper.findAll<HTMLButtonElement>( 'button' )
-			.find( ( button ) => accessibleName( button.element ) === 'neowiki-schema-editor-controlled-info-label' );
-
-		if ( toggle === undefined ) {
-			throw new Error( 'No button named after what the explanation explains' );
-		}
-
-		return toggle;
-	}
-
-	function explanationShown( wrapper: VueWrapper ): boolean {
-		return wrapper.findAll( '*' )
-			.some( ( element ) => element.text() === 'neowiki-schema-editor-controlled-info' && element.isVisible() );
 	}
 
 	it( 'lets a user with the right to edit Controlled Subjects declare them', async () => {
@@ -70,28 +54,24 @@ describe( 'SubjectsAreControlledInput', () => {
 		expect( wrapper.text() ).not.toContain( 'neowiki-schema-editor-controlled-help' );
 	} );
 
-	it( 'names its checkbox by the label alone, also while the explanation shows', async () => {
+	it( 'names its checkbox by the label alone', async () => {
 		const wrapper = await mountInput( true );
-
-		await explanationToggle( wrapper ).trigger( 'click' );
 
 		expect( accessibleName( checkbox( wrapper ).element ) ).toBe( 'neowiki-schema-editor-controlled' );
 	} );
 
-	it( 'keeps its explanation out of sight until asked for it', async () => {
+	it( 'gives its checkbox the explanation too, for screen readers', async () => {
 		const wrapper = await mountInput( true );
 
-		expect( explanationShown( wrapper ) ).toBe( false );
-		expect( explanationToggle( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'false' );
+		expect( fieldDescription( wrapper ) ).toContain( 'neowiki-schema-editor-controlled-info' );
 	} );
 
-	it( 'shows its explanation once asked for it, also to a user without the right', async () => {
+	it( 'offers its explanation behind an info button, also to a user without the right', async () => {
 		const wrapper = await mountInput( false );
 
-		await explanationToggle( wrapper ).trigger( 'click' );
-
-		expect( explanationShown( wrapper ) ).toBe( true );
-		expect( explanationToggle( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'true' );
+		expect( offeredInfo( wrapper ) ).toEqual( [
+			{ name: 'neowiki-schema-editor-controlled-info-label', text: 'neowiki-schema-editor-controlled-info' },
+		] );
 	} );
 
 } );

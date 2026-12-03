@@ -7,14 +7,19 @@
 	>
 		<template #label>
 			{{ props.label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="props.label"
+			:text="props.property.description"
+		/>
 		<NeoMultiLookupInput
 			v-if="props.property.multiple"
 			:model-value="selectedIds"
@@ -66,8 +71,10 @@
 
 <script setup lang="ts">
 import { ref, watch, computed, toRef, inject } from 'vue';
-import { CdxField, CdxIcon, ValidationMessages } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxField, ValidationMessages } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import RelationTargetOpenButton from '@/components/Value/RelationTargetOpenButton.vue';
 import NeoMultiLookupInput from '@/components/common/NeoMultiLookupInput.vue';
 import SubjectPicker from '@/components/common/SubjectPicker.vue';

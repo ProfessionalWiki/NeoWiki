@@ -5,7 +5,7 @@ import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import { newDateTimeProperty, DateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper, reportPartlyClearedDate, servicesWithTypeNamedIcons } from '../../VueTestHelpers.ts';
+import { createTestWrapper, reportPartlyClearedDate, servicesWithTypeNamedIcons, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 import { toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion';
 
 describe( 'DateTimeInput', () => {
@@ -273,4 +273,23 @@ describe( 'DateTimeInput', () => {
 				.toEqual( newStringValue( new Date( local ).toISOString() ) );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Opens', property: newDateTimeProperty( { description: 'When the doors open' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelOpens', text: 'When the doors open' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Opens', property: newDateTimeProperty( { description: 'When the doors open' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'When the doors open' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newDateTimeProperty( {} ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

@@ -47,12 +47,15 @@
 		<CdxField :optional="true">
 			<template #label>
 				{{ $i18n( 'neowiki-property-editor-description' ).text() }}
-				<CdxIcon
-					v-tooltip="$i18n( 'neowiki-property-editor-description-info' ).text()"
-					:icon="cdxIconInfo"
-					size="small"
-				/>
+				<InfoButtonSpace />
 			</template>
+			<template #description>
+				<InfoButtonText :text="$i18n( 'neowiki-property-editor-description-info' ).text()" />
+			</template>
+			<InfoButton
+				:field-label="$i18n( 'neowiki-property-editor-description' ).text()"
+				:text="$i18n( 'neowiki-property-editor-description-info' ).text()"
+			/>
 			<CdxTextArea
 				v-model="localProperty.description"
 				rows="3"
@@ -140,8 +143,10 @@ import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/
 import ValuePreview from '@/components/SchemaEditor/ValuePreview.vue';
 import { displayAttributesOf, withoutDisplayAttributes } from '@/components/SchemaEditor/displayAttributeEditing.ts';
 import type { DisplayAttributesEditorExposes } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
-import { CdxButton, CdxCheckbox, CdxField, CdxIcon, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxButton, CdxCheckbox, CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';

@@ -6,14 +6,19 @@
 	>
 		<template #label>
 			{{ label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="label"
+			:text="props.property.description"
+		/>
 		<CdxMultiselectLookup
 			v-if="props.property.multiple"
 			v-model:selected="selection"
@@ -44,9 +49,11 @@ import type { Value } from '@/domain/Value';
 
 <script setup lang="ts">
 import { ref, watch, computed, nextTick, toRef } from 'vue';
-import { CdxField, CdxIcon, CdxMultiselectLookup, CdxSelect } from '@wikimedia/codex';
+import { CdxField, CdxMultiselectLookup, CdxSelect } from '@wikimedia/codex';
 import type { ChipInputItem, MenuItemData } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { resolveSelectLabel, SelectOption, SelectProperty } from '@/domain/propertyTypes/Select.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';

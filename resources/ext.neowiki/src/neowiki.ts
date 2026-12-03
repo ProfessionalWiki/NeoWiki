@@ -9,7 +9,6 @@ import '@/codex/dialog-spacing.less';
 import '@/codex/dialog-fade.less';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
-import { CdxTooltip } from '@wikimedia/codex';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import SchemaDisplay from '@/components/SchemaDisplay/SchemaDisplay.vue';
 import LayoutDisplay from '@/components/LayoutDisplay/LayoutDisplay.vue';
@@ -92,7 +91,7 @@ function initializeNeoWikiApp(): void {
 		const app = createMwApp( NeoWikiApp, {
 			showSubjectCreator,
 			pageHasMainSubject,
-		} ).directive( 'tooltip', CdxTooltip );
+		} );
 		const pinia = ext.getPinia();
 		app.use( pinia );
 		NeoWikiServices.registerServices( app );
@@ -126,8 +125,7 @@ async function initializeSchemaView(): Promise<void> {
 
 		const schema = new SchemaDeserializer().deserialize( schemaName, schemaJson );
 
-		// The Subject creator the Schema page can open reaches value inputs that use v-tooltip.
-		const app = createMwApp( SchemaDisplay, { schema } ).directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( SchemaDisplay, { schema } );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, viewSchema );
@@ -140,7 +138,7 @@ function initializeSchemasPage(): void {
 	if ( schemasPage !== null ) {
 		const ext = NeoWikiExtension.getInstance();
 
-		const app = createMwApp( SchemasPage ).directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( SchemasPage );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, schemasPage );
@@ -154,8 +152,7 @@ function initializeSubjectsPage(): void {
 		const ext = NeoWikiExtension.getInstance();
 		const initialSchema = subjectsPage.dataset.mwNeowikiSchema ?? null;
 
-		// The Subject creator this page opens reaches value inputs that use v-tooltip.
-		const app = createMwApp( SubjectsPage, { initialSchema } ).directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( SubjectsPage, { initialSchema } );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, subjectsPage );
@@ -222,7 +219,7 @@ function initializeSubjectsManagerPage(): void {
 	if ( subjectsManager !== null ) {
 		const ext = NeoWikiExtension.getInstance();
 
-		const app = createMwApp( SubjectsManagerPage ).directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( SubjectsManagerPage );
 		const pinia = ext.getPinia();
 		app.use( pinia );
 		NeoWikiServices.registerServices( app );
@@ -238,7 +235,7 @@ function initializeCreateSubjectPage(): void {
 		const ext = NeoWikiExtension.getInstance();
 		const schemaName = createSubjectPage.dataset.mwNeowikiSchema;
 
-		const app = createMwApp( CreateSubjectPage, { schemaName } ).directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( CreateSubjectPage, { schemaName } );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, createSubjectPage );
@@ -255,7 +252,6 @@ function initializeSubjectPage(): void {
 
 		const app = createMwApp( SubjectPage, { subjectId } );
 
-		app.directive( 'tooltip', CdxTooltip );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, subjectPage );
@@ -272,7 +268,7 @@ function initializeSubjectCreatorButtons(): void {
 		const app = createMwApp(
 			SubjectCreatorButton,
 			subjectCreatorButtonProps( ( element as HTMLElement ).dataset ),
-		).directive( 'tooltip', CdxTooltip );
+		);
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, element );
@@ -288,9 +284,7 @@ function initializeOverviewPage(): void {
 		const canEditConfiguration = overviewPage.dataset.mwNeowikiCanEditConfiguration === 'true';
 		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
 
-		// The Subject creator this page opens reaches value inputs that use v-tooltip.
-		const app = createMwApp( OverviewPage, { canManageGraphStores, canEditConfiguration, wikiHasSubjects } )
-			.directive( 'tooltip', CdxTooltip );
+		const app = createMwApp( OverviewPage, { canManageGraphStores, canEditConfiguration, wikiHasSubjects } );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, overviewPage );

@@ -140,6 +140,19 @@ export function describedAs( wrapper: VueWrapper, element: DOMWrapper<Element> )
 		.map( ( id ) => wrapper.find( `[id="${ id }"]` ).text() );
 }
 
+/** The description of the first field in a component, which Codex links to its input or puts in its group's legend. */
+export function fieldDescription( wrapper: VueWrapper ): string {
+	return wrapper.find( '.cdx-label__description' ).text();
+}
+
+/** The info buttons in a component, each by its accessible name and the text it describes itself with. */
+export function offeredInfo( wrapper: VueWrapper ): { name: string; text: string }[] {
+	return wrapper.findAll( '.ext-neowiki-info-button__button' ).map( ( button ) => ( {
+		name: accessibleName( button.element ),
+		text: describedAs( wrapper, button ).join( ' ' ),
+	} ) );
+}
+
 /** The buttons and menu items in an element, in order, each by its accessible name or, lacking one, its text. */
 /** What a row of an editor's list says of its status in words, for assistive technology; null when it says nothing. */
 export function statusInWords( row: Pick<DOMWrapper<Element>, 'find'> ): string | null {
@@ -326,9 +339,6 @@ export function createTestWrapper<TComponent extends DefineComponent<any, any, a
 			props: props,
 			global: {
 				provide: { ...NeoWikiTestServices.getServices(), ...services },
-				directives: {
-					tooltip: {},
-				},
 				mocks: {
 					$i18n: createI18nMock(),
 				},

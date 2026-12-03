@@ -133,6 +133,9 @@ export { default as PropertyList } from './components/SchemaEditor/PropertyList.
 export { default as SchemaEditor } from './components/SchemaEditor/SchemaEditor.vue';
 export { default as SchemaEditorDialog } from './components/SchemaEditor/SchemaEditorDialog.vue';
 export { default as SchemasPage } from './components/SchemasPage/SchemasPage.vue';
+export { default as InfoButton } from './components/common/InfoButton.vue';
+export { default as InfoButtonSpace } from './components/common/InfoButtonSpace.vue';
+export { default as InfoButtonText } from './components/common/InfoButtonText.vue';
 export { default as SchemaPicker } from './components/common/SchemaPicker.vue';
 export { default as SubjectCreatorDialog } from './components/SubjectCreator/SubjectCreatorDialog.vue';
 export { default as SubjectEditor } from './components/SubjectEditor/SubjectEditor.vue';

@@ -102,6 +102,9 @@ in the Layout editor, and conforms to
 a type without one offers no Display Attributes to set in either editor. The `attributesEditor` leaves them out.
 Above the `displayAttributesEditor`, the Schema editor previews `getExampleValue( property )` through the display
 component.
+An input shows the property's description through `nw.InfoButton`, placed outside its label and after it, with an
+`nw.InfoButtonSpace` right after the label text and an `nw.InfoButtonText` in the field's description slot, as RedHerb's
+[`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue) does.
 
 `icon` is a Codex `Icon`: a stock icon from the
 [gallery](https://doc.wikimedia.org/codex/latest/icons/all-icons.html), declared via `CodexModule::getIcons` as

@@ -341,7 +341,6 @@ describe( 'SchemaCreatorDialog', () => {
 					...dialogStubs,
 				},
 				provide: NeoWikiTestServices.getServices(),
-				directives: { tooltip: {} },
 				mocks: { $i18n: createI18nMock() },
 			},
 		} );

@@ -5,7 +5,7 @@ import SelectInput from '@/components/Value/SelectInput.vue';
 import { newSelectProperty, SelectProperty } from '@/domain/propertyTypes/Select';
 import { newStringValue } from '@/domain/Value.ts';
 import { ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper } from '../../VueTestHelpers.ts';
+import { createTestWrapper, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 
 describe( 'SelectInput', () => {
 	beforeEach( () => {
@@ -179,4 +179,23 @@ describe( 'SelectInput', () => {
 			expect( cleared ).toContainEqual( [ { propertyName: 'Status', valuePartIndex: 2 } ] );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Status', property: newSelectProperty( { name: 'status', options: [ { id: 'open', label: 'Open' } ], description: 'Whether it trades' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelStatus', text: 'Whether it trades' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Status', property: newSelectProperty( { name: 'status', options: [ { id: 'open', label: 'Open' } ], description: 'Whether it trades' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'Whether it trades' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newSelectProperty( { name: 'status', options: [ { id: 'open', label: 'Open' } ] } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

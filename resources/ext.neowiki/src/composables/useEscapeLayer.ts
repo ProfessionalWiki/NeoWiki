@@ -11,6 +11,7 @@ interface EscapeLayer {
 }
 
 const openLayers = new Set<EscapeLayer>();
+const openLayersAnywhere = new Set<() => void>();
 
 /**
  * While `open` holds, an Escape pressed with the focus in `element` calls `close`, and reaches nothing around it:
@@ -30,6 +31,23 @@ export function useEscapeLayer( element: Readonly<Ref<HTMLElement | null>>, open
 	}, { immediate: true } );
 
 	onScopeDispose( () => openLayers.delete( layer ) );
+}
+
+/**
+ * While `open` holds, an Escape calls `close` wherever the focus is, and reaches nothing else: for what shows over the
+ * page without holding the focus, such as an info button's text. It goes before the layers around the focus, though
+ * not before a Codex menu that the Escape closes.
+ */
+export function useEscapeLayerAnywhere( open: MaybeRefOrGetter<boolean>, close: () => void ): void {
+	watch( () => toValue( open ), ( isOpen ) => {
+		if ( isOpen ) {
+			openLayersAnywhere.add( close );
+		} else {
+			openLayersAnywhere.delete( close );
+		}
+	}, { immediate: true } );
+
+	onScopeDispose( () => openLayersAnywhere.delete( close ) );
 }
 
 interface EscapePress {
@@ -67,7 +85,7 @@ export function closeInnermostLayerOnEscape( signal?: AbortSignal ): void {
 		// No Escape went down: an input method took the keydown, as Firefox on a Mac sends it. The Escape is the
 		// composition's.
 		if ( press === null ) {
-			if ( event.target instanceof Element && innermostLayerAround( event.target ) !== undefined ) {
+			if ( event.target instanceof Element && layerClosedBy( event.target ) !== undefined ) {
 				event.stopPropagation();
 			}
 			return;
@@ -77,25 +95,30 @@ export function closeInnermostLayerOnEscape( signal?: AbortSignal ): void {
 		const target = keydown.target as Element;
 		press = null;
 
-		const layer = innermostLayerAround( target );
+		const close = layerClosedBy( target );
 
 		if ( menuWasOpen && keydown.defaultPrevented ) {
-			if ( layer !== undefined || target.closest( NEOWIKI_UI ) !== null ) {
+			if ( close !== undefined || target.closest( NEOWIKI_UI ) !== null ) {
 				event.stopPropagation();
 			}
 			return;
 		}
 
-		if ( layer === undefined ) {
+		if ( close === undefined ) {
 			return;
 		}
 
 		event.stopPropagation();
 
 		if ( !isComposing( keydown ) ) {
-			layer.close();
+			close();
 		}
 	}, { capture: true, signal } );
+}
+
+// The last opened of the layers taking the Escape wherever the focus is, else the innermost open layer around it.
+function layerClosedBy( target: Element ): ( () => void ) | undefined {
+	return [ ...openLayersAnywhere ].pop() ?? innermostLayerAround( target )?.close;
 }
 
 function innermostLayerAround( target: Element ): EscapeLayer | undefined {

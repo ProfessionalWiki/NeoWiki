@@ -7,14 +7,19 @@
 	>
 		<template #label>
 			{{ props.label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="props.label"
+			:text="props.property.description"
+		/>
 		<div class="ext-neowiki-monolingual-text-input">
 			<div
 				v-for="( view, index ) in rowViews"
@@ -53,9 +58,11 @@
 
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
-import { CdxField, CdxIcon, CdxMessage, CdxTextInput } from '@wikimedia/codex';
+import { CdxField, CdxMessage, CdxTextInput } from '@wikimedia/codex';
 import type { ValidationMessages } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import {
 	type MonolingualText,
 	type MonolingualTextValue,

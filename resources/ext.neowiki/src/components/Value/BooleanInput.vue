@@ -10,19 +10,27 @@
 		>
 			{{ props.label }}
 		</template>
-		<CdxCheckbox
-			:model-value="internalValue"
-			@update:model-value="onInput"
-		>
-			{{ propertyDisplayName( props.property ) }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
-		</CdxCheckbox>
+		<!-- Alone in its container, as Codex gives a checkbox that is not its container's last child room below it. -->
+		<div>
+			<CdxCheckbox
+				:model-value="internalValue"
+				@update:model-value="onInput"
+			>
+				{{ propertyDisplayName( props.property ) }}
+				<InfoButtonSpace v-if="props.property.description" />
+				<template
+					v-if="props.property.description"
+					#description
+				>
+					<InfoButtonText :text="props.property.description" />
+				</template>
+			</CdxCheckbox>
+		</div>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="propertyDisplayName( props.property )"
+			:text="props.property.description"
+		/>
 	</CdxField>
 </template>
 
@@ -32,8 +40,10 @@ import type { Value } from '@/domain/Value';
 
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
-import { CdxCheckbox, CdxField, CdxIcon } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxCheckbox, CdxField } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newBooleanValue, BooleanValue, ValueType } from '@/domain/Value';
 import { BooleanProperty } from '@/domain/propertyTypes/Boolean.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';

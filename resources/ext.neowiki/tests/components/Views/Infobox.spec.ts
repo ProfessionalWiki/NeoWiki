@@ -80,9 +80,6 @@ describe( 'Infobox', () => {
 				$i18n,
 			},
 			plugins: [ pinia ],
-			directives: {
-				tooltip: {},
-			},
 			provide: {
 				[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
 				[ Service.SchemaPermissionHints ]: NeoWikiExtension.getInstance().newSchemaPermissionHints(),

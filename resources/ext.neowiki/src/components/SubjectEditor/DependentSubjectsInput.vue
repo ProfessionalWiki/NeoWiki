@@ -7,14 +7,19 @@
 	>
 		<template #label>
 			{{ props.label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="props.label"
+			:text="props.property.description"
+		/>
 
 		<div class="ext-neowiki-dependent-subjects-input">
 			<!-- Kept alive, so that Undo brings a removed group back with what was typed into it. -->
@@ -111,7 +116,10 @@ import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
 import { computed, inject, nextTick, ref, shallowReactive, shallowRef, toRef, watch } from 'vue';
 import { CdxButton, CdxField, CdxIcon, CdxMenuButton, useGeneratedId } from '@wikimedia/codex';
 import type { MenuButtonItemData } from '@wikimedia/codex';
-import { cdxIconAdd, cdxIconInfo } from '@wikimedia/codex-icons';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
+import { cdxIconAdd } from '@wikimedia/codex-icons';
 import DependentSubjectEditor from '@/components/SubjectEditor/DependentSubjectEditor.vue';
 import type { DependentSubjectEditorExposes } from '@/components/SubjectEditor/DependentSubjectEditor.vue';
 import { DependentSubjectEditingKey, PaneWritesKey } from '@/components/SubjectEditor/DependentSubjectEditing.ts';
