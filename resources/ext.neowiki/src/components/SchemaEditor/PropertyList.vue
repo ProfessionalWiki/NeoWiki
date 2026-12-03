@@ -40,45 +40,57 @@
 				</template>
 			</EditorListItem>
 			<EditorListItem
-				v-for="( property, index ) in propertyArray"
-				:key="property.name.toString()"
-				class="ext-neowiki-property-list__item ext-neowiki-property-list__item--property"
+				v-for="( row, index ) in shownRows"
+				:key="row.definition.name.toString()"
+				class="ext-neowiki-property-list__item"
+				:class="{ 'ext-neowiki-property-list__item--property': row.removal === null }"
+				:removed="row.removal !== null"
 				v-bind="rowState( propertyPosition( index ) )"
 				@click="open( propertyPosition( index ) )"
 			>
 				<template
-					v-if="getPropertyIcon( property )"
+					v-if="getPropertyIcon( row.definition )"
 					#icon
 				>
 					<CdxIcon
 						class="ext-neowiki-property-list__item__icon"
-						:icon="getPropertyIcon( property )!"
+						:icon="getPropertyIcon( row.definition )!"
 					/>
 				</template>
-				{{ property.name.toString() }}
+				{{ row.definition.name.toString() }}
 				<template
-					v-if="describeType( property.type, property.required )"
+					v-if="describeRow( row )"
 					#description
 				>
 					<span class="ext-neowiki-property-list__item__description">
-						{{ describeType( property.type, property.required ) }}
+						{{ describeRow( row ) }}
 					</span>
 				</template>
 				<template #actions>
 					<CdxButton
-						:aria-label="$i18n( 'neowiki-schema-editor-delete-property' ).text()"
+						v-if="row.removal !== null"
+						:aria-label="$i18n( 'neowiki-schema-editor-undo-removal-label', row.definition.name.toString() ).text()"
 						weight="quiet"
-						action="destructive"
-						@click.stop="emit( 'propertyDeleted', property.name )"
+						@click.stop="emit( 'propertyRestored', row.removal )"
 					>
-						<CdxIcon :icon="cdxIconTrash" />
+						{{ $i18n( 'neowiki-schema-editor-undo-removal' ).text() }}
 					</CdxButton>
-					<ReorderHandle
-						:position="index"
-						:count="propertyArray.length"
-						:label="reorderHandleLabel( property.name.toString() )"
-						@move="moveProperty( index, $event )"
-					/>
+					<template v-else>
+						<CdxButton
+							:aria-label="$i18n( 'neowiki-schema-editor-remove-property' ).text()"
+							weight="quiet"
+							action="destructive"
+							@click.stop="removeProperty( row.definition.name )"
+						>
+							<CdxIcon :icon="cdxIconTrash" />
+						</CdxButton>
+						<ReorderHandle
+							:position="schemaIndexOf( row )"
+							:count="propertyArray.length"
+							:label="reorderHandleLabel( row.definition.name.toString() )"
+							@move="moveProperty( schemaIndexOf( row ), $event )"
+						/>
+					</template>
 				</template>
 			</EditorListItem>
 		</ul>
@@ -122,6 +134,7 @@ import EditorListItem from '@/components/common/EditorListItem.vue';
 import type { ItemStatus } from '@/components/common/ItemStatus.ts';
 import type { Icon } from '@wikimedia/codex-icons';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
+import { shownPropertyRows, type ListedProperty, type RemovedProperty } from '@/components/SchemaEditor/RemovedProperty.ts';
 
 type RowStatus = ( row: PropertyListRow ) => ItemStatus | null;
 
@@ -131,8 +144,11 @@ const props = withDefaults( defineProps<{
 	showsLabelRow: boolean;
 	/** The mark on each row: a problem the row's pane shows, for one. */
 	statusOf?: RowStatus;
+	/** Shown in their places, until the Schema is saved, each with an Undo that restores it. */
+	removedProperties?: readonly RemovedProperty[];
 }>(), {
-	statusOf: () => null
+	statusOf: () => null,
+	removedProperties: () => []
 } );
 
 const emit = defineEmits<{
@@ -141,8 +157,9 @@ const emit = defineEmits<{
 	/** Selects the row and takes the focus into what it shows, as a click or Enter on it asks. */
 	open: [ row: PropertyListRow ];
 	addProperty: [];
-	propertyDeleted: [ name: PropertyName ];
+	propertyRemoved: [ name: PropertyName ];
 	propertyReordered: [ names: PropertyName[] ];
+	propertyRestored: [ removal: RemovedProperty ];
 }>();
 
 const componentRegistry = NeoWikiServices.getComponentRegistry();
@@ -152,6 +169,8 @@ const announcementRef = ref<LiveAnnouncementExposes | null>( null );
 
 const propertyArray = computed( (): PropertyDefinition[] => [ ...props.properties ] );
 
+const shownRows = computed( (): ListedProperty[] => shownPropertyRows( props.properties, props.removedProperties ) );
+
 // Positions count the rows as the list shows them: the Schema's first, then the Subject label row where it is shown,
 // then the properties.
 const SCHEMA_POSITION = 0;
@@ -159,7 +178,7 @@ const LABEL_POSITION = 1;
 
 const firstPropertyPosition = computed( (): number => props.showsLabelRow ? 2 : 1 );
 
-const lastPosition = computed( (): number => firstPropertyPosition.value + propertyArray.value.length - 1 );
+const lastPosition = computed( (): number => firstPropertyPosition.value + shownRows.value.length - 1 );
 
 function propertyPosition( index: number ): number {
 	return firstPropertyPosition.value + index;
@@ -173,6 +192,14 @@ function isPropertyPosition( position: number ): boolean {
 	return position >= firstPropertyPosition.value && position <= lastPosition.value;
 }
 
+function shownRowAt( position: number ): ListedProperty | undefined {
+	return isPropertyPosition( position ) ? shownRows.value[ propertyIndex( position ) ] : undefined;
+}
+
+function removalAt( position: number ): RemovedProperty | null {
+	return shownRowAt( position )?.removal ?? null;
+}
+
 const selectedPosition = computed( (): number => {
 	const selection = props.selection;
 
@@ -184,7 +211,7 @@ const selectedPosition = computed( (): number => {
 		return props.showsLabelRow ? LABEL_POSITION : -1;
 	}
 
-	const index = propertyArray.value.findIndex( ( property ) => property.name.toString() === selection.name );
+	const index = shownRows.value.findIndex( ( row ) => row.definition.name.toString() === selection.name );
 	return index === -1 ? -1 : propertyPosition( index );
 } );
 
@@ -203,13 +230,25 @@ function getPropertyIcon( property: PropertyDefinition ): Icon | undefined {
 	return componentRegistry.getIcon( property.type );
 }
 
+function describeRow( row: ListedProperty ): string {
+	return row.removal === null ?
+		describeType( row.definition.type, row.definition.required ) :
+		mw.msg( 'neowiki-schema-editor-removed-property-description' );
+}
+
 function describeType( type: string, required: boolean ): string {
 	const typeLabel = mw.msg( componentRegistry.getLabel( type ) );
 	return required ? typeLabel : mw.msg( 'neowiki-schema-editor-optional-property-type', typeLabel );
 }
 
-// The focus follows the selection the parent makes of it, which the parent may refuse.
+// The focus follows the selection the parent makes of it, which the parent may refuse. A removed row has no pane to
+// select, so it takes the focus alone, which puts its Undo a Tab away.
 async function selectAndFocus( position: number ): Promise<void> {
+	if ( removalAt( position ) !== null ) {
+		focusRowAt( position );
+		return;
+	}
+
 	emit( 'select', rowAt( position ) );
 	await focusSelectedRow();
 }
@@ -219,16 +258,18 @@ function rowAt( position: number ): PropertyListRow {
 		return SCHEMA_ROW;
 	}
 
-	if ( isPropertyPosition( position ) ) {
-		return propertyRow( propertyArray.value[ propertyIndex( position ) ].name.toString() );
-	}
+	const row = shownRowAt( position );
 
-	return LABEL_ROW;
+	return row === undefined ? LABEL_ROW : propertyRow( row.definition.name.toString() );
 }
 
 async function focusSelectedRow(): Promise<void> {
 	await nextTick();
-	listRef.value?.querySelectorAll<HTMLElement>( ':scope > [role="option"]' )[ selectedPosition.value ]?.focus();
+	focusRowAt( selectedPosition.value );
+}
+
+function focusRowAt( position: number ): void {
+	listRef.value?.querySelectorAll<HTMLElement>( ':scope > [role="option"]' )[ position ]?.focus();
 }
 
 function moveProperty( fromIndex: number, toIndex: number ): void {
@@ -238,23 +279,44 @@ function moveProperty( fromIndex: number, toIndex: number ): void {
 	announcementRef.value?.announce( movedAnnouncement( names[ toIndex ].toString(), toIndex, names.length ) );
 }
 
-// Among the properties only: the rows above them stay where they are.
+// Among the Schema's properties only: the rows above them stay where they are, and removed rows keep their places.
 function movePropertyAt( position: number, by: 1 | -1 ): void {
-	if ( isPropertyPosition( position ) && isPropertyPosition( position + by ) ) {
-		moveProperty( propertyIndex( position ), propertyIndex( position ) + by );
+	const row = shownRowAt( position );
+
+	if ( row === undefined || row.removal !== null ) {
+		return;
+	}
+
+	const index = schemaIndexOf( row );
+
+	if ( index + by >= 0 && index + by < propertyArray.value.length ) {
+		moveProperty( index, index + by );
 		focusSelectedRow();
 	}
 }
 
-// Where the focus goes is the parent's: into the row's fields, or back to the selected row if it refuses the row.
-function open( position: number ): void {
-	emit( 'open', rowAt( position ) );
+function schemaIndexOf( row: ListedProperty ): number {
+	return propertyArray.value.indexOf( row.definition );
 }
 
-function deletePropertyAt( position: number ): void {
-	if ( isPropertyPosition( position ) ) {
-		emit( 'propertyDeleted', propertyArray.value[ propertyIndex( position ) ].name );
+// Where the focus goes is the parent's: into the row's fields, or back to the selected row if it refuses the row.
+function open( position: number ): void {
+	if ( removalAt( position ) === null ) {
+		emit( 'open', rowAt( position ) );
 	}
+}
+
+function removePropertyAt( position: number ): void {
+	const row = shownRowAt( position );
+
+	if ( row?.removal === null ) {
+		removeProperty( row.definition.name );
+	}
+}
+
+function removeProperty( name: PropertyName ): void {
+	announcementRef.value?.announce( mw.msg( 'neowiki-schema-editor-property-removed', name.toString() ) );
+	emit( 'propertyRemoved', name );
 }
 
 function rowText( position: number ): string {
@@ -271,7 +333,7 @@ const listKeys = useListKeys( {
 	goTo: selectAndFocus,
 	textOf: rowText,
 	activate: open,
-	remove: deletePropertyAt,
+	remove: removePropertyAt,
 	moveRow: movePropertyAt
 } );
 
@@ -285,9 +347,17 @@ defineExpose<PropertyListExposes>( { focusSelectedRow } );
 
 useSortable( listRef, {
 	draggable: '.ext-neowiki-property-list__item--property',
+	// SortableJS indexes count every row: those above the properties, which stay where they are, and the removed
+	// ones, which keep their places among the properties.
 	onReorder( oldIndex: number, newIndex: number ): void {
-		// SortableJS indexes count the rows above the properties, which stay where they are.
-		moveProperty( propertyIndex( oldIndex ), propertyIndex( newIndex ) );
+		const moved = shownRows.value[ propertyIndex( oldIndex ) ];
+		const rows = withItemMoved( shownRows.value, propertyIndex( oldIndex ), propertyIndex( newIndex ) );
+		const fromIndex = schemaIndexOf( moved );
+		const toIndex = rows.filter( ( row ) => row.removal === null ).indexOf( moved );
+
+		if ( fromIndex !== toIndex ) {
+			moveProperty( fromIndex, toIndex );
+		}
 	}
 } );
 </script>
@@ -355,6 +425,28 @@ useSortable( listRef, {
 			min-height: @min-size-icon-medium;
 			width: @size-icon-medium;
 			height: @size-icon-medium;
+		}
+	}
+
+	/* Crossed out, as the name is struck through: dashed, as the Dependent Subject card is, and slashed from top right
+		to bottom left, the other way from the slash of an icon that is off. The slash stops short of the corners, so
+		the dashes show whole. */
+	.ext-neowiki-editor-list-item--removed &__item__icon.cdx-icon {
+		position: relative;
+		border-style: @border-style-dashed;
+		border-color: currentcolor;
+		background-color: transparent;
+		color: @color-disabled;
+
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: @border-width-base;
+			margin: auto;
+			background-color: currentcolor;
+			transform: rotate( -45deg );
 		}
 	}
 

@@ -7,6 +7,7 @@
 		:class="{
 			'ext-neowiki-editor-list-item--selected': props.selected,
 			'ext-neowiki-editor-list-item--unselectable': props.unselectable,
+			'ext-neowiki-editor-list-item--removed': props.removed,
 			'ext-neowiki-editor-list-item--with-end': !!slots.end
 		}"
 		:aria-selected="props.unselectable ? undefined : props.selected"
@@ -60,6 +61,8 @@ const props = withDefaults( defineProps<{
 	selected: boolean;
 	/** For a row nothing selects: a plain list item, its actions shown at all times. */
 	unselectable?: boolean;
+	/** For an item removed until the save, which its actions bring back: struck through, actions shown at all times. */
+	removed?: boolean;
 	status?: ItemStatus | null;
 }>(), {
 	status: null
@@ -101,7 +104,8 @@ const slots = defineSlots<{
 	cursor: pointer;
 	list-style: none;
 
-	&--unselectable {
+	&--unselectable,
+	&--removed {
 		cursor: auto;
 	}
 	transition-property: @transition-property-base;
@@ -134,6 +138,27 @@ const slots = defineSlots<{
 		&:active {
 			color: @color-progressive--active;
 		}
+	}
+
+	/* Nothing selects the row, so neither hover nor press changes it. */
+	&--removed {
+		&,
+		&:hover,
+		&:active {
+			--ext-neowiki-editor-list-item-background: @background-color-base;
+			color: @color-subtle;
+		}
+	}
+
+	&--removed &__label {
+		text-decoration: @text-decoration-line-through;
+	}
+
+	/* In the row's flow rather than over its end, as rows sized to their content would have their name covered. */
+	&--removed &__actions {
+		position: static;
+		padding-inline: 0;
+		background: none;
 	}
 
 	/* A row's open menu reaches past it, over the rows below. */
@@ -241,6 +266,7 @@ const slots = defineSlots<{
 		.ext-neowiki-editor-list-item:hover &,
 		.ext-neowiki-editor-list-item--selected &,
 		.ext-neowiki-editor-list-item--unselectable &,
+		.ext-neowiki-editor-list-item--removed &,
 		.ext-neowiki-editor-list-item:has( [ aria-expanded='true' ] ) &,
 		.ext-neowiki-editor-list-item:has( :focus-visible ) & {
 			opacity: 1;
