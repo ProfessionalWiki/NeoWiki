@@ -13,11 +13,11 @@ use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfTerm;
 use Psr\Log\LoggerInterface;
 
 /**
- * Writes RDF/XML. A resource with a type becomes an element named after that type, such as `rdf:Property`, and
- * any other resource an `rdf:Description`, each holding one property element per further triple. The document
- * declares every namespace of the wiki's vocabulary, the property namespace of each Schema whose properties it
- * holds included, since tools such as Pletka refuse terms from a namespace the document does not declare. RDF/XML
- * has no graphs, so they are dropped.
+ * Writes an RDFS description of the Schemas as RDF/XML. A resource with a type becomes an element named after that
+ * type, such as `rdf:Property`, and any other resource an `rdf:Description`, each holding one property element per
+ * further triple. The document declares the namespaces such a description uses, the property namespace of each
+ * Schema whose properties it holds included, since tools such as Pletka refuse terms from a namespace the document
+ * does not declare. RDF/XML has no graphs, so they are dropped.
  *
  * A triple is left out, and logged, when XML cannot hold it: its predicate is not an XML name in a declared
  * namespace, one of its IRIs is not absolute, or one of its terms holds a character XML 1.0 forbids.
@@ -80,13 +80,13 @@ class RdfXmlSerializer {
 	}
 
 	/**
-	 * The wiki's namespaces and one per Schema whose properties the quads hold. A Schema name that is no XML name,
-	 * or is taken, gets a generated label.
+	 * The namespaces of the Schemas' RDFS and one per Schema whose properties the quads hold. A Schema name that is
+	 * no XML name, or is taken, gets a generated label.
 	 *
 	 * @return array<string, string> Prefix label to namespace IRI, each label an XML name.
 	 */
 	private function prefixesFor( QuadList $quads ): array {
-		$prefixes = $this->namespaces->prefixMap();
+		$prefixes = $this->namespaces->schemaRdfsPrefixMap();
 		$generated = 0;
 
 		foreach ( $this->namespaces->propertyPrefixes( $quads ) as $label => $namespace ) {

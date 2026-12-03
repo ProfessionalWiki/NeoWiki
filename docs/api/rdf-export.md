@@ -21,14 +21,14 @@ For an end-to-end example comparing the native and ontology-mapped output, see t
 
 ## IRI scheme
 
-All NeoWiki IRIs live under `$base` (`$wgNeoWikiRdfBaseUri`). Standard vocabulary (`rdf:`, `rdfs:`, `xsd:`,
+All NeoWiki IRIs live under `$base` (`$wgNeoWikiRdfBaseUri`). Standard vocabulary (`rdf:`, `rdfs:`, `xsd:`, `owl:`,
 `dcterms:`) is used for standard concepts.
 
 | Prefix | Namespace | Used for |
 |---|---|---|
 | `neo:` | `$base/ontology/` | NeoWiki vocabulary terms (`neo:Page`, `neo:Relation`, `neo:hasSubject`, `neo:source`, …) |
 | `neo-subj:` | `$base/entity/` | Subject IRIs (`neo-subj:s1demo8aaaaaab5`) |
-| `neo-schema:` | `$base/schema/` | Schema classes (`neo-schema:Person`) |
+| `neo-schema:` | `$base/schema/` | Schema classes (`neo-schema:Person`) and the [Schemas' RDFS description](#schemas-as-rdfs) |
 | `{Schema}:` | `$base/prop/{Schema}/` | Property predicates of that Schema (`Person:Birth_date`) |
 | `neo-rel:` | `$base/relation/` | Relation node IRIs (`neo-rel:r1demo8aaaaaaD6`) |
 | `neo-page:` | `$base/page/` | Page resource IRIs (`neo-page:42`) — the subject of the page-metadata triples |
@@ -205,6 +205,10 @@ Turtle; Turtle wins when `Accept` names both, and another `format` value returns
 | `turtle` (default) | `text/turtle` | `text/turtle; charset=utf-8` |
 | `rdfxml` | `application/rdf+xml` | `application/rdf+xml; charset=utf-8` |
 
+The description opens with an `owl:Ontology` named after the wiki (`$wgSitename`), under the licence `$wgRightsUrl`
+names, and versioned by when the newest Schema revision it describes was saved (`owl:versionInfo`,
+`dcterms:modified`). Descriptions are tagged with the wiki's content language.
+
 Each Schema's class (`neo-schema:Person`) is an `rdfs:Class`, with its description, when it has one, as `rdfs:comment`,
 and one language-tagged `rdfs:label` per label of the Schema, or the Schema's name, untagged, when it has none. Each of
 its properties (`Person:Birth_date`) is an `rdf:Property`, with:
@@ -214,9 +218,9 @@ its properties (`Person:Birth_date`) is an `rdf:Property`, with:
 | `rdfs:label` | One language-tagged literal per label (`"Geburtsdatum"@de`), or the property's name, untagged, when it has none |
 | `rdfs:comment` | Its description, when it has one |
 | `rdfs:domain` | Its Schema's class |
-| `rdfs:range` | The datatype its values [project to](#iri-scheme), `xsd:decimal` for `number`, and for a `relation` whose `targetSchemas` names one Schema of this wiki, that Schema's class |
+| `rdfs:range` | The datatype its values [project to](#iri-scheme), `xsd:decimal` for `number`, `rdfs:Resource` for `url`, and for a `relation` whose `targetSchemas` names one Schema of this wiki, that Schema's class |
 
-A `date` or `url` property, any other `relation`, and a property of an extension's Property Type have no `rdfs:range`. Nothing
+A `date` property, any other `relation`, and a property of an extension's Property Type have no `rdfs:range`. Nothing
 else a Schema holds appears, such as `required`, `multiple` or `options`.
 
 ```sh

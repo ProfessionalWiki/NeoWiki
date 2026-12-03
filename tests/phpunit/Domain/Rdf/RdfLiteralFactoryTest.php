@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\Domain\Rdf;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\Iri;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\Literal;
@@ -37,6 +38,13 @@ class RdfLiteralFactoryTest extends TestCase {
 	public function testNonFiniteNumberYieldsNull(): void {
 		$this->assertNull( RdfLiteralFactory::number( INF ) );
 		$this->assertNull( RdfLiteralFactory::number( NAN ) );
+	}
+
+	public function testDateTimeIsXsdDateTimeInUtc(): void {
+		$this->assertEquals(
+			new Literal( '2026-12-01T10:30:00Z', $this->xsd( 'dateTime' ) ),
+			RdfLiteralFactory::dateTime( new DateTimeImmutable( '2026-12-01T11:30:00+01:00' ) )
+		);
 	}
 
 }

@@ -4,13 +4,16 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Application\Rdf;
 
+use DateTimeImmutable;
 use ProfessionalWiki\NeoWiki\Domain\LanguageTag;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\BooleanType;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\DateTimeType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\EdtfType;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\MonolingualTextType;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\NumberType;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\SelectType;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\TextType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\UrlType;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\Iri;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\Literal;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\Quad;
@@ -19,12 +22,14 @@ use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfLiteralFactory;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfNamespaces;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfTerm;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\RelationProperty;
+use ProfessionalWiki\NeoWiki\Domain\Schema\Property\UnregisteredTypeProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 
 /**
  * Describes Schemas in RDF Schema, in the vocabulary the native projection uses: each Schema as a class, and
- * each of its Property Definitions as a property with the Schema as domain.
+ * each of its Property Definitions as a property with the Schema as domain. Descriptions are taken to be in the
+ * wiki's content language.
  *
  * The vocabulary IRIs are built once and shared by every quad, which keeps a whole wiki's description small.
  */
@@ -39,9 +44,19 @@ class SchemaRdfsDescriber {
 	private readonly Iri $class;
 	private readonly Iri $property;
 	private readonly Iri $string;
+	private readonly Iri $langString;
+	private readonly ?string $descriptionLanguage;
+
+	/**
+	 * @var array<string, Iri> Keyed by Property Type name, for the types whose values project to one datatype or class.
+	 */
+	private readonly array $ranges;
 
 	public function __construct(
 		private readonly RdfNamespaces $namespaces,
+		private readonly string $wikiName,
+		private readonly ?string $licenceUrl,
+		string $contentLanguage,
 	) {
 		$this->graph = $namespaces->schemaGraph();
 		$this->type = $namespaces->rdfType();
@@ -52,6 +67,35 @@ class SchemaRdfsDescriber {
 		$this->class = $namespaces->rdfs( 'Class' );
 		$this->property = $namespaces->rdf( 'Property' );
 		$this->string = $namespaces->xsd( 'string' );
+		$this->langString = $namespaces->rdf( 'langString' );
+		$this->ranges = $this->newRanges();
+		// Lowercase, as the Schemas' label tags are.
+		$this->descriptionLanguage = LanguageTag::isValid( $contentLanguage ) ? strtolower( $contentLanguage ) : null;
+	}
+
+	/**
+	 * @param ?DateTimeImmutable $modified When the newest revision of the described Schemas was saved, null when it
+	 *   describes none.
+	 */
+	public function describeOntology( ?DateTimeImmutable $modified ): QuadList {
+		$ontology = $this->namespaces->schemaOntology();
+
+		$quads = [
+			$this->quad( $ontology, $this->type, $this->namespaces->owl( 'Ontology' ) ),
+			$this->quad( $ontology, $this->label, new Literal( $this->wikiName, $this->string ) ),
+		];
+
+		if ( $this->licenceUrl !== null ) {
+			$quads[] = $this->quad( $ontology, $this->namespaces->dctermsLicense(), new Iri( $this->licenceUrl ) );
+		}
+
+		if ( $modified !== null ) {
+			$modifiedLiteral = RdfLiteralFactory::dateTime( $modified );
+			$quads[] = $this->quad( $ontology, $this->namespaces->owl( 'versionInfo' ), new Literal( $modifiedLiteral->lexicalForm, $this->string ) );
+			$quads[] = $this->quad( $ontology, $this->namespaces->dctermsModified(), $modifiedLiteral );
+		}
+
+		return new QuadList( ...$quads );
 	}
 
 	public function describe( Schema ...$schemas ): QuadList {
@@ -127,29 +171,50 @@ class SchemaRdfsDescriber {
 			return [];
 		}
 
-		return [ $this->quad( $resource, $this->comment, new Literal( $description, $this->string ) ) ];
+		return [ $this->quad( $resource, $this->comment, $this->descriptionLiteral( $description ) ) ];
+	}
+
+	private function descriptionLiteral( string $description ): Literal {
+		return $this->descriptionLanguage === null
+			? new Literal( $description, $this->string )
+			: new Literal( $description, $this->langString, $this->descriptionLanguage );
 	}
 
 	/**
 	 * What the native projection emits for the property's values. An extension's Property Type gets no range,
-	 * since its RDF value mapper does not declare a datatype.
+	 * since its RDF value mapper does not declare a datatype, and neither does a type the wiki has not enabled,
+	 * whose values are not projected.
 	 */
 	private function rangeOf( PropertyDefinition $property ): ?Iri {
 		if ( $property instanceof RelationProperty ) {
 			return $this->relationRange( $property );
 		}
 
-		return match ( $property->getPropertyType() ) {
-			TextType::NAME, SelectType::NAME => $this->string,
+		if ( $property instanceof UnregisteredTypeProperty ) {
+			return null;
+		}
+
+		return $this->ranges[$property->getPropertyType()] ?? null;
+	}
+
+	/**
+	 * @return array<string, Iri>
+	 */
+	private function newRanges(): array {
+		return [
+			TextType::NAME => $this->string,
+			SelectType::NAME => $this->string,
 			// Whole numbers project as xsd:integer, which XSD derives from xsd:decimal.
 			NumberType::NAME => $this->namespaces->xsd( 'decimal' ),
 			BooleanType::NAME => $this->namespaces->xsd( 'boolean' ),
 			DateTimeType::NAME => $this->namespaces->xsd( 'dateTime' ),
-			MonolingualTextType::NAME => $this->namespaces->rdf( 'langString' ),
-			// A date value projects as xsd:date, xsd:gYearMonth or xsd:gYear by its precision, three disjoint datatypes.
+			MonolingualTextType::NAME => $this->langString,
+			EdtfType::NAME => new Iri( RdfNamespaces::EDTF_DATATYPE ),
 			// A url value projects as an IRI or, when it is not an absolute IRI, as an xsd:anyURI literal.
-			default => null,
-		};
+			UrlType::NAME => $this->namespaces->rdfs( 'Resource' ),
+			// None for date: a date value projects as xsd:date, xsd:gYearMonth or xsd:gYear by its precision, three
+			// disjoint datatypes.
+		];
 	}
 
 	/**

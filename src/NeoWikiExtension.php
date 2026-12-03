@@ -812,7 +812,20 @@ class NeoWikiExtension {
 	}
 
 	public function newSchemaRdfsDescriber(): SchemaRdfsDescriber {
-		return new SchemaRdfsDescriber( $this->getRdfNamespaces() );
+		$config = MediaWikiServices::getInstance()->getMainConfig();
+		$sitename = $config->get( MainConfigNames::Sitename );
+		$rightsUrl = $config->get( MainConfigNames::RightsUrl );
+
+		return new SchemaRdfsDescriber(
+			$this->getRdfNamespaces(),
+			wikiName: is_string( $sitename ) ? $sitename : '',
+			licenceUrl: is_string( $rightsUrl ) && Iri::isValid( $rightsUrl ) ? $rightsUrl : null,
+			contentLanguage: MediaWikiServices::getInstance()->getContentLanguage()->getHtmlCode(),
+		);
+	}
+
+	public function newSchemaRdfsSerializer(): RdfSerializer {
+		return HardfRdfSerializer::forSchemaRdfs( $this->getRdfNamespaces(), LoggerFactory::getInstance( 'NeoWiki' ) );
 	}
 
 	public function newRdfXmlSerializer(): RdfXmlSerializer {

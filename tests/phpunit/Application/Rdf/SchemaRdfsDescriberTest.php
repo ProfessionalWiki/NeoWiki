@@ -4,10 +4,14 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\Application\Rdf;
 
+use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Application\Rdf\SchemaRdfsDescriber;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\EdtfType;
+use ProfessionalWiki\NeoWiki\Domain\Rdf\QuadList;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfFormat;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfNamespaces;
+use ProfessionalWiki\NeoWiki\Domain\Schema\Property\EdtfProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\MonolingualTextProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\TextProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\UnregisteredTypeProperty;
@@ -32,6 +36,8 @@ class SchemaRdfsDescriberTest extends TestCase {
 		@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 		@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 		@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+		@prefix owl: <http://www.w3.org/2002/07/owl#> .
+		@prefix dcterms: <http://purl.org/dc/terms/> .
 		@prefix neo-schema: <https://wiki.example/schema/> .
 		@prefix Person: <https://wiki.example/prop/Person/> .
 
@@ -42,7 +48,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
 				neo-schema:Person a rdfs:Class ;
 					rdfs:label "Person" ;
-					rdfs:comment "A human being" .
+					rdfs:comment "A human being"@en .
 				TURTLE ),
 			$this->triplesOf( $this->personSchema( 'A human being', [] ) )
 		);
@@ -83,11 +89,30 @@ class SchemaRdfsDescriberTest extends TestCase {
 
 				Person:Birth_date a rdf:Property ;
 					rdfs:label "Birth date" ;
-					rdfs:comment "Date of birth" ;
+					rdfs:comment "Date of birth"@en ;
 					rdfs:domain neo-schema:Person .
 				TURTLE ),
 			$this->triplesOf( $this->personSchema( '', [ 'Birth date' => TestProperty::buildDate( description: 'Date of birth' ) ] ) )
 		);
+	}
+
+	public function testDescriptionIsUntaggedWhenTheContentLanguageIsNoLanguageTag(): void {
+		$this->assertContains(
+			"https://wiki.example/schema/Person\t" . RdfNamespaces::RDFS . "comment\t\"A human being\"\t",
+			$this->turtleTriplesOf(
+				$this->newDescriber( licenceUrl: null, contentLanguage: 'not a tag' )->describe( $this->personSchema( 'A human being', [] ) )
+			)
+		);
+	}
+
+	public function testDescriptionTagIsLowercaseAsTheLabelTagsAre(): void {
+		$turtle = HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize(
+			$this->newDescriber( licenceUrl: null, contentLanguage: 'sr-Cyrl' )->describe( $this->personSchema( 'A human being', [] ) ),
+			RdfFormat::Turtle
+		);
+
+		// The parser behind turtleTriplesOf() lowercases every tag, so this reads the document itself.
+		$this->assertStringContainsString( '"A human being"@sr-cyrl', $turtle );
 	}
 
 	public function testEverySchemaGivenIsProjected(): void {
@@ -141,10 +166,11 @@ class SchemaRdfsDescriberTest extends TestCase {
 			new MonolingualTextProperty( self::core(), multiple: false, uniqueLanguages: false, minLength: null, maxLength: null ),
 			'http://www.w3.org/1999/02/22-rdf-syntax-ns#langString',
 		];
+		yield 'edtf' => [ new EdtfProperty( self::core() ), 'http://id.loc.gov/datatypes/edtf/EDTF' ];
 	}
 
-	public function testUrlPropertyHasNoRange(): void {
-		$this->assertSame( [], $this->objectsOf( TestProperty::buildUrl(), 'range' ) );
+	public function testUrlPropertyRangesOverEveryResource(): void {
+		$this->assertSame( [ RdfNamespaces::RDFS . 'Resource' ], $this->objectsOf( TestProperty::buildUrl(), 'range' ) );
 	}
 
 	public function testDatePropertyHasNoRange(): void {
@@ -152,7 +178,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 	}
 
 	public function testPropertyOfAnUnregisteredTypeHasNoRange(): void {
-		$this->assertSame( [], $this->objectsOf( new UnregisteredTypeProperty( self::core(), 'colour', [] ), 'range' ) );
+		$this->assertSame( [], $this->objectsOf( new UnregisteredTypeProperty( self::core(), EdtfType::NAME, [] ), 'range' ) );
 	}
 
 	public function testRelationToOneSchemaHasThatSchemasClassAsRange(): void {
@@ -173,6 +199,35 @@ class SchemaRdfsDescriberTest extends TestCase {
 				TestProperty::buildRelation( targetSchemas: [ SchemaReference::sourced( 'otherwiki', new SchemaName( 'City' ) ) ] ),
 				'range'
 			)
+		);
+	}
+
+	public function testOntologyIsTheSchemaNamespaceNamedAfterTheWiki(): void {
+		$this->assertSame(
+			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
+				neo-schema: a owl:Ontology ;
+					rdfs:label "Example Wiki" .
+				TURTLE ),
+			$this->ontologyTriplesOf( licenceUrl: null, modified: null )
+		);
+	}
+
+	public function testOntologyIsVersionedByWhenItsSchemasWereLastModified(): void {
+		$this->assertSame(
+			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
+				neo-schema: a owl:Ontology ;
+					rdfs:label "Example Wiki" ;
+					owl:versionInfo "2026-12-01T10:30:00Z" ;
+					dcterms:modified "2026-12-01T10:30:00Z"^^xsd:dateTime .
+				TURTLE ),
+			$this->ontologyTriplesOf( licenceUrl: null, modified: new DateTimeImmutable( '2026-12-01T10:30:00Z' ) )
+		);
+	}
+
+	public function testOntologyIsLicensedUnderTheLicenceUrl(): void {
+		$this->assertContains(
+			"https://wiki.example/schema/\thttp://purl.org/dc/terms/license\thttps://creativecommons.org/licenses/by/4.0/\t",
+			$this->ontologyTriplesOf( licenceUrl: 'https://creativecommons.org/licenses/by/4.0/', modified: null )
 		);
 	}
 
@@ -197,15 +252,37 @@ class SchemaRdfsDescriberTest extends TestCase {
 		return new TextProperty( self::core( $labels ), multiple: false, uniqueItems: false, minLength: null, maxLength: null );
 	}
 
+	private function newDescriber( ?string $licenceUrl, string $contentLanguage ): SchemaRdfsDescriber {
+		return new SchemaRdfsDescriber(
+			new RdfNamespaces( 'https://wiki.example' ),
+			wikiName: 'Example Wiki',
+			licenceUrl: $licenceUrl,
+			contentLanguage: $contentLanguage
+		);
+	}
+
 	/**
 	 * @return list<string>
 	 */
 	private function triplesOf( Schema ...$schemas ): array {
+		return $this->turtleTriplesOf( $this->newDescriber( licenceUrl: null, contentLanguage: 'en' )->describe( ...$schemas ) );
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function ontologyTriplesOf( ?string $licenceUrl, ?DateTimeImmutable $modified ): array {
+		return $this->turtleTriplesOf(
+			$this->newDescriber( licenceUrl: $licenceUrl, contentLanguage: 'en' )->describeOntology( $modified )
+		);
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function turtleTriplesOf( QuadList $quads ): array {
 		return ParsedRdf::canonicalQuads(
-			HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize(
-				( new SchemaRdfsDescriber( new RdfNamespaces( 'https://wiki.example' ) ) )->describe( ...$schemas ),
-				RdfFormat::Turtle
-			)
+			HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize( $quads, RdfFormat::Turtle )
 		);
 	}
 

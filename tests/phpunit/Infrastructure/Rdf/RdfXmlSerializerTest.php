@@ -73,6 +73,18 @@ class RdfXmlSerializerTest extends TestCase {
 		$this->assertStringContainsString( 'xmlns:Person="https://wiki.example/prop/Person/"', $output );
 	}
 
+	public function testDeclaresNoNamespaceOfSubjectData(): void {
+		$output = $this->serialize( $this->propertyQuad( $this->ns->rdfType(), $this->ns->rdf( 'Property' ) ) );
+
+		$this->assertStringNotContainsString( $this->ns->subjectIriBase(), $output );
+	}
+
+	public function testWritesAnOntologyAsAnOwlOntologyElement(): void {
+		$output = $this->serialize( $this->typeQuad( $this->ns->schemaOntology(), $this->ns->owl( 'Ontology' ) ) );
+
+		$this->assertStringContainsString( '<owl:Ontology rdf:about="https://wiki.example/schema/">', $output );
+	}
+
 	public function testDeclaresTheNamespaceOfASchemaWhoseNameIsNoXmlNameUnderAnotherLabel(): void {
 		$output = $this->serialize( $this->typeQuad( $this->ns->property( new SchemaName( '2024 Exhibitions' ), 'Venue' ), $this->ns->rdf( 'Property' ) ) );
 

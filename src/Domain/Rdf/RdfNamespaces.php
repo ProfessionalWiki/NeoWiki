@@ -13,7 +13,7 @@ use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectId;
  * The IRI and prefix scheme for the native RDF projection (NativeRdfProjection.md § Namespaces).
  *
  * Every NeoWiki IRI lives under a per-wiki base URI so that sibling projections (native and
- * ontology-mapped) mint identical entity IRIs. Standard vocabulary (rdf, rdfs, xsd, dcterms) is
+ * ontology-mapped) mint identical entity IRIs. Standard vocabulary (rdf, rdfs, xsd, owl, dcterms) is
  * fixed and independent of the base.
  */
 readonly class RdfNamespaces {
@@ -22,6 +22,8 @@ readonly class RdfNamespaces {
 	public const string RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
 	public const string XSD = 'http://www.w3.org/2001/XMLSchema#';
 	public const string DCTERMS = 'http://purl.org/dc/terms/';
+	public const string OWL = 'http://www.w3.org/2002/07/owl#';
+	public const string EDTF_DATATYPE = 'http://id.loc.gov/datatypes/edtf/EDTF';
 
 	// The ASCII characters of RFC 3987 ipchar: unreserved and sub-delims characters, ":" and "@".
 	private const string ASCII_IPCHARS = '/^[A-Za-z0-9\-._~!$&\'()*+,;=:@]*$/D';
@@ -107,8 +109,16 @@ readonly class RdfNamespaces {
 		return count( $localNames ) === 2 ? $localNames[0] : null;
 	}
 
+	public function schemaOntology(): Iri {
+		return new Iri( $this->schemaIriBase() );
+	}
+
 	public function schemaClass( SchemaName $schemaName ): Iri {
-		return new Iri( $this->baseUri . '/schema/' . self::localName( $schemaName->getText() ) );
+		return new Iri( $this->schemaIriBase() . self::localName( $schemaName->getText() ) );
+	}
+
+	private function schemaIriBase(): string {
+		return $this->baseUri . '/schema/';
 	}
 
 	public function relationNode( RelationId $id ): Iri {
@@ -203,6 +213,14 @@ readonly class RdfNamespaces {
 		return new Iri( self::DCTERMS . 'modified' );
 	}
 
+	public function dctermsLicense(): Iri {
+		return new Iri( self::DCTERMS . 'license' );
+	}
+
+	public function owl( string $localName ): Iri {
+		return new Iri( self::OWL . $localName );
+	}
+
 	public function xsd( string $localName ): Iri {
 		return new Iri( self::XSD . $localName );
 	}
@@ -266,7 +284,7 @@ readonly class RdfNamespaces {
 	}
 
 	/**
-	 * The namespaces a serializer may abbreviate. Projection-independent: the graph namespace is left out
+	 * The namespaces a serializer of projected data may abbreviate. Projection-independent: the graph namespace is left out
 	 * because a graph's local name is a page id, and a prefixed name cannot start with a digit, so no
 	 * graph IRI this mints is abbreviable anyway.
 	 *
@@ -276,12 +294,28 @@ readonly class RdfNamespaces {
 		return [
 			'neo' => $this->baseUri . '/ontology/',
 			'neo-subj' => $this->subjectIriBase(),
-			'neo-schema' => $this->baseUri . '/schema/',
+			'neo-schema' => $this->schemaIriBase(),
 			'neo-rel' => $this->baseUri . '/relation/',
 			'neo-page' => $this->baseUri . '/page/',
 			'rdf' => self::RDF,
 			'rdfs' => self::RDFS,
 			'xsd' => self::XSD,
+			'dcterms' => self::DCTERMS,
+		];
+	}
+
+	/**
+	 * The namespaces the Schemas' RDFS abbreviates, besides the property namespace of each Schema.
+	 *
+	 * @return array<string, string> Prefix label to namespace IRI.
+	 */
+	public function schemaRdfsPrefixMap(): array {
+		return [
+			'neo-schema' => $this->schemaIriBase(),
+			'rdf' => self::RDF,
+			'rdfs' => self::RDFS,
+			'xsd' => self::XSD,
+			'owl' => self::OWL,
 			'dcterms' => self::DCTERMS,
 		];
 	}
