@@ -141,6 +141,7 @@ function onPicked( event: Event ): void {
 }
 
 defineExpose( {
+	enterText: onText,
 	lastReadIso: (): string | undefined => lastReadIso.value,
 	unreadableMessage: (): string | null => unreadableMessage.value,
 	errorMessage: (): string | null => editing.value ? null : unreadableMessage.value

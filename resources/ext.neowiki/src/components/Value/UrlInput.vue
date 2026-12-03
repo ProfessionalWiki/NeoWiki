@@ -68,6 +68,7 @@ const {
 } = useStringValueInput( toRef( props, 'modelValue' ), toRef( props, 'property' ), emit, toRef( props, 'serverViolations' ) );
 
 defineExpose<ValueInputExposes>( {
-	getCurrentValue: getCurrentValue
+	getCurrentValue: getCurrentValue,
+	enterText: onInput
 } );
 </script>
