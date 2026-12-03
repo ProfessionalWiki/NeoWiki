@@ -27,33 +27,37 @@ class HumanizeEdtfApiTest extends NeoWikiIntegrationTestCase {
 		);
 	}
 
-	public function testReturnsHumanizedReading(): void {
+	public function testReturnsTheReadingOfEachValueInOrder(): void {
+		$values = $this->humanizedValues( 'not-a-date|1985?' );
+
+		$this->assertSame( [ 'not-a-date', '1985?' ], array_column( $values, 'value' ) );
+		$this->assertNull( $values[0]['humanized'] );
+		$this->assertNotNull( $values[1]['humanized'] );
+		$this->assertNotSame( '1985?', $values[1]['humanized'] );
+	}
+
+	public function testReadsTheOtherValuesWhenTheLibraryFailsOnOne(): void {
+		$values = $this->humanizedValues( '9223372036854775807-24|1985?' );
+
+		$this->assertNull( $values[0]['humanized'] );
+		$this->assertNotNull( $values[1]['humanized'] );
+	}
+
+	/**
+	 * @return array<int, array{value: string, humanized: ?string}>
+	 */
+	private function humanizedValues( string $value ): array {
 		$response = $this->executeHandler(
 			new HumanizeEdtfApi(),
 			new RequestData( [
 				'method' => 'GET',
-				'queryParams' => [ 'value' => '1985?', 'language' => 'en' ],
+				'queryParams' => [ 'value' => $value, 'language' => 'en' ],
 			] )
 		);
 
 		$this->assertSame( 200, $response->getStatusCode() );
-		$body = json_decode( $response->getBody()->getContents(), true );
-		$this->assertSame( '1985?', $body['value'] );
-		$this->assertNotNull( $body['humanized'] );
-		$this->assertNotSame( '1985?', $body['humanized'] );
-	}
 
-	public function testReturnsNullHumanizedForInvalidValue(): void {
-		$response = $this->executeHandler(
-			new HumanizeEdtfApi(),
-			new RequestData( [
-				'method' => 'GET',
-				'queryParams' => [ 'value' => 'not-a-date' ],
-			] )
-		);
-
-		$body = json_decode( $response->getBody()->getContents(), true );
-		$this->assertNull( $body['humanized'] );
+		return json_decode( $response->getBody()->getContents(), true )['values'];
 	}
 
 }

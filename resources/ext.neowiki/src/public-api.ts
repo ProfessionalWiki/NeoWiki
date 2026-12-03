@@ -95,6 +95,7 @@ export * from './persistence/StoreStateLoader';
 export * from './persistence/SubjectDeserializer';
 export * from './persistence/UserObjectBasedRightsFetcher';
 export * from './persistence/ValueDeserializer';
+export * from './presentation/EdtfReadings';
 export * from './presentation/FrontendRegistrar';
 export * from './presentation/PendingNotification';
 export * from './presentation/PropertyTypeAdapter';
