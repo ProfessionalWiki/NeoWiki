@@ -36,6 +36,7 @@ export class FrontendRegistrar {
 			valueEditor: registration.inputComponent,
 			attributesEditor: registration.attributesEditor,
 			displayAttributesEditor: registration.displayAttributesEditor,
+			valueText: registration.valueText,
 			label: registration.label,
 			icon: registration.icon,
 		} );

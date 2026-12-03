@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { markRaw } from 'vue';
 import { valueText } from '@/presentation/valueText';
 import { newTextProperty } from '@/domain/propertyTypes/Text';
 import { newNumberProperty } from '@/domain/propertyTypes/Number';
@@ -14,8 +15,10 @@ import {
 	newRelation,
 	newStringValue,
 	RelationValue,
+	ValueType,
 } from '@/domain/Value';
 import { setupMwMock } from '../VueTestHelpers';
+import { NeoWikiExtension } from '@/NeoWikiExtension';
 
 describe( 'valueText', () => {
 
@@ -55,6 +58,20 @@ describe( 'valueText', () => {
 		const value = newMonolingualTextValue( [ { language: 'en', text: 'Guernica' }, { language: 'es', text: 'Guernica (Picasso)' } ] );
 
 		expect( valueText( newMonolingualTextProperty(), value ) ).toBe( 'Guernica, Guernica (Picasso)' );
+	} );
+
+	it( 'reads a value of a type that reads its own values the way that type does', () => {
+		const stub = markRaw( { render: (): null => null } );
+		NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry().registerType( 'shout', {
+			valueDisplayComponent: stub,
+			valueEditor: stub,
+			attributesEditor: stub,
+			label: 'shout',
+			icon: 'icon' as any,
+			valueText: ( _property, value ) => value.type === ValueType.String ? value.parts.join( ' ' ).toUpperCase() : null,
+		} );
+
+		expect( valueText( { ...newTextProperty(), type: 'shout' }, newStringValue( 'Pablo', 'Ruiz' ) ) ).toBe( 'PABLO RUIZ' );
 	} );
 
 	it( 'reads a relation as no text', () => {

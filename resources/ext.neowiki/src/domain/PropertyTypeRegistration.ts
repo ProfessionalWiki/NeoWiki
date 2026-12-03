@@ -18,6 +18,11 @@ export interface PropertyTypeRegistration {
 	attributesEditor: Component;
 	/** Sets the type's Display Attributes, the Schema's own and a Layout's; a type without one offers none to set. */
 	displayAttributesEditor?: Component;
+	/**
+	 * A value as one line of plain text, as in the name of a Subject; null for a value that reads as no text. A type
+	 * without one reads as the text its value holds.
+	 */
+	valueText?: ( property: PropertyDefinition, value: Value ) => string | null;
 	label: string;
 	icon: Icon;
 }

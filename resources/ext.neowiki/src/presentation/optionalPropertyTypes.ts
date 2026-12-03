@@ -2,6 +2,8 @@ import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration
 import type { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import EdtfDisplay from '@/components/Value/EdtfDisplay.vue';
+import { edtfValueText } from '@/presentation/edtfValueText';
+import { NeoWikiExtension } from '@/NeoWikiExtension';
 import TextInput from '@/components/Value/TextInput.vue';
 import BooleanAttributesEditor from '@/components/SchemaEditor/Property/BooleanAttributesEditor.vue';
 import { iconDateRange } from '@/assets/MaterialSymbols';
@@ -16,6 +18,7 @@ export const OPTIONAL_PROPERTY_TYPES: readonly PropertyTypeRegistration[] = [
 		createPropertyDefinitionFromJson: ( base ) => edtfType.createPropertyDefinitionFromJson( base ),
 		getExampleValue: () => edtfType.getExampleValue(),
 		displayComponent: EdtfDisplay,
+		valueText: ( _property, value ) => edtfValueText( NeoWikiExtension.getInstance().getEdtfReadings(), value ),
 		inputComponent: TextInput,
 		attributesEditor: BooleanAttributesEditor,
 		label: 'neowiki-property-type-edtf',

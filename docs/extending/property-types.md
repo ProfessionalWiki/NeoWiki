@@ -87,7 +87,7 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 
 The registration object's shape is defined by
 [`PropertyTypeRegistration.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/PropertyTypeRegistration.ts); every field is required but
-`displayAttributesEditor`, including `attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
+`displayAttributesEditor` and `valueText`, including `attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
 `PropertyType::getTypeName()`; `createPropertyDefinitionFromJson( base, json )` extends the common definition `base`
 with the type-specific fields your `PropertyDefinition` class serializes; `label` is a message key your module
 registers. The components conform to
@@ -105,6 +105,8 @@ component.
 An input shows the property's description through `nw.InfoButton`, placed outside its label and after it, with an
 `nw.InfoButtonSpace` right after the label text and an `nw.InfoButtonText` in the field's description slot, as RedHerb's
 [`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue) does.
+`valueText( property, value )` returns a value as one line of plain text, or null for none, where NeoWiki names a
+Subject after one of its values; without it, the text the value holds is used.
 
 `icon` is a Codex `Icon`: a stock icon from the
 [gallery](https://doc.wikimedia.org/codex/latest/icons/all-icons.html), declared via `CodexModule::getIcons` as
