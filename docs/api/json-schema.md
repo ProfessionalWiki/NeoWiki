@@ -22,6 +22,8 @@ values, except for what the document cannot express:
   described as any string
 - `minimum` and `maximum` on `date` and `dateTime` properties
 - a calendar-impossible date such as `2025-02-30`, unless your validator asserts `format`
+- whether an `edtf` value is valid EDTF ([`invalid-edtf`](validation-codes.md#invalid-edtf)); it is described as
+  any string
 - for a Property Type an extension adds, whatever its own description of its values leaves out
 - whitespace: the wiki trims each part of a value and drops empty parts before checking it
 - `uniqueLanguages` on `monolingualText` properties
