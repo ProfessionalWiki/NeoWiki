@@ -22,15 +22,15 @@
 			>
 				<span class="ext-neowiki-subject-editor__saved-value">
 					{{ savedValues[ index ]?.note }}
-					<CdxButton
+					<button
 						v-if="savedValues[ index ]?.enterable && takesText[ field.propertyName.toString() ]"
-						weight="quiet"
-						action="progressive"
+						type="button"
+						class="ext-neowiki-subject-editor__saved-value-edit"
 						:aria-label="savedValues[ index ]?.editLabel"
 						@click="enterSavedValue( index, $event )"
 					>
 						{{ editText }}
-					</CdxButton>
+					</button>
 				</span>
 			</template>
 		</CdxField>
@@ -66,7 +66,7 @@ export interface SubjectEditorExposes {
 
 <script setup lang="ts">
 import { computed, ref, nextTick, onBeforeUpdate, inject, type Component } from 'vue';
-import { CdxButton, CdxField } from '@wikimedia/codex';
+import { CdxField } from '@wikimedia/codex';
 import { Statement } from '@/domain/Statement.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { RelationType, type RelationProperty } from '@/domain/propertyTypes/Relation.ts';
@@ -269,11 +269,16 @@ defineExpose<SubjectEditorExposes>( { getSubjectData, getDependentSubjects, save
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-subject-editor__saved-value {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: center;
-	gap: @spacing-25;
+	align-items: baseline;
+	gap: @spacing-50;
+
+	&-edit {
+		.ext-neowiki-link-button();
+	}
 }
 </style>
