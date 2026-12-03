@@ -37,6 +37,7 @@ import {
 	findPropertyNameInput,
 	labelRows,
 	labelTextInputs,
+	offeredInfo,
 	precedes,
 	reportPartlyClearedDate,
 	reportUnparseableNumber,
@@ -149,6 +150,21 @@ describe( 'PropertyDefinitionEditor', () => {
 		await changeTypeTo( wrapper, 'select' );
 
 		expect( lastEmittedProperty( wrapper ).default ).toBeUndefined();
+	} );
+
+	it( 'says where a property\'s description shows to its Description field too, for screen readers', () => {
+		const wrapper = newWrapper( newTextProperty( { name: 'Motto' } ) );
+
+		expect( wrapper.findAll( '.cdx-label__description' ).map( ( description ) => description.text() ) )
+			.toContain( 'neowiki-property-editor-description-info' );
+	} );
+
+	it( 'says where a property\'s description shows, behind an info button', () => {
+		const wrapper = newWrapper( newTextProperty( { name: 'Motto' } ) );
+
+		expect( offeredInfo( wrapper ) ).toContainEqual(
+			{ name: 'neowiki-info-button-labelneowiki-property-editor-description', text: 'neowiki-property-editor-description-info' },
+		);
 	} );
 
 	describe( 'labels', () => {

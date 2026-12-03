@@ -59,7 +59,7 @@
 			"localBasePath": "resources/subjectFinder",
 			"remoteExtPath": "NeoWiki/tests/RedHerb/resources/subjectFinder",
 			"dependencies": [ "vue", "ext.neowiki" ],
-			"codexComponents": [ "CdxField", "CdxTextInput", "CdxTooltip" ],
+			"codexComponents": [ "CdxField", "CdxTextInput" ],
 			"packageFiles": [
 				"init.js",
 				"SubjectFinderPanel.vue"
@@ -79,7 +79,7 @@
 			"localBasePath": "resources/createSubject",
 			"remoteExtPath": "NeoWiki/tests/RedHerb/resources/createSubject",
 			"dependencies": [ "vue", "ext.neowiki" ],
-			"codexComponents": [ "CdxButton", "CdxDialog", "CdxField", "CdxTextInput", "CdxTooltip" ],
+			"codexComponents": [ "CdxButton", "CdxDialog", "CdxField", "CdxTextInput" ],
 			"packageFiles": [
 				"init.js",
 				"CreateSubjectDialog.vue",
@@ -100,7 +100,7 @@
 			"localBasePath": "resources/editMainSubject",
 			"remoteExtPath": "NeoWiki/tests/RedHerb/resources/editMainSubject",
 			"dependencies": [ "vue", "ext.neowiki" ],
-			"codexComponents": [ "CdxButton", "CdxDialog", "CdxField", "CdxTextInput", "CdxTooltip" ],
+			"codexComponents": [ "CdxButton", "CdxDialog", "CdxField", "CdxTextInput" ],
 			"packageFiles": [
 				"init.js",
 				"EditMainSubjectDialog.vue",
@@ -148,8 +148,7 @@
 					"callbackParam": [
 						"cdxIconAdd",
 						"cdxIconClose",
-						"cdxIconDraggable",
-						"cdxIconInfo"
+						"cdxIconDraggable"
 					]
 				}
 			],

@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import TextInput from '@/components/Value/TextInput.vue';
 import NeoMultiTextInput from '@/components/common/NeoMultiTextInput.vue';
-import { CdxField, CdxIcon, CdxTextInput, ValidationMessages } from '@wikimedia/codex';
+import { CdxField, CdxTextInput, ValidationMessages } from '@wikimedia/codex';
 import { Icon } from '@wikimedia/codex-icons';
 import { newStringValue } from '@/domain/Value';
 import { TextProperty, newTextProperty } from '@/domain/propertyTypes/Text';
-import { createTestWrapper } from '../../VueTestHelpers.ts';
+import { createTestWrapper, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useStringValueInput } from '@/composables/useStringValueInput.ts';
 
@@ -154,24 +154,6 @@ describe( 'TextInput', () => {
 		} );
 	} );
 
-	describe( 'Description rendering', () => {
-		it( 'renders info icon when property has a description', () => {
-			const wrapper = newWrapper( {
-				property: newTextProperty( { description: 'Enter the full name' } ),
-			} );
-
-			expect( wrapper.findComponent( CdxIcon ).exists() ).toBe( true );
-		} );
-
-		it( 'does not render info icon when property has no description', () => {
-			const wrapper = newWrapper( {
-				property: newTextProperty( { description: '' } ),
-			} );
-
-			expect( wrapper.findComponent( CdxIcon ).exists() ).toBe( false );
-		} );
-	} );
-
 	describe( 'Event Handling', () => {
 		it( 'calls onInput from composable when CdxTextInput emits update:model-value (single)', async () => {
 			const wrapper = newWrapper( {
@@ -262,4 +244,23 @@ describe( 'TextInput', () => {
 			] );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Motto', property: newTextProperty( { name: 'motto', multiple: false, description: 'What it stands for' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelMotto', text: 'What it stands for' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Motto', property: newTextProperty( { name: 'motto', multiple: false, description: 'What it stands for' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'What it stands for' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newTextProperty( { name: 'motto', multiple: false } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

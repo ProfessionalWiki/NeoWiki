@@ -6,14 +6,19 @@
 	>
 		<template #label>
 			{{ label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="label"
+			:text="props.property.description"
+		/>
 		<NeoNativeInput
 			:model-value="internalInputValue"
 			:start-icon="startIcon"
@@ -30,8 +35,10 @@ import type { Value } from '@/domain/Value';
 
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
-import { CdxField, CdxIcon } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxField } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newNumberValue, NumberValue, ValueType } from '@/domain/Value';
 import { NumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';

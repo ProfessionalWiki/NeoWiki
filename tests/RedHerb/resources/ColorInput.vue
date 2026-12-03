@@ -7,13 +7,16 @@
 	>
 		<template #label>
 			{{ label }}
-			<cdx-icon
-				v-if="property.description"
-				v-tooltip="property.description"
-				:icon="infoIcon"
-				size="small"
-			></cdx-icon>
+			<info-button-space v-if="property.description"></info-button-space>
 		</template>
+		<template v-if="property.description" #description>
+			<info-button-text :text="property.description"></info-button-text>
+		</template>
+		<info-button
+			v-if="property.description"
+			:field-label="label"
+			:text="property.description"
+		></info-button>
 		<div class="ext-redherb-color-input__row">
 			<span
 				class="ext-redherb-color-input__swatch"
@@ -35,7 +38,6 @@
 <script>
 const vue = require( 'vue' );
 const codex = require( './codex.js' );
-const icons = require( './icons.json' );
 const nw = require( 'ext.neowiki' );
 
 const HEX_REGEX = require( './hexRegex.js' );
@@ -44,8 +46,10 @@ const HEX_REGEX = require( './hexRegex.js' );
 module.exports = exports = {
 	components: {
 		CdxField: codex.CdxField,
-		CdxIcon: codex.CdxIcon,
-		CdxTextInput: codex.CdxTextInput
+		CdxTextInput: codex.CdxTextInput,
+		InfoButton: nw.InfoButton,
+		InfoButtonSpace: nw.InfoButtonSpace,
+		InfoButtonText: nw.InfoButtonText
 	},
 	props: {
 		property: { type: Object, required: true },
@@ -75,8 +79,7 @@ module.exports = exports = {
 			fieldMessages: stringInput.fieldMessages,
 			startIcon: stringInput.startIcon,
 			onInput: stringInput.onInput,
-			previewHex: previewHex,
-			infoIcon: icons.cdxIconInfo
+			previewHex: previewHex
 		};
 	}
 };

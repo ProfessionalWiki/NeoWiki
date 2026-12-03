@@ -7,7 +7,7 @@ import { CdxField, CdxTextInput, ValidationMessages } from '@wikimedia/codex';
 import { Icon } from '@wikimedia/codex-icons';
 import { newStringValue } from '@/domain/Value';
 import { UrlProperty, UrlType, newUrlProperty } from '@/domain/propertyTypes/Url.ts';
-import { createTestWrapper } from '../../VueTestHelpers.ts';
+import { createTestWrapper, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useStringValueInput } from '@/composables/useStringValueInput.ts';
 
@@ -254,4 +254,23 @@ describe( 'UrlInput', () => {
 			expect( wrapper.emitted( 'clear-server-violation' ) ).toBeFalsy();
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Website', property: newUrlProperty( { name: 'website', type: UrlType.typeName, multiple: false, description: 'Its home page' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelWebsite', text: 'Its home page' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Website', property: newUrlProperty( { name: 'website', type: UrlType.typeName, multiple: false, description: 'Its home page' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'Its home page' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newUrlProperty( { name: 'website', type: UrlType.typeName, multiple: false } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

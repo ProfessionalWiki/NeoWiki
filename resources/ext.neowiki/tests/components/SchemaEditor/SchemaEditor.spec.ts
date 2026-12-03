@@ -90,7 +90,6 @@ function createWrapper( schema: Schema, props: Record<string, unknown> = {} ): V
 			schema: SCHEMA_FIELDS,
 		},
 		global: {
-			directives: { tooltip: {} },
 			mocks: {
 				$i18n: createI18nMock(),
 			},
@@ -110,7 +109,6 @@ function createWrapperWithPropertyList( schema: Schema, props: Record<string, un
 		attachTo: document.body,
 		global: {
 			provide: NeoWikiTestServices.getServices(),
-			directives: { tooltip: {} },
 			mocks: { $i18n: createI18nMock() },
 			stubs: { PropertyDefinitionEditor: PropertyDefinitionEditorStub },
 		},
@@ -133,9 +131,6 @@ function createWrapperWithPropertyEditor(
 		global: {
 			plugins: [ createPinia() ],
 			provide: { ...NeoWikiTestServices.getServices(), ...provide },
-			directives: {
-				tooltip: {},
-			},
 			mocks: {
 				$i18n: createI18nMock(),
 			},
@@ -1469,7 +1464,6 @@ describe( 'SchemaEditor', () => {
 				global: {
 					plugins: [ createPinia() ],
 					provide: NeoWikiTestServices.getServices(),
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { TargetSchemasInput: true, SubjectPicker: true },
 				},

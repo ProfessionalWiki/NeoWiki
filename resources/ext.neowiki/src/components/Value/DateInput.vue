@@ -6,14 +6,19 @@
 	>
 		<template #label>
 			{{ label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="label"
+			:text="props.property.description"
+		/>
 		<DateTextInput
 			ref="textInput"
 			:model-value="isoOf( props.modelValue )"
@@ -33,8 +38,10 @@ import type { Value } from '@/domain/Value';
 
 <script setup lang="ts">
 import { computed, ref, toRef } from 'vue';
-import { CdxField, CdxIcon, type ValidationMessages } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxField, type ValidationMessages } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { DateProperty, minPrecisionOf } from '@/domain/propertyTypes/Date.ts';
 import { formatDateForDisplay } from '@/domain/propertyTypes/dateText.ts';

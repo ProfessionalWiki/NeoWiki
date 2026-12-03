@@ -6,7 +6,7 @@ import { newStringValue, StringValue } from '@/domain/Value';
 import DateInput from '@/components/Value/DateInput.vue';
 import { newDateProperty, DateProperty } from '@/domain/propertyTypes/Date';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { accessibleName, afterQueuedTasks, createTestWrapper, servicesWithTypeNamedIcons, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, afterQueuedTasks, createTestWrapper, servicesWithTypeNamedIcons, setupMwMock, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 
 describe( 'DateInput', () => {
 	beforeEach( () => {
@@ -647,4 +647,23 @@ describe( 'DateInput', () => {
 			expect( minCall?.[ 1 ] ).not.toMatch( /^\d{4}-\d{2}-\d{2}$/ );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Founded', property: newDateProperty( { description: 'The day it began' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelFounded', text: 'The day it began' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Founded', property: newDateProperty( { description: 'The day it began' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'The day it began' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newDateProperty( {} ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

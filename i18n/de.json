@@ -101,6 +101,7 @@
 	"neowiki-property-editor-remove-option": "Option $1 entfernen",
 	"neowiki-property-editor-add-option": "Option hinzufügen",
 	"neowiki-property-editor-option-removed": "Option entfernt.",
+	"neowiki-info-button-label": "Info zu $1",
 	"neowiki-reorder-handle": "$1 neu anordnen",
 	"neowiki-reorder-handle-tooltip": "Ziehen oder klicken, um neu anzuordnen",
 	"neowiki-reorder-move-to-top": "Ganz nach oben",

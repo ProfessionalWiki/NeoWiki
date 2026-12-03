@@ -15,6 +15,8 @@ import {
 	pickInLanguageSearch,
 	searchLanguageFromHandle,
 	setupMwMock,
+	offeredInfo,
+	fieldDescription,
 } from '../../VueTestHelpers.ts';
 
 // Every row's language picker listens to the document while it is open, so no mount is left standing.
@@ -708,6 +710,24 @@ describe( 'MonolingualTextInput', () => {
 			type: ValueType.MonolingualText,
 			parts: [ { text: 'Zinema', language: 'en' } ],
 		} );
+	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Original title', property: newMonolingualTextProperty( { name: 'original title', multiple: true, description: 'As first published' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelOriginal title', text: 'As first published' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Original title', property: newMonolingualTextProperty( { name: 'original title', multiple: true, description: 'As first published' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'As first published' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newMonolingualTextProperty( { name: 'original title', multiple: true } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
 	} );
 
 } );

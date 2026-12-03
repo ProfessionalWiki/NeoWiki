@@ -175,7 +175,6 @@ describe( 'SubjectEditor', () => {
 				},
 				global: {
 					provide: NeoWikiTestServices.getServices(),
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { SubjectPicker: true, NeoMultiLookupInput: true },
 				},
@@ -228,7 +227,6 @@ describe( 'SubjectEditor', () => {
 				},
 				global: {
 					provide: { ...NeoWikiTestServices.getServices(), ...provide },
-					directives: { tooltip: {} },
 					mocks: { $i18n: createI18nMock() },
 					stubs: { SubjectPicker: true, NeoMultiLookupInput: true },
 				},
@@ -291,7 +289,6 @@ describe( 'SubjectEditor', () => {
 			},
 			global: {
 				provide: NeoWikiTestServices.getServices(),
-				directives: { tooltip: {} },
 				mocks: { $i18n: createI18nMock() },
 				stubs: { SubjectPicker: true, NeoMultiLookupInput: true },
 			},

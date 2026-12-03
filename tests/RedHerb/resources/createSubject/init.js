@@ -2,7 +2,6 @@
 	'use strict';
 
 	const Vue = require( 'vue' );
-	const codex = require( './codex.js' );
 	const nw = require( 'ext.neowiki' );
 	const CreateSubjectDialog = require( './CreateSubjectDialog.vue' );
 	const DIALOG_OPEN_KEY = require( './constants.js' ).DIALOG_OPEN_KEY;
@@ -20,8 +19,7 @@
 		host.className = 'ext-redherb-create-subject-mount';
 		document.body.appendChild( host );
 
-		const app = Vue.createMwApp( CreateSubjectDialog )
-			.directive( 'tooltip', codex.CdxTooltip );
+		const app = Vue.createMwApp( CreateSubjectDialog );
 		app.use( nw.NeoWikiExtension.getInstance().getPinia() );
 		nw.NeoWikiServices.registerServices( app );
 		app.provide( DIALOG_OPEN_KEY, open );

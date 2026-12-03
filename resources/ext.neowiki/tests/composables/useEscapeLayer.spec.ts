@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 
 import { defineComponent, h, ref } from 'vue';
 import type { Component, Ref } from 'vue';
 import { CdxDialog, CdxMenuButton, CdxSelect } from '@wikimedia/codex';
-import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
+import { useEscapeLayer, useEscapeLayerAnywhere } from '@/composables/useEscapeLayer.ts';
 import {
 	dialogOfAnotherExtension,
 	installEscapeLayers,
@@ -97,6 +97,51 @@ describe( 'useEscapeLayer', () => {
 	function buttonIn( layer: Layer ): HTMLElement {
 		return layer.element.querySelector( 'button' )!;
 	}
+
+	// One that takes the Escape wherever the focus is, as an info button's text does.
+	function layerAnywhere(): ReturnType<typeof vi.fn> {
+		const close = vi.fn();
+		mount( {
+			setup() {
+				useEscapeLayerAnywhere( ref( true ), close );
+
+				return () => h( 'span' );
+			},
+		}, { attachTo: neoWikiDialog() } );
+
+		return close;
+	}
+
+	describe( 'a layer open wherever the focus is', () => {
+		it( 'closes on an Escape pressed outside it, which reaches nothing else', async () => {
+			const dialogKeyup = listenForDialogKeys();
+			const close = layerAnywhere();
+
+			await pressEscapeOn( neoWikiDialog(), document.createElement( 'button' ) );
+
+			expect( close ).toHaveBeenCalledTimes( 1 );
+			expect( dialogKeyup ).not.toHaveBeenCalled();
+		} );
+
+		it( 'goes before the layer around the focus', async () => {
+			const aroundTheFocus = layerIn( neoWikiDialog() );
+			const close = layerAnywhere();
+			buttonIn( aroundTheFocus ).focus();
+
+			await pressKey( 'Escape' );
+
+			expect( close ).toHaveBeenCalledTimes( 1 );
+			expect( aroundTheFocus.close ).not.toHaveBeenCalled();
+		} );
+
+		it( 'stays open on the Escape that closes a Codex menu', async () => {
+			const close = layerAnywhere();
+
+			await pressEscapeOn( neoWikiDialog(), codexMenuControl( 'open' ) );
+
+			expect( close ).not.toHaveBeenCalled();
+		} );
+	} );
 
 	describe( 'an open layer', () => {
 		it( 'closes on the keyup of an Escape pressed in it', async () => {

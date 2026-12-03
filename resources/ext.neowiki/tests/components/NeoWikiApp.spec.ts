@@ -97,7 +97,6 @@ describe( 'NeoWikiApp', () => {
 			global: {
 				plugins: [ pinia ],
 				mocks: { $i18n: createI18nMock() },
-				directives: { tooltip: {} },
 				stubs: { SubjectCreatorDialog: true, SubjectPage: true },
 				provide: {
 					...NeoWikiTestServices.getServices(),

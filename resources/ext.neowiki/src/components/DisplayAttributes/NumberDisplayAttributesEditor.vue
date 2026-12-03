@@ -6,10 +6,15 @@
 	>
 		<template #label>
 			{{ $i18n( 'neowiki-property-editor-precision' ).text() }}
+			<InfoButtonSpace />
 		</template>
 		<template #description>
-			{{ $i18n( 'neowiki-display-attribute-precision-description' ).text() }}
+			<InfoButtonText :text="$i18n( 'neowiki-display-attribute-precision-description' ).text()" />
 		</template>
+		<InfoButton
+			:field-label="$i18n( 'neowiki-property-editor-precision' ).text()"
+			:text="$i18n( 'neowiki-display-attribute-precision-description' ).text()"
+		/>
 		<div
 			ref="inputRow"
 			class="ext-neowiki-number-display-attributes__input"
@@ -52,6 +57,9 @@ import { cdxIconUndo } from '@wikimedia/codex-icons';
 import { isValidPrecision, type NumberProperty } from '@/domain/propertyTypes/Number.ts';
 import type { DisplayAttributesEditorEmits, DisplayAttributesEditorExposes, DisplayAttributesEditorProps } from './DisplayAttributesEditorContract.ts';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 
 type NumberDisplayAttributes = { precision?: number };

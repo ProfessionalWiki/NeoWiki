@@ -105,9 +105,6 @@ function mountPane( {
 			},
 			plugins: [ pinia ],
 			provide: { ...NeoWikiTestServices.getServices(), ...provide },
-			directives: {
-				tooltip: {},
-			},
 			stubs: {
 				teleport: true,
 			},

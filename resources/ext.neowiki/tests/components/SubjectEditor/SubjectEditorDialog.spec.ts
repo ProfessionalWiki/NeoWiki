@@ -205,9 +205,6 @@ describe( 'SubjectEditorDialog', () => {
 				mocks: {
 					$i18n,
 				},
-				directives: {
-					tooltip: {},
-				},
 				plugins: [ pinia ],
 				provide: {
 					...NeoWikiTestServices.getServices(),

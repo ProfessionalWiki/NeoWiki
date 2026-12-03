@@ -7,14 +7,19 @@
 	>
 		<template #label>
 			{{ props.label }}
-			<CdxIcon
-				v-if="props.property.description"
-				v-tooltip="props.property.description"
-				:icon="cdxIconInfo"
-				class="ext-neowiki-value-input__description-icon"
-				size="small"
-			/>
+			<InfoButtonSpace v-if="props.property.description" />
 		</template>
+		<template
+			v-if="props.property.description"
+			#description
+		>
+			<InfoButtonText :text="props.property.description" />
+		</template>
+		<InfoButton
+			v-if="props.property.description"
+			:field-label="props.label"
+			:text="props.property.description"
+		/>
 		<NeoMultiTextInput
 			v-if="props.property.multiple"
 			:model-value="displayValues"
@@ -33,8 +38,10 @@
 </template>
 
 <script setup lang="ts">
-import { CdxField, CdxIcon, CdxTextInput } from '@wikimedia/codex';
-import { cdxIconInfo } from '@wikimedia/codex-icons';
+import { CdxField, CdxTextInput } from '@wikimedia/codex';
+import InfoButton from '@/components/common/InfoButton.vue';
+import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
+import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { toRef } from 'vue';
 import NeoMultiTextInput from '@/components/common/NeoMultiTextInput.vue';
 import { TextProperty } from '@/domain/propertyTypes/Text.ts';

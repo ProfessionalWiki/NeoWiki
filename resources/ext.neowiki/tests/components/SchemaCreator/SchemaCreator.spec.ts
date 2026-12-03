@@ -1,10 +1,10 @@
-import { DOMWrapper, mount, VueWrapper, flushPromises } from '@vue/test-utils';
+import { mount, VueWrapper, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SchemaCreator from '@/components/SchemaCreator/SchemaCreator.vue';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
-import { accessibleName, createI18nMock, findPropertyNameInput, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, createI18nMock, findPropertyNameInput, offeredInfo, setupMwMock } from '../../VueTestHelpers.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
@@ -388,7 +388,6 @@ describe( 'SchemaCreator', () => {
 					...NeoWikiTestServices.getServices(),
 					[ Service.SubjectPermissionHints ]: { canEditControlledSubjects: async () => false },
 				},
-				directives: { tooltip: {} },
 				mocks: { $i18n: createI18nMock() },
 			},
 		} );
@@ -477,53 +476,23 @@ describe( 'SchemaCreator', () => {
 			expect( wrapper.text() ).toContain( 'neowiki-schema-subjects-are-dependent' );
 		} );
 
-		function explanationToggle( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement> {
-			const toggle = wrapper.findAll<HTMLButtonElement>( '.ext-neowiki-schema-creator__dependence button' )
-				.find( ( button ) => accessibleName( button.element ) === 'neowiki-schema-creator-dependent-info-label' );
-
-			if ( toggle === undefined ) {
-				throw new Error( 'No button named after what the explanation explains' );
-			}
-
-			return toggle;
-		}
-
-		// Whatever element holds it, as long as it is shown.
-		function explanationShown( wrapper: VueWrapper ): boolean {
-			return wrapper.findAll( '.ext-neowiki-schema-creator__dependence *' )
-				.some( ( element ) => element.text() === 'neowiki-schema-creator-dependent-info' && element.isVisible() );
-		}
-
-		it( 'keeps its explanation out of sight until asked for it', () => {
+		it( 'offers its explanation behind an info button', () => {
 			const wrapper = mountComponent();
 
-			expect( explanationShown( wrapper ) ).toBe( false );
-			expect( explanationToggle( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'false' );
+			expect( offeredInfo( wrapper ) ).toContainEqual(
+				{ name: 'neowiki-schema-creator-dependent-info-label', text: 'neowiki-schema-creator-dependent-info' },
+			);
 		} );
 
-		it( 'shows its explanation once asked for it', async () => {
+		it( 'gives its checkbox the explanation too, for screen readers', () => {
 			const wrapper = mountComponent();
 
-			await explanationToggle( wrapper ).trigger( 'click' );
-
-			expect( explanationShown( wrapper ) ).toBe( true );
-			expect( explanationToggle( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'true' );
+			expect( wrapper.find( '.ext-neowiki-schema-creator__dependence .cdx-label__description' ).text() )
+				.toContain( 'neowiki-schema-creator-dependent-info' );
 		} );
 
-		it( 'hides its explanation again when asked a second time', async () => {
+		it( 'names its checkbox by the label alone', () => {
 			const wrapper = mountComponent();
-
-			await explanationToggle( wrapper ).trigger( 'click' );
-			await explanationToggle( wrapper ).trigger( 'click' );
-
-			expect( explanationShown( wrapper ) ).toBe( false );
-			expect( explanationToggle( wrapper ).attributes( 'aria-expanded' ) ).toBe( 'false' );
-		} );
-
-		it( 'names its checkbox by the label alone, also while the explanation shows', async () => {
-			const wrapper = mountComponent();
-
-			await explanationToggle( wrapper ).trigger( 'click' );
 
 			expect( accessibleName( wrapper.find( DEPENDENT_CHECKBOX ).element ) ).toBe( 'neowiki-schema-creator-dependent' );
 		} );

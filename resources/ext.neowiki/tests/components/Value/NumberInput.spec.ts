@@ -5,7 +5,7 @@ import { newNumberValue } from '@/domain/Value';
 import NumberInput from '@/components/Value/NumberInput.vue';
 import { newNumberProperty, NumberProperty } from '@/domain/propertyTypes/Number';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper, servicesWithTypeNamedIcons } from '../../VueTestHelpers.ts';
+import { createTestWrapper, servicesWithTypeNamedIcons, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -327,4 +327,23 @@ describe( 'NumberInput', () => {
 
 		expect( document.activeElement ).not.toBe( input.element );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the field', () => {
+		const wrapper = newWrapper( { label: 'Founded', property: newNumberProperty( { description: 'The year it began' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelFounded', text: 'The year it began' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { label: 'Founded', property: newNumberProperty( { description: 'The year it began' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'The year it began' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newNumberProperty( {} ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );

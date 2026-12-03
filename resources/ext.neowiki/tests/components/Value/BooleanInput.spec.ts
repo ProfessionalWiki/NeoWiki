@@ -5,7 +5,7 @@ import { newBooleanValue, newStringValue, ValueType } from '@/domain/Value';
 import BooleanInput from '@/components/Value/BooleanInput.vue';
 import { newBooleanProperty, BooleanProperty } from '@/domain/propertyTypes/Boolean';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper, setupMwMock } from '../../VueTestHelpers.ts';
+import { createTestWrapper, setupMwMock, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 
 describe( 'BooleanInput', () => {
 	beforeEach( () => {
@@ -208,4 +208,23 @@ describe( 'BooleanInput', () => {
 			] );
 		} );
 	} );
+
+	it( 'offers the property\'s description behind an info button named after the checkbox', () => {
+		const wrapper = newWrapper( { property: newBooleanProperty( { name: 'Is public', description: 'Listed on an exchange' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [ { name: 'neowiki-info-button-labelIs public', text: 'Listed on an exchange' } ] );
+	} );
+
+	it( 'gives its field the property\'s description too, for screen readers', () => {
+		const wrapper = newWrapper( { property: newBooleanProperty( { name: 'Is public', description: 'Listed on an exchange' } ) } );
+
+		expect( fieldDescription( wrapper ) ).toContain( 'Listed on an exchange' );
+	} );
+
+	it( 'offers no info button for a property without a description', () => {
+		const wrapper = newWrapper( { property: newBooleanProperty( { name: 'Is public' } ) } );
+
+		expect( offeredInfo( wrapper ) ).toEqual( [] );
+	} );
+
 } );
