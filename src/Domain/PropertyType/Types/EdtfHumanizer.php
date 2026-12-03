@@ -40,7 +40,7 @@ class EdtfHumanizer {
 			$parts[] = $singleHumanization;
 		}
 
-		return $humanization->getContextMessage() . ': ' . implode( '; ', $parts );
+		return $humanization->getContextMessage() . ' ' . implode( '; ', $parts );
 	}
 
 }
