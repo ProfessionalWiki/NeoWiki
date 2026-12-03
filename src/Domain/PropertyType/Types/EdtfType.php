@@ -30,7 +30,7 @@ class EdtfType implements PropertyType {
 	}
 
 	public function getDisplayAttributeNames(): array {
-		return [];
+		return [ 'showAs' ];
 	}
 
 	public function buildPropertyDefinitionFromJson( PropertyCore $core, array $property ): EdtfProperty {
