@@ -13,13 +13,12 @@ use ProfessionalWiki\NeoWiki\Application\PageReadAuthorizer;
 use ProfessionalWiki\NeoWiki\Application\SubjectContentRepository;
 use ProfessionalWiki\NeoWiki\Application\SubjectLookup;
 use ProfessionalWiki\NeoWiki\Application\SubjectResolver;
-use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
-use ProfessionalWiki\NeoWiki\Domain\Page\PageIdentifiers;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageSubjects;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
 use ProfessionalWiki\NeoWiki\Domain\Subject\Subject;
 use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectMap;
 use ProfessionalWiki\NeoWiki\EntryPoints\SubjectLabelParserFunction;
+use ProfessionalWiki\NeoWiki\Tests\Data\TestHostingPages;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSources;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSubject;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSubjectIds;
@@ -71,30 +70,6 @@ class SubjectLabelParserFunctionTest extends TestCase {
 		);
 	}
 
-	/**
-	 * A Subject read by ID is resolved through the page hosting it, so a Subject that exists is one
-	 * placed on a page of its own, as its Main Subject. The pages are named Page 1001, Page 1002 and so on.
-	 */
-	private function placeOnOwnPages(
-		InMemorySubjectContentRepository $repo,
-		Subject ...$subjects
-	): InMemoryPageIdentifiersLookup {
-		$pageIdentifiersLookup = new InMemoryPageIdentifiersLookup();
-		$pageId = 1000;
-
-		foreach ( $subjects as $subject ) {
-			$pageId++;
-
-			$repo->setContentForPageId( $pageId, new PageSubjects( $subject, new SubjectMap() ) );
-			$pageIdentifiersLookup->addIdentifiers(
-				$subject->getId(),
-				new PageIdentifiers( new PageId( $pageId ), 'Page ' . $pageId, 0 )
-			);
-		}
-
-		return $pageIdentifiersLookup;
-	}
-
 	private function assertNoParseHtml( string $expectedHtml, string|array $result ): void {
 		$this->assertIsArray( $result );
 		$this->assertSame( $expectedHtml, $result[0] );
@@ -126,7 +101,7 @@ class SubjectLabelParserFunctionTest extends TestCase {
 		$repo = new InMemorySubjectContentRepository();
 		$pf = $this->createPF(
 			$repo,
-			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: null ) )
+			TestHostingPages::placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: null ) )
 		);
 
 		$result = $pf->handle( $this->createMockParser(), 'subject=' . self::TARGET_SUBJECT_ID );
@@ -150,7 +125,7 @@ class SubjectLabelParserFunctionTest extends TestCase {
 		$repo = $this->repositoryWithSubject( TestSubject::build( label: 'Main Subject of the named page' ) );
 		$pf = $this->createPF(
 			$repo,
-			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
+			TestHostingPages::placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
 		);
 
 		$result = $pf->handle( $this->createMockParser(), ...$args );
@@ -167,7 +142,7 @@ class SubjectLabelParserFunctionTest extends TestCase {
 		$repo = new InMemorySubjectContentRepository();
 		$pf = $this->createPF(
 			$repo,
-			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
+			TestHostingPages::placeOnOwnPages( $repo, TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Subject named by ID' ) )
 		);
 
 		$result = $pf->handle( $this->createMockParser(), 'subject = ' . self::TARGET_SUBJECT_ID );
@@ -240,7 +215,7 @@ class SubjectLabelParserFunctionTest extends TestCase {
 
 		$result = $this->createPF(
 			$repo,
-			$this->placeOnOwnPages( $repo, TestSubject::build( id: self::SUBJECT_ID ) ),
+			TestHostingPages::placeOnOwnPages( $repo, TestSubject::build( id: self::SUBJECT_ID ) ),
 			new StubPageReadAuthorizer( false )
 		)->handle( $this->createMockParser(), 'subject=' . self::SUBJECT_ID );
 
