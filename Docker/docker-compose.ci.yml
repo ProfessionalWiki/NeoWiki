@@ -39,7 +39,7 @@ services:
   # Without the stacks' index volume the image has no /index, so the index is built in /tmp, as in
   # .github/workflows/ci-php.yml.
   qlever:
-    image: docker.io/adfreiburg/qlever@sha256:7250a28fb77658484b9406d7326dec2bdf8f8e7c023b08260b263ca2f527d450
+    image: docker.io/adfreiburg/qlever@sha256:617f2d80f1933a8e403eca698124fe8d49bb27ace2815cd2b88f6d11a2dfffb6
     entrypoint:
       - /bin/bash
       - -lc
