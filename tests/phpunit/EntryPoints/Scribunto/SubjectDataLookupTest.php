@@ -7,8 +7,6 @@ namespace ProfessionalWiki\NeoWiki\Tests\EntryPoints\Scribunto;
 use MediaWiki\Title\Title;
 use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Application\SubjectResolver;
-use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
-use ProfessionalWiki\NeoWiki\Domain\Page\PageIdentifiers;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageSubjects;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\SelectType;
 use ProfessionalWiki\NeoWiki\Domain\Relation\Relation;
@@ -31,8 +29,8 @@ use ProfessionalWiki\NeoWiki\Domain\Value\RelationValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\UnregisteredTypeValue;
 use ProfessionalWiki\NeoWiki\EntryPoints\Scribunto\SubjectDataLookup;
-use ProfessionalWiki\NeoWiki\Tests\TestDoubles\InMemoryPageIdentifiersLookup;
 use ProfessionalWiki\NeoWiki\Tests\TestDoubles\InMemorySubjectContentRepository;
+use ProfessionalWiki\NeoWiki\Tests\Data\TestHostingPages;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestProperty;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSchema;
 use ProfessionalWiki\NeoWiki\Tests\Data\TestSources;
@@ -99,23 +97,11 @@ class SubjectDataLookupTest extends TestCase {
 	 */
 	private function newResolver( ?PageSubjects $pageSubjects, Subject ...$hostedSubjects ): SubjectResolver {
 		$contentRepository = new InMemorySubjectContentRepository( $pageSubjects );
-		$pageIdentifiersLookup = new InMemoryPageIdentifiersLookup();
-		$pageId = 1000;
-
-		foreach ( $hostedSubjects as $target ) {
-			$pageId++;
-
-			$contentRepository->setContentForPageId( $pageId, new PageSubjects( $target, new SubjectMap() ) );
-			$pageIdentifiersLookup->addIdentifiers(
-				$target->getId(),
-				new PageIdentifiers( new PageId( $pageId ), 'Page ' . $pageId, 0 )
-			);
-		}
 
 		return new SubjectResolver(
 			$contentRepository,
 			new InMemorySubjectLookup(),
-			$pageIdentifiersLookup,
+			TestHostingPages::placeOnOwnPages( $contentRepository, ...$hostedSubjects ),
 			new StubPageReadAuthorizer( true ),
 			TestSubjectIds::newParser(),
 			new NullPageDependencyRecorder(),
