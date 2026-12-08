@@ -374,7 +374,7 @@ JSON;
 		$this->assertJsonStringEqualsJsonString( $contentJson, $this->roundTrip( $contentJson ) );
 	}
 
-	public function exampleSubjectProvider(): iterable {
+	public static function exampleSubjectProvider(): iterable {
 		$dir = new \DirectoryIterator( __DIR__ . '/../../../../../DemoData/Subject' );
 
 		foreach ( $dir as $fileinfo ) {

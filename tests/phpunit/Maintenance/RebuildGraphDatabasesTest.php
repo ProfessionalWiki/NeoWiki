@@ -286,7 +286,7 @@ class RebuildGraphDatabasesTest extends NeoWikiIntegrationTestCase {
 		$this->assertSame( [], $store->savedPages, 'nothing is rebuilt under an option that makes no sense' );
 	}
 
-	public function nonsensicalBatchSizeProvider(): iterable {
+	public static function nonsensicalBatchSizeProvider(): iterable {
 		yield 'nothing at all' => [ '0' ];
 		yield 'less than nothing' => [ '-5' ];
 		yield 'a fraction of a page' => [ '2.5' ];

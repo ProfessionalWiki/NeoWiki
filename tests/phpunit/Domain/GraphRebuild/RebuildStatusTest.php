@@ -19,7 +19,7 @@ class RebuildStatusTest extends TestCase {
 		$this->assertSame( $expected, $status->isTerminal() );
 	}
 
-	public function terminalProvider(): iterable {
+	public static function terminalProvider(): iterable {
 		yield 'queued' => [ RebuildStatus::Queued, false ];
 		yield 'running' => [ RebuildStatus::Running, false ];
 		yield 'succeeded' => [ RebuildStatus::Succeeded, true ];
@@ -36,7 +36,7 @@ class RebuildStatusTest extends TestCase {
 		$this->assertSame( $expected, $status->isActive() );
 	}
 
-	public function activeProvider(): iterable {
+	public static function activeProvider(): iterable {
 		yield 'queued' => [ RebuildStatus::Queued, true ];
 		yield 'running' => [ RebuildStatus::Running, true ];
 		yield 'succeeded' => [ RebuildStatus::Succeeded, false ];
@@ -51,7 +51,7 @@ class RebuildStatusTest extends TestCase {
 		$this->assertSame( $expected, $status->isResumable() );
 	}
 
-	public function resumableProvider(): iterable {
+	public static function resumableProvider(): iterable {
 		yield 'a run yet to start has not stopped' => [ RebuildStatus::Queued, false ];
 		yield 'a run still going has not stopped' => [ RebuildStatus::Running, false ];
 		yield 'a run that reconciled everything has nothing left' => [ RebuildStatus::Succeeded, false ];

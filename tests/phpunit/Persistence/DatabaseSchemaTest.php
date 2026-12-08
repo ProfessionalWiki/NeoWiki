@@ -93,7 +93,7 @@ class DatabaseSchemaTest extends MediaWikiIntegrationTestCase {
 		);
 	}
 
-	public function tableProvider(): iterable {
+	public static function tableProvider(): iterable {
 		yield 'rebuild runs, mysql' => [ 'neowiki_rebuild_runs', 'mysql' ];
 		yield 'rebuild runs, sqlite' => [ 'neowiki_rebuild_runs', 'sqlite' ];
 		yield 'rebuild runs, postgres' => [ 'neowiki_rebuild_runs', 'postgres' ];
@@ -108,7 +108,7 @@ class DatabaseSchemaTest extends MediaWikiIntegrationTestCase {
 		yield 'relation, postgres' => [ 'neowiki_relation', 'postgres' ];
 	}
 
-	public function databaseTypeProvider(): iterable {
+	public static function databaseTypeProvider(): iterable {
 		yield 'mysql' => [ 'mysql' ];
 		yield 'sqlite' => [ 'sqlite' ];
 		yield 'postgres' => [ 'postgres' ];

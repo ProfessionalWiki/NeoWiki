@@ -100,7 +100,7 @@ class SchemaPersistenceDeserializerTest extends TestCase {
 		$this->assertTrue( $schema->hasProperty( 'Name' ) );
 	}
 
-	public function propertyWithoutUsableTypeProvider(): iterable {
+	public static function propertyWithoutUsableTypeProvider(): iterable {
 		yield 'no type key' => [ '{"description": "no type"}' ];
 		yield 'null type' => [ '{"type": null}' ];
 		yield 'non-string type' => [ '{"type": 42}' ];
@@ -120,7 +120,7 @@ class SchemaPersistenceDeserializerTest extends TestCase {
 		$this->assertFalse( $this->deserialize( $json )->subjectsAreDependent() );
 	}
 
-	public function standaloneDeclarationProvider(): iterable {
+	public static function standaloneDeclarationProvider(): iterable {
 		yield 'absent' => [ '{"propertyDefinitions": {}}' ];
 		yield 'false' => [ '{"subjectsAreDependent": false, "propertyDefinitions": {}}' ];
 		yield 'not a boolean' => [ '{"subjectsAreDependent": "yes", "propertyDefinitions": {}}' ];
@@ -139,7 +139,7 @@ class SchemaPersistenceDeserializerTest extends TestCase {
 		$this->assertFalse( $this->deserialize( $json )->subjectsAreControlled() );
 	}
 
-	public function uncontrolledDeclarationProvider(): iterable {
+	public static function uncontrolledDeclarationProvider(): iterable {
 		yield 'absent' => [ '{"propertyDefinitions": {}}' ];
 		yield 'false' => [ '{"subjectsAreControlled": false, "propertyDefinitions": {}}' ];
 		yield 'not a boolean' => [ '{"subjectsAreControlled": "yes", "propertyDefinitions": {}}' ];

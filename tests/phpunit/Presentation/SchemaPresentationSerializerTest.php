@@ -218,7 +218,7 @@ class SchemaPresentationSerializerTest extends TestCase {
 		$this->assertEquals( $originalSchema, $deserialized );
 	}
 
-	public function exampleSchemaProvider(): iterable {
+	public static function exampleSchemaProvider(): iterable {
 		$dir = new \DirectoryIterator( __DIR__ . '/../../../DemoData/Schema' );
 
 		foreach ( $dir as $fileinfo ) {

@@ -28,7 +28,7 @@ class SchemaContentValidatorTest extends TestCase {
 		$this->assertTrue( $valid );
 	}
 
-	public function exampleSchemaProvider(): iterable {
+	public static function exampleSchemaProvider(): iterable {
 		yield [ TestData::getFileContents( 'Schema/Employee.json' ) ];
 		yield [ TestData::getFileContents( 'Schema/Company.json' ) ];
 		yield [ TestData::getFileContents( 'Schema/Product.json' ) ];
