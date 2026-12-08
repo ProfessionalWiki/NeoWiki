@@ -157,7 +157,7 @@ NeoWiki is made by [Professional Wiki](https://professional.wiki), a Berlin comp
 
 Two key partners back NeoWiki's development:
 
-- **[ECHOLOT](https://echolot-eccch.eu/)**, the EU Horizon Europe consortium for cultural heritage data, uses NeoWiki as its core system. <img src="https://neowiki.ai/images/logos/eu-emblem.svg" alt="Flag of the European Union" width="24" height="16" /> ECHOLOT is funded by the European Union under grant agreement Nº 101233096. [More on ECHOLOT and EU funding](https://neowiki.ai/partners/echolot).<br>
+- **[ECHOLOT](https://echolot-eccch.eu/)**, the EU Horizon Europe consortium for cultural heritage data, builds its core system on NeoWiki. <img src="https://neowiki.ai/images/logos/eu-emblem.svg" alt="Flag of the European Union" width="24" height="16" /> ECHOLOT is funded by the European Union under grant agreement Nº 101233096. [More on ECHOLOT and EU funding](https://neowiki.ai/partners/echolot).<br>
   <sub>Views and opinions expressed are those of the author(s) only and do not necessarily reflect those of the European Union or the European Research Executive Agency. Neither the European Union nor the granting authority can be held responsible for them.</sub>
 - **[Hallo Welt!](https://neowiki.ai/partners/bluespice)**, creators of BlueSpice, are integrating NeoWiki into BlueSpice Galaxy, the next major version of the enterprise MediaWiki distribution.
 
