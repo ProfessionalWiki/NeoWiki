@@ -127,7 +127,7 @@ class NeoWikiConfigFactoryTest extends TestCase {
 		$this->assertTrue( $logger->hasWarningThatContains( 'updateTimeoutSeconds' ) );
 	}
 
-	public function unusableUpdateTimeoutProvider(): iterable {
+	public static function unusableUpdateTimeoutProvider(): iterable {
 		yield 'zero' => [ 0 ];
 		yield 'negative' => [ -5 ];
 		yield 'fraction' => [ 2.5 ];
@@ -279,7 +279,7 @@ class NeoWikiConfigFactoryTest extends TestCase {
 		$this->assertSame( [], $config->sparqlStores );
 	}
 
-	public function neo4jNameCasingProvider(): iterable {
+	public static function neo4jNameCasingProvider(): iterable {
 		yield 'as written' => [ 'neo4j' ];
 		yield 'capitalized' => [ 'Neo4j' ];
 		yield 'shouted' => [ 'NEO4J' ];

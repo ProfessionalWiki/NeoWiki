@@ -41,7 +41,7 @@ class BackendFailureMessageTest extends TestCase {
 		);
 	}
 
-	public function queryStringSecretProvider(): iterable {
+	public static function queryStringSecretProvider(): iterable {
 		yield 'a QLever access token' => [ 'access-token' ];
 		yield 'spelled with an underscore' => [ 'access_token' ];
 		yield 'spelled without a separator' => [ 'accesstoken' ];

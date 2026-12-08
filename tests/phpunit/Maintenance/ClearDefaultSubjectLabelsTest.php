@@ -140,7 +140,7 @@ class ClearDefaultSubjectLabelsTest extends NeoWikiIntegrationTestCase {
 		);
 	}
 
-	public function namespacedPageNameProvider(): iterable {
+	public static function namespacedPageNameProvider(): iterable {
 		yield 'as the editor was shown it' => [ 'Painting styles' ];
 		yield 'as the graph records it' => [ 'Help:Painting styles' ];
 	}
@@ -229,7 +229,7 @@ class ClearDefaultSubjectLabelsTest extends NeoWikiIntegrationTestCase {
 		);
 	}
 
-	public function nonsensicalBatchSizeProvider(): iterable {
+	public static function nonsensicalBatchSizeProvider(): iterable {
 		yield 'nothing at all' => [ '0' ];
 		yield 'less than nothing' => [ '-5' ];
 		yield 'not a number' => [ 'lots' ];

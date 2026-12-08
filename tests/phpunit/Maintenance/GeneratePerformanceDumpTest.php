@@ -199,7 +199,7 @@ class GeneratePerformanceDumpTest extends MaintenanceBaseTestCase {
 		}
 	}
 
-	public function runSizeProvider(): iterable {
+	public static function runSizeProvider(): iterable {
 		yield 'run larger than every page offset' => [ 20 ];
 		// A run of exactly the largest offset is where an unclamped offset wraps onto its own page.
 		yield 'run the size of the largest page offset' => [ 13 ];

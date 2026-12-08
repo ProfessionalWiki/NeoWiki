@@ -122,7 +122,7 @@ class SpecialGraphStoresTest extends SpecialPageTestBase {
 		$this->assertStringContainsString( 'outcome=' . $expectedOutcome, (string)$response->getHeader( 'Location' ) );
 	}
 
-	public function outcomeProvider(): iterable {
+	public static function outcomeProvider(): iterable {
 		yield 'a rebuild is queued' => [ 'rebuild', null, false, 'queued' ];
 		yield 'a rebuild is cancelled' => [ 'cancel', null, true, 'cancelled' ];
 		yield 'a second rebuild is refused' => [ 'rebuild', null, true, 'alreadyrunning' ];

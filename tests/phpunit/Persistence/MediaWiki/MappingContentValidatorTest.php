@@ -776,7 +776,7 @@ class MappingContentValidatorTest extends MediaWikiIntegrationTestCase {
 		$this->assertValid( $json );
 	}
 
-	public function demoMappingProvider(): iterable {
+	public static function demoMappingProvider(): iterable {
 		$dir = new \DirectoryIterator( __DIR__ . '/../../../../DemoData/Mapping' );
 
 		foreach ( $dir as $fileinfo ) {
