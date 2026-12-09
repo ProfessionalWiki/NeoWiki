@@ -23,7 +23,7 @@ Special:DataModel/setup gives a wiki its first Data Model, in steps:
    finish after starting empty.
 2. A model from the catalogs, or none.
 3. The destinations whose requirements the model and the installed bundles meet.
-4. One preview of the chosen bundles and those they require, then the install.
+4. The chosen bundles and those they require, then the install. Choose items… lets you untick some of their items.
 
 Special:NeoWiki, Special:Schemas and Special:DataModel offer the setup to users who may install bundles while the wiki
 names a catalog and has no Schemas and no installed bundle.

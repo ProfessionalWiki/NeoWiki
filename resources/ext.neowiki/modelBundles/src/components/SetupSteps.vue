@@ -20,7 +20,12 @@
 					:disabled="disabled"
 					@click="emit( 'go', step.id )"
 				>
-					<span class="ext-neowiki-setup-steps__number">{{ index + 1 }}</span>
+					<span class="ext-neowiki-setup-steps__number">
+						<CdxIcon
+							:icon="cdxIconCheck"
+							size="x-small"
+						/>
+					</span>
 					<span class="ext-neowiki-setup-steps__label">{{ step.label }}</span>
 				</button>
 				<span
@@ -38,6 +43,8 @@
 
 <script setup lang="ts" generic="Id extends string">
 import { computed } from 'vue';
+import { CdxIcon } from '@wikimedia/codex';
+import { cdxIconCheck } from '@wikimedia/codex-icons';
 
 const props = defineProps<{
 	steps: readonly { readonly id: Id; readonly label: string }[];
@@ -63,33 +70,42 @@ const currentIndex = computed( () => props.steps.findIndex( ( step ) => step.id 
 	&__list {
 		display: flex;
 		flex-wrap: wrap;
-		gap: @spacing-50 @spacing-150;
+		align-items: center;
+		gap: @spacing-50;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	&__step {
+		display: flex;
+		align-items: center;
+		gap: @spacing-50;
 		margin: 0;
-		border-bottom: @border-width-thick @border-style-base @border-color-subtle;
-		padding-bottom: @spacing-25;
 		color: @color-subtle;
+		font-weight: @font-weight-bold;
 
-		&--current {
-			border-bottom-color: @border-color-progressive;
-			color: @color-base;
-			font-weight: @font-weight-bold;
+		& + & {
+			flex-grow: 1;
+
+			// The line from the step before.
+			&::before {
+				content: '';
+				flex-grow: 1;
+				min-width: @size-150;
+				border-top: @border-subtle;
+			}
 		}
 
-		&--done {
-			border-bottom-color: @border-color-progressive;
+		&--current {
+			color: @color-base;
 		}
 	}
 
 	&__link {
 		display: inline-flex;
 		align-items: center;
-		gap: @spacing-35;
+		gap: @spacing-50;
 		border: 0;
 		padding: 0;
 		background: none;
@@ -119,19 +135,32 @@ const currentIndex = computed( () => props.steps.findIndex( ( step ) => step.id 
 
 	&__number {
 		display: inline-flex;
+		flex-shrink: 0;
 		align-items: center;
 		justify-content: center;
-		min-width: @size-125;
-		height: @size-125;
+		box-sizing: border-box;
+		width: @size-150;
+		height: @size-150;
+		border: @border-base;
 		border-radius: @border-radius-circle;
-		background-color: @background-color-interactive-subtle;
+		background-color: @background-color-base;
 		font-size: @font-size-small;
 	}
 
-	&__step--current &__number,
 	&__step--done &__number {
+		border-color: @border-color-progressive;
+		color: @color-progressive;
+	}
+
+	&__step--current &__number {
+		border-color: @border-color-progressive;
 		background-color: @background-color-progressive;
 		color: @color-inverted;
+	}
+
+	button&__link:disabled &__number {
+		border-color: @border-color-disabled;
+		color: @color-disabled;
 	}
 }
 </style>

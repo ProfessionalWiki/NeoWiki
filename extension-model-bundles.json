@@ -81,9 +81,11 @@
 					"name": "icons.json",
 					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",
 					"callbackParam": [
+						"cdxIconCheck",
 						"cdxIconCollapse",
 						"cdxIconDownload",
 						"cdxIconExpand",
+						"cdxIconNext",
 						"cdxIconPuzzle",
 						"cdxIconUpload"
 					]
@@ -156,6 +158,11 @@
 				"neowiki-bundle-setup-destinations",
 				"neowiki-bundle-setup-review",
 				"neowiki-bundle-setup-done",
+				"neowiki-bundle-setup-installed",
+				"neowiki-bundle-setup-review-heading",
+				"neowiki-bundle-setup-change",
+				"neowiki-bundle-setup-change-label",
+				"neowiki-bundle-setup-choose-items",
 				"neowiki-bundle-setup-create-subject",
 				"neowiki-bundle-setup-create-schema",
 				"neowiki-bundle-setup-open-data-model",

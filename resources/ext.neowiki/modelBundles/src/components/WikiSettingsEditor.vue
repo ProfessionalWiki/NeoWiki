@@ -46,6 +46,8 @@
 		</LanguageListInput>
 
 		<div class="ext-neowiki-wiki-settings__actions">
+			<!-- The way out, before Continue. -->
+			<slot name="actions" />
 			<CdxButton
 				class="ext-neowiki-wiki-settings__continue"
 				action="progressive"
@@ -54,8 +56,6 @@
 			>
 				{{ $i18n( 'neowiki-bundle-setup-continue' ).text() }}
 			</CdxButton>
-			<!-- The way out, beside Continue. -->
-			<slot name="actions" />
 		</div>
 	</div>
 </template>
@@ -101,6 +101,7 @@ function settingInEffect<Key extends keyof ConfigValues>( key: Key ): WritableCo
 	&__actions {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-top: @spacing-150;
 	}

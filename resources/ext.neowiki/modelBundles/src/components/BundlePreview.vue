@@ -5,9 +5,9 @@
 			:key="section.type"
 			class="ext-neowiki-bundle-preview__section"
 		>
-			<h3 class="ext-neowiki-bundle-preview__heading">
+			<h4 class="ext-neowiki-bundle-preview__heading">
 				{{ $i18n( TYPE_HEADINGS[ section.type ] ).text() }}
-			</h3>
+			</h4>
 
 			<div
 				v-for="group in section.groups"
@@ -164,7 +164,7 @@ function setSelected( items: InstallItem[], selected: boolean ): void {
 
 	&__heading {
 		margin: 0 0 @spacing-50;
-		font-size: @font-size-large;
+		font-size: @font-size-medium;
 	}
 
 	&__group + &__group {

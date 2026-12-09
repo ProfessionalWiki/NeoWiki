@@ -584,7 +584,25 @@ describe( 'DataModelPage', () => {
 		}
 
 		function plannedBundles( wrapper: VueWrapper ): string[] {
-			return wrapper.findAll( '.ext-neowiki-bundle-plans__summary strong' ).map( ( name ) => name.text() );
+			return wrapper.findAll( '.ext-neowiki-data-model-setup__planned-name' ).map( ( name ) => name.text() );
+		}
+
+		/**
+		 * Each bundle the review sums up: its name, what marks it as required by others, and whether it can be changed.
+		 */
+		function reviewRows( wrapper: VueWrapper ): [ string, string | null, boolean ][] {
+			return wrapper.findAll( '.ext-neowiki-data-model-setup__planned' ).map( ( row ) => {
+				const mark = row.find( '.ext-neowiki-data-model-setup__required' );
+				return [
+					row.find( '.ext-neowiki-data-model-setup__planned-name' ).text(),
+					mark.exists() ? mark.text() : null,
+					row.find( 'button' ).exists(),
+				];
+			} );
+		}
+
+		function actionLabels( wrapper: VueWrapper ): string[] {
+			return wrapper.findAll( '.ext-neowiki-data-model-setup__actions > *' ).map( ( action ) => action.text() );
 		}
 
 		function cancelLink( wrapper: VueWrapper ): DOMWrapper<Element> {
@@ -852,14 +870,13 @@ describe( 'DataModelPage', () => {
 			const wrapper = await mountPage( true, 'setup' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
-			await wrapper.find( '.ext-neowiki-bundle-plans__toggle' ).trigger( 'click' );
+			await click( wrapper, 'neowiki-bundle-setup-choose-items' );
 			await checkboxLabelled( wrapper, 'Agent' ).setValue( false );
 
 			await traverse( () => history.back() );
 			await traverse( () => history.forward() );
-			await wrapper.find( '.ext-neowiki-bundle-plans__toggle' ).trigger( 'click' );
 
-			expect( [ shownStep( wrapper ), checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ 'neowiki-bundle-setup-review', false ] );
+			expect( [ shownStep( wrapper ), checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ 'neowiki-bundle-setup-review-heading', false ] );
 		} );
 
 		it( 'says that there is no model to offer when no catalog could be read', async () => {
@@ -876,13 +893,58 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( '.ext-neowiki-data-model-setup' ).text() ).not.toContain( 'neowiki-bundle-setup-no-catalog-read' );
 		} );
 
-		it( 'marks the bundles that the chosen ones require', async () => {
+		it( 'sums up the review by bundle, marking those the chosen ones require and offering to change the chosen ones', async () => {
 			const wrapper = await mountPage( true, 'setup' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 
-			expect( requiredMarks( wrapper ) ).toEqual( [ 'neowiki-bundle-required-byMuseum and EDM', null, null ] );
+			expect( reviewRows( wrapper ) ).toEqual( [
+				[ 'Core', 'neowiki-bundle-required-byMuseum and EDM', false ],
+				[ 'Museum', null, true ],
+				[ 'EDM', null, true ],
+			] );
+		} );
+
+		it( 'returns from the review to the step of the bundle to change', async () => {
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+
+			await wrapper.findAll( '.ext-neowiki-data-model-setup__planned' )[ 1 ].find( 'button' ).trigger( 'click' );
+			await flushPromises();
+
+			expect( shownStep( wrapper ) ).toBe( 'neowiki-bundle-setup-model' );
+		} );
+
+		it( 'shows the items to choose only once asked', async () => {
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			const before = wrapper.find( '.cdx-checkbox' ).exists();
+
+			await click( wrapper, 'neowiki-bundle-setup-choose-items' );
+
+			expect( [ before, checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ false, true ] );
+		} );
+
+		it( 'puts Back first, then Cancel, and the step\'s own button last', async () => {
+			const wrapper = await mountPage( true, 'setup' );
+
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+
+			expect( actionLabels( wrapper ) ).toEqual( [ 'neowiki-bundle-setup-back', 'cancel', 'neowiki-bundle-setup-continue' ] );
+		} );
+
+		it( 'says the data model is set up, naming the bundles installed', async () => {
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+
+			await click( wrapper, 'neowiki-bundle-install-button' );
+
+			expect( wrapper.find( '.ext-neowiki-data-model-setup__done' ).text() )
+				.toBe( 'neowiki-bundle-setup-done neowiki-bundle-setup-installedCore, Museum and EDM3' );
 		} );
 
 		it( 'plans the review anew for the choices changed since', async () => {
@@ -992,7 +1054,7 @@ describe( 'DataModelPage', () => {
 
 			await traverse( () => history.back() );
 
-			expect( shownStep( wrapper ) ).toBe( 'neowiki-bundle-setup-review' );
+			expect( shownStep( wrapper ) ).toBe( 'neowiki-bundle-setup-review-heading' );
 		} );
 
 		it( 'offers no way out of the review while installing', async () => {
@@ -1071,6 +1133,19 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( '.ext-neowiki-data-model-setup__settings' ).text() ).toContain( 'neowiki-bundle-setup-review-settings' );
 		} );
 
+		it( 'returns from the review to how the wiki works', async () => {
+			setUp( { wikiHasSubjects: false } );
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+
+			await wrapper.find( '.ext-neowiki-data-model-setup__settings button' ).trigger( 'click' );
+			await flushPromises();
+
+			expect( wrapper.find( '.ext-neowiki-wiki-settings' ).exists() ).toBe( true );
+		} );
+
 		it( 'saves how the wiki works as the install\'s first write', async () => {
 			setUp( { wikiHasSubjects: false } );
 			const wrapper = await mountPage( true, 'setup' );
@@ -1121,7 +1196,8 @@ describe( 'DataModelPage', () => {
 
 			await click( wrapper, 'neowiki-bundle-setup-finish' );
 
-			expect( [ savedPages.map( ( saved ) => saved.page ), shownStep( wrapper ) ] ).toEqual( [ [ 'MediaWiki:NeoWiki' ], 'neowiki-bundle-setup-done' ] );
+			expect( [ savedPages.map( ( saved ) => saved.page ), wrapper.find( '.ext-neowiki-data-model-setup__done' ).text() ] )
+				.toEqual( [ [ 'MediaWiki:NeoWiki' ], 'neowiki-bundle-setup-done neowiki-bundle-setup-nothing-installed' ] );
 		} );
 
 		it( 'heads how the wiki works, before the first install from a file or URL, as the install', async () => {
