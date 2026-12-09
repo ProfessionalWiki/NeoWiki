@@ -117,6 +117,7 @@ import type { DataModelItem } from '../application/bundleStatus.ts';
 import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
 import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
 import ItemList from './ItemList.vue';
+import { fileNameOf, hostOf } from '../presentation/bundlePages.ts';
 
 interface Props {
 	/** The bundle the page is named after; null when the wiki has none of that name. */
@@ -163,15 +164,6 @@ const versionText = computed( (): string | null => {
 
 	return version === '' ? null : mw.msg( 'neowiki-bundle-page-version', version );
 } );
-
-function hostOf( url: string ): string {
-	return new URL( url ).host;
-}
-
-function fileNameOf( url: string ): string {
-	const path = new URL( url ).pathname;
-	return decodeURIComponent( path.slice( path.lastIndexOf( '/' ) + 1 ) ) || url;
-}
 
 watch( () => props.canInstall, async ( canInstall ) => {
 	if ( canInstall && props.record !== null ) {

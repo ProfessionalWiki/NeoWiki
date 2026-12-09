@@ -8,6 +8,9 @@
 			:records="records"
 			:updating="updating"
 			:from-source="fromSource"
+			:entry="entry"
+			:catalog-entries="catalogs?.entries ?? []"
+			:install-at-once="installAtOnce"
 			@close="onInstallClosed"
 		/>
 
@@ -43,19 +46,15 @@
 		</template>
 
 		<template v-else>
-			<p class="ext-neowiki-data-model__intro">
-				{{ $i18n( 'neowiki-data-model-intro' ).text() }}
-			</p>
-
 			<div class="ext-neowiki-data-model__toolbar">
 				<CdxButton
 					v-if="canInstall"
-					action="progressive"
-					:weight="offersSetup ? 'normal' : 'primary'"
+					:action="leadsWithInstall ? 'progressive' : 'default'"
+					:weight="leadsWithInstall ? 'primary' : 'normal'"
 					@click="openInstall( null, false )"
 				>
 					<CdxIcon :icon="cdxIconUpload" />
-					{{ $i18n( 'neowiki-bundle-install-title' ).text() }}
+					{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
 				</CdxButton>
 				<CdxButton
 					v-if="!wikiIsEmpty"
@@ -74,7 +73,7 @@
 			</CdxMessage>
 
 			<CdxMessage
-				v-else-if="canInstall && wikiIsEmpty"
+				v-else-if="wikiIsEmpty"
 				class="ext-neowiki-data-model__setup"
 			>
 				<p>{{ $i18n( 'neowiki-bundle-setup-empty-state' ).text() }}</p>
@@ -92,40 +91,87 @@
 				:inline="true"
 			/>
 
-			<div v-else>
-				<BundleGroup
-					v-for="record in records"
-					:key="record.name"
-					:record="record"
-					:can-install="canInstall"
-					:load-items="() => readOwnedItems( record, reader )"
-					@update="openInstall( record, $event )"
-				/>
-				<BundleGroup
-					:record="null"
-					:can-install="canInstall"
-					:load-items="loadUnownedItems"
-				/>
-			</div>
+			<CdxTabs
+				v-else-if="offersBrowse"
+				v-model:active="tab"
+			>
+				<CdxTab
+					name="installed"
+					:label="$i18n( 'neowiki-bundle-tab-installed' ).text()"
+				>
+					<InstalledBundles
+						:records="records"
+						:available-versions="availableVersions"
+						:can-install="canInstall"
+						:load-unowned="loadUnownedItems"
+						@update="openInstall"
+					/>
+				</CdxTab>
+				<CdxTab
+					name="browse"
+					:label="$i18n( 'neowiki-bundle-tab-browse' ).text()"
+				>
+					<CdxProgressBar
+						v-if="catalogs === null"
+						:inline="true"
+					/>
+					<template v-else>
+						<CdxMessage
+							v-for="unreadable in catalogs.unreadable"
+							:key="unreadable.url"
+							type="warning"
+							:inline="true"
+						>
+							{{ unreadable.reason }}
+						</CdxMessage>
+						<p v-if="catalogs.entries.length === 0 && catalogs.unreadable.length === 0">
+							{{ $i18n( 'neowiki-bundle-catalog-empty' ).text() }}
+						</p>
+						<CatalogEntryPicker
+							v-else
+							:entries="catalogs.entries"
+							:records="records"
+							:available-versions="availableVersions"
+							@install="openEntry( $event, true )"
+							@preview="openEntry( $event, false )"
+							@update="openInstall( $event, true )"
+						/>
+					</template>
+				</CdxTab>
+			</CdxTabs>
+
+			<InstalledBundles
+				v-else
+				:records="records"
+				:available-versions="availableVersions"
+				:can-install="canInstall"
+				:load-unowned="loadUnownedItems"
+				@update="openInstall"
+			/>
 		</template>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
-import { CdxButton, CdxIcon, CdxMessage, CdxProgressBar } from '@wikimedia/codex';
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { CdxButton, CdxIcon, CdxMessage, CdxProgressBar, CdxTab, CdxTabs } from '@wikimedia/codex';
 import { cdxIconDownload, cdxIconUpload } from '@wikimedia/codex-icons';
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
 import { type DataModelItem, readOwnedItems, readUnownedItems } from '../application/bundleStatus.ts';
-import BundleGroup from './BundleGroup.vue';
 import BundlePage from './BundlePage.vue';
+import CatalogEntryPicker from './CatalogEntryPicker.vue';
+import InstalledBundles from './InstalledBundles.vue';
 import BundleInstaller from './BundleInstaller.vue';
 import BundleExporter from './BundleExporter.vue';
 import DataModelSetup from './DataModelSetup.vue';
 import { setupConfig } from '../presentation/setupConfig.ts';
 import { sameBundleName } from '../application/bundleName.ts';
+import { isUrlSource } from '../application/InstallRecord.ts';
+import type { CatalogEntry } from '../application/Catalog.ts';
+import { type Catalogs, readCatalogs } from '../persistence/catalogFile.ts';
+import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
 
 const props = defineProps<{
 	/** The part of the page to open: "setup", "bundle", or null for the overview. */
@@ -149,6 +195,14 @@ const loadError = ref<string | null>( null );
 const canInstall = ref( false );
 const updating = shallowRef<InstallRecord | null>( null );
 const fromSource = ref( false );
+const entry = shallowRef<CatalogEntry | null>( null );
+const installAtOnce = ref( false );
+const tab = ref<'installed' | 'browse'>( 'installed' );
+const catalogs = shallowRef<Catalogs | null>( null );
+// By the name of an installed bundle: the other version at the URL it was installed from.
+const availableVersions = shallowRef<ReadonlyMap<string, string>>( new Map() );
+// Numbers the checks, so that one answered after a later one cannot replace what that found.
+let sourceCheck = 0;
 // A new reader for each load, so that what an install changed is read anew.
 const reader = shallowRef( new CurrentStateReader( repository ) );
 const setupUrl = mw.util.getUrl( 'Special:DataModel/setup' );
@@ -156,6 +210,8 @@ const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as
 
 async function loadRecords(): Promise<void> {
 	records.value = null;
+	availableVersions.value = new Map();
+	sourceCheck++;
 	loadError.value = null;
 	reader.value = new CurrentStateReader( repository );
 
@@ -164,6 +220,29 @@ async function loadRecords(): Promise<void> {
 	} catch ( error ) {
 		loadError.value = error instanceof Error ? error.message : String( error );
 	}
+
+	checkSources();
+}
+
+/**
+ * Reads, for a user who may install, each bundle's source for another version.
+ */
+async function checkSources(): Promise<void> {
+	if ( !canInstall.value || records.value === null ) {
+		return;
+	}
+
+	const check = ++sourceCheck;
+	const urlRecords = records.value.filter( ( record ) => isUrlSource( record.source ) );
+	const versions = await Promise.all( urlRecords.map( otherVersionAtSource ) );
+
+	if ( check !== sourceCheck ) {
+		return;
+	}
+
+	availableVersions.value = new Map( urlRecords
+		.map( ( record, index ): [ string, string | null ] => [ record.name, versions[ index ] ] )
+		.filter( ( pair ): pair is [ string, string ] => pair[ 1 ] !== null ) );
 }
 
 const bundleRecord = computed( () => ( records.value ?? [] ).find(
@@ -181,6 +260,15 @@ function loadUnownedItems(): Promise<DataModelItem[]> {
 function openInstall( record: InstallRecord | null, readFromSource: boolean ): void {
 	updating.value = record;
 	fromSource.value = readFromSource;
+	entry.value = null;
+	show( 'import' );
+}
+
+function openEntry( chosen: CatalogEntry, atOnce: boolean ): void {
+	updating.value = null;
+	fromSource.value = false;
+	entry.value = chosen;
+	installAtOnce.value = atOnce;
 	show( 'import' );
 }
 
@@ -197,6 +285,15 @@ const wikiIsEmpty = computed( () => records.value?.length === 0 && !setupConfig(
 
 // The setup installs from the wiki's catalogs, which only users who may install bundles are told of.
 const offersSetup = computed( () => canInstall.value && wikiIsEmpty.value && catalogUrls.length > 0 );
+const offersBrowse = computed( () => canInstall.value && catalogUrls.length > 0 );
+// On a wiki without a data model and no setup to offer, installing is the way to start.
+const leadsWithInstall = computed( () => wikiIsEmpty.value && !offersSetup.value );
+
+watch( tab, async ( shownTab ) => {
+	if ( shownTab === 'browse' && catalogs.value === null ) {
+		catalogs.value = await readCatalogs( catalogUrls );
+	}
+} );
 
 async function show( part: Part ): Promise<void> {
 	shown.value = part;
@@ -213,6 +310,8 @@ onMounted( async () => {
 		canInstall.value = false;
 	}
 
+	checkSources();
+
 	if ( props.view === 'setup' && canInstall.value && catalogUrls.length > 0 ) {
 		show( 'setup' );
 	}
@@ -223,15 +322,16 @@ onMounted( async () => {
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .ext-neowiki-data-model {
-	&__intro {
-		margin-top: 0;
-	}
-
 	&__toolbar {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: @spacing-50;
-		margin-bottom: @spacing-100;
+		margin-bottom: @spacing-50;
+	}
+
+	.cdx-tab {
+		padding-top: @spacing-100;
 	}
 }
 </style>

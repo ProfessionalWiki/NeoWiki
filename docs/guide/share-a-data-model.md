@@ -30,8 +30,10 @@ names a catalog and has no Schemas and no installed bundle.
 
 ## Install a bundle
 
-Special:DataModel installs a bundle from a file on your computer, from a URL, or from a catalog the wiki names. It
-installs any file as a Model Bundle, under the name you give it when the file has none.
+On Special:DataModel, the Browse tab lists the bundles of the catalogs the wiki names. Install installs one with the
+bundles it requires, without a preview unless an item asks for a choice; the bundle's name shows the preview first.
+Install, above the tabs, takes a file on your computer or a URL, and installs any file as a Model Bundle, under the
+name you give it when the file has none.
 
 The preview compares each item of the file with the wiki:
 
@@ -60,8 +62,9 @@ deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.
 
 ## Update a bundle
 
-A bundle installed from a URL offers **Update**, which reads its file there again, and every bundle offers
-**Update from file**. For users who may install bundles, Special:NeoWiki counts the installed bundles that have another
+The Installed tab lists the bundles that have another version at the URL they were installed from under Updates
+available, with **Update**, which reads the file there. Every bundle offers **Update from file**, in its ⋯ menu for a
+bundle installed from a URL. For users who may install bundles, Special:NeoWiki counts the installed bundles that have another
 version at their URL. An update compares each item three ways: the version the bundle installed, the wiki's version and
 the file's, whatever the two version numbers.
 

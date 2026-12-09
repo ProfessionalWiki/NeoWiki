@@ -42,38 +42,7 @@
 			<p v-if="reading">
 				<CdxProgressBar :inline="true" />
 			</p>
-			<template v-else>
-				<CdxField
-					v-if="catalogUrls.length > 0 && updating === null"
-					:is-fieldset="true"
-				>
-					<template #label>
-						{{ $i18n( 'neowiki-bundle-source-catalog' ).text() }}
-					</template>
-					<CdxProgressBar
-						v-if="catalogs === null"
-						:inline="true"
-					/>
-					<template v-else>
-						<CdxMessage
-							v-for="unreadable in catalogs.unreadable"
-							:key="unreadable.url"
-							type="warning"
-							:inline="true"
-						>
-							{{ unreadable.reason }}
-						</CdxMessage>
-						<p v-if="catalogs.entries.length === 0 && catalogs.unreadable.length === 0">
-							{{ $i18n( 'neowiki-bundle-catalog-empty' ).text() }}
-						</p>
-						<CatalogEntryPicker
-							:entries="catalogs.entries"
-							:records="records"
-							:disabled="reading"
-							@choose="readEntry"
-						/>
-					</template>
-				</CdxField>
+			<template v-else-if="entry === null">
 				<CdxField>
 					<template #label>
 						{{ $i18n( 'neowiki-bundle-source-file' ).text() }}
@@ -216,19 +185,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { CdxButton, CdxField, CdxIcon, CdxMessage, CdxProgressBar, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconUpload } from '@wikimedia/codex-icons';
 import { parseBundleFile } from '../persistence/bundleFile.ts';
 import type { BundleToInstall } from '../application/ModelBundle.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
-import { type Catalogs, readCatalogs, readEntryBundles } from '../persistence/catalogFile.ts';
+import { readEntryBundles } from '../persistence/catalogFile.ts';
 import { FILE_SOURCE, type InstallRecord } from '../application/InstallRecord.ts';
 import { isUsableBundleName, sameBundleName } from '../application/bundleName.ts';
 import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
+import { needsDecision } from '../presentation/bundleItems.ts';
 import BundlePlans from './BundlePlans.vue';
-import CatalogEntryPicker from './CatalogEntryPicker.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 import type { PageValues } from 'ext.neowiki';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
@@ -241,6 +210,12 @@ const props = defineProps<{
 	updating: InstallRecord | null;
 	/** Whether to read the bundle from the URL it was installed from, at once. */
 	fromSource: boolean;
+	/** The catalog entry to install, with what it requires; null to choose a file or URL. */
+	entry: CatalogEntry | null;
+	/** Every entry of the catalogs, which name what the entry requires. */
+	catalogEntries: readonly CatalogEntry[];
+	/** Whether to install the entry without a review when nothing in it asks for one. */
+	installAtOnce: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -257,6 +232,12 @@ const settings = ref<PageValues>( { ...setupConfig().settings.pageValues } );
 const saving = ref( false );
 const fileInput = ref<HTMLInputElement | null>( null );
 const url = ref( '' );
+// Once closed, a read or a save still under way installs nothing.
+let closed = false;
+
+onBeforeUnmount( () => {
+	closed = true;
+} );
 const reading = ref( false );
 const readError = ref<string | null>( null );
 // The bundle chosen, last, after what it requires from a catalog that the wiki has not installed.
@@ -264,8 +245,6 @@ const toInstall = shallowRef<BundleToInstall[]>( [] );
 const bundle = computed( () => toInstall.value[ toInstall.value.length - 1 ]?.bundle ?? null );
 const requiredBy = shallowRef<ReadonlyMap<string, string[]>>( new Map() );
 const name = ref( '' );
-const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as string[];
-const catalogs = shallowRef<Catalogs | null>( null );
 
 const nameIsUsable = computed( () => isUsableBundleName( name.value ) );
 
@@ -299,11 +278,15 @@ async function readUrl(): Promise<void> {
 	}
 }
 
-function readEntry( entry: CatalogEntry ): Promise<void> {
-	return read( async () => {
-		const order = installOrder( [ entry ], catalogs.value?.entries ?? [], props.records.map( ( record ) => record.name ) );
+async function readEntry( entry: CatalogEntry ): Promise<void> {
+	await read( async () => {
+		const order = installOrder( [ entry ], props.catalogEntries, props.records.map( ( record ) => record.name ) );
 		return { bundles: await readEntryBundles( order ), requiredBy: requirersIn( order, [ entry ] ) };
 	} );
+
+	if ( props.installAtOnce && canRun.value && !( installer.plans.value ?? [] ).some( ( plan ) => plan.items.some( needsDecision ) ) ) {
+		await install();
+	}
 }
 
 async function readFile( text: () => Promise<string>, source: string, fileName: string ): Promise<Read> {
@@ -352,23 +335,30 @@ async function replan(): Promise<void> {
 }
 
 async function install(): Promise<void> {
+	if ( closed ) {
+		return;
+	}
+
 	saving.value = true;
 	readError.value = await saveSettings( settings.value, pageSaver );
 	saving.value = false;
 
-	if ( readError.value === null ) {
+	if ( readError.value === null && !closed ) {
 		await installer.run();
 	}
 }
 
-onMounted( async () => {
+// The entry is read once the wiki's settings are settled, as they decide the pages its Subjects get.
+watch( settingsDone, ( done ) => {
+	if ( done && props.entry !== null ) {
+		readEntry( props.entry );
+	}
+}, { immediate: true } );
+
+onMounted( () => {
 	if ( props.updating !== null && props.fromSource ) {
 		url.value = props.updating.source;
 		readUrl();
-	}
-
-	if ( props.updating === null && catalogUrls.length > 0 ) {
-		catalogs.value = await readCatalogs( catalogUrls );
 	}
 } );
 </script>
