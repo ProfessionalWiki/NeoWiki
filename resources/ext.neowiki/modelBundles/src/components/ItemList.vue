@@ -36,7 +36,7 @@
 				</td>
 				<td v-if="showsState">
 					<CdxInfoChip
-						v-if="item.status !== undefined && item.status !== 'unchanged'"
+						v-if="changedSinceInstall( item )"
 						:status="STATES[ item.status ].status"
 						:icon="STATES[ item.status ].icon"
 					>
@@ -53,7 +53,7 @@ import { computed } from 'vue';
 import { CdxInfoChip } from '@wikimedia/codex';
 import { cdxIconTrash } from '@wikimedia/codex-icons';
 import type { ItemType } from '../application/ModelBundle.ts';
-import type { DataModelItem } from '../application/bundleStatus.ts';
+import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
 import { itemKind, itemName, inListOrder } from '../presentation/bundleItems.ts';
 import { subjectPageUrl } from 'ext.neowiki';
 

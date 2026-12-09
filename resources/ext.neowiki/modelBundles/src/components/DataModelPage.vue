@@ -33,11 +33,16 @@
 				v-else-if="records === null"
 				:inline="true"
 			/>
+			<CdxMessage
+				v-else-if="bundleRecord === null"
+				type="warning"
+			>
+				{{ $i18n( 'neowiki-bundle-not-installed', bundle ?? '' ).text() }}
+			</CdxMessage>
 			<BundlePage
 				v-else
 				:record="bundleRecord"
-				:name="bundle ?? ''"
-				:available-version="bundleRecord === null ? null : availableVersions.get( bundleRecord.name ) ?? null"
+				:available-version="availableVersions.get( bundleRecord.name ) ?? null"
 				:can-install="canInstall"
 				:load-items="loadBundleItems"
 				@update="openInstall( bundleRecord, $event )"
@@ -265,8 +270,8 @@ const bundleRecord = computed( () => ( records.value ?? [] ).find(
 	( record ) => props.bundle !== null && sameBundleName( record.name, props.bundle )
 ) ?? null );
 
-function loadBundleItems(): Promise<DataModelItem[]> {
-	return bundleRecord.value === null ? Promise.resolve( [] ) : readOwnedItems( bundleRecord.value, reader.value );
+function loadBundleItems( record: InstallRecord ): Promise<DataModelItem[]> {
+	return readOwnedItems( record, reader.value );
 }
 
 function loadUnownedItems(): Promise<DataModelItem[]> {

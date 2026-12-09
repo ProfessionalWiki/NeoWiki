@@ -12,49 +12,26 @@
 				>{{ versionText }}</span>
 			</div>
 			<div class="ext-neowiki-bundle-row__source">
-				{{ isUrlSource( record.source ) ?
-					$i18n( 'neowiki-bundle-page-from', hostOf( record.source ) ).text() :
-					$i18n( 'neowiki-bundle-page-from-file' ).text() }}
+				{{ sourceText( record.source ) }}
 			</div>
 		</div>
 
-		<div
+		<BundleUpdateActions
 			v-if="canInstall"
 			class="ext-neowiki-bundle-row__actions"
-		>
-			<template v-if="isUrlSource( record.source )">
-				<CdxButton
-					v-if="availableVersion !== null"
-					action="progressive"
-					@click="emit( 'update', true )"
-				>
-					{{ $i18n( 'neowiki-bundle-update-from-source' ).text() }}
-				</CdxButton>
-				<CdxMenuButton
-					:selected="null"
-					:menu-items="menuItems"
-					:aria-label="$i18n( 'neowiki-bundle-more-actions', record.name ).text()"
-					@update:selected="emit( 'update', false )"
-				>
-					<CdxIcon :icon="cdxIconEllipsis" />
-				</CdxMenuButton>
-			</template>
-			<CdxButton
-				v-else
-				@click="emit( 'update', false )"
-			>
-				{{ $i18n( 'neowiki-bundle-update-from-file' ).text() }}
-			</CdxButton>
-		</div>
+			:record="record"
+			:available-version="availableVersion"
+			:primary="false"
+			@update="emit( 'update', $event )"
+		/>
 	</li>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CdxButton, CdxIcon, CdxMenuButton } from '@wikimedia/codex';
-import { cdxIconEllipsis } from '@wikimedia/codex-icons';
-import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
-import { bundlePageUrl, hostOf } from '../presentation/bundlePages.ts';
+import type { InstallRecord } from '../application/InstallRecord.ts';
+import { bundlePageUrl, sourceText } from '../presentation/bundlePages.ts';
+import BundleUpdateActions from './BundleUpdateActions.vue';
 
 const props = defineProps<{
 	record: InstallRecord;
@@ -67,8 +44,6 @@ const emit = defineEmits<{
 	/** Whether to read the new version from the URL the bundle was installed from. */
 	update: [ fromSource: boolean ];
 }>();
-
-const menuItems = [ { value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) } ];
 
 const pageUrl = computed( () => bundlePageUrl( props.record.name ) );
 
@@ -111,8 +86,6 @@ const versionText = computed( (): string | null => {
 	}
 
 	&__actions {
-		display: flex;
-		align-items: center;
 		gap: @spacing-25;
 	}
 }

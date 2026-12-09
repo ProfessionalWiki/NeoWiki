@@ -160,9 +160,9 @@
 						<span>
 							<span class="ext-neowiki-data-model-setup__planned-name">{{ planned.bundleName }}</span>
 							<span
-								v-if="requiredText( planned ) !== null"
+								v-if="requiredByText( requirers, planned.bundleName ) !== null"
 								class="ext-neowiki-data-model-setup__required"
-							>{{ requiredText( planned ) }}</span>
+							>{{ requiredByText( requirers, planned.bundleName ) }}</span>
 						</span>
 						<button
 							v-if="stepOf( planned ) !== null"
@@ -265,7 +265,7 @@
 						v-if="step === 'review'"
 						action="progressive"
 						weight="primary"
-						:disabled="plans === null || installer.planning.value || installer.running.value || saving || installer.undecided.value > 0 || installer.pointless.value"
+						:disabled="plans === null || saving || !installer.ready.value"
 						@click="install"
 					>
 						{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
@@ -300,7 +300,7 @@ import { saveSettings, settingsLine, valueInEffect } from '../presentation/wikiS
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import { cameFrom, enterStep, reloadPage, saveChoices, savedChoices, stepInUrl } from '../presentation/setupHistory.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
-import { needsDecision } from '../presentation/bundleItems.ts';
+import { requiredByText } from '../presentation/bundleItems.ts';
 import type { InstallPlan } from '../application/installPlan.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
@@ -372,7 +372,7 @@ const subjectFirst = computed( () => valueInEffect( settings.value, 'subjectFirs
 const plans = computed( () => plannedFor.value === planKey( chosenEntries.value ) ? installer.plans.value : null );
 const choosingItems = ref( false );
 // The items to install are chosen behind a button, unless one of them needs a decision.
-const showsItems = computed( () => choosingItems.value || ( plans.value ?? [] ).some( ( plan ) => plan.items.some( needsDecision ) ) );
+const showsItems = computed( () => choosingItems.value || installer.decisionsNeeded.value );
 const root = ref<HTMLElement | null>( null );
 
 /**
@@ -428,11 +428,6 @@ function requiredBy( entry: CatalogEntry ): string[] {
 	} catch ( _error ) {
 		return [ entry.name ];
 	}
-}
-
-function requiredText( plan: InstallPlan ): string | null {
-	const requiring = requirers.value.get( plan.bundleName ) ?? [];
-	return requiring.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( requiring ) );
 }
 
 /**

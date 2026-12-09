@@ -1,139 +1,102 @@
 <template>
 	<div class="ext-neowiki-bundle-page">
-		<CdxMessage
-			v-if="record === null"
-			type="warning"
-		>
-			{{ $i18n( 'neowiki-bundle-not-installed', name ).text() }}
-		</CdxMessage>
-
-		<template v-else>
-			<div class="ext-neowiki-bundle-page__header">
-				<div class="ext-neowiki-bundle-page__about">
-					<p
-						v-if="versionText !== null"
-						class="ext-neowiki-bundle-page__version"
-					>
-						{{ versionText }}
-					</p>
-					<p
-						v-if="record.description !== ''"
-						class="ext-neowiki-bundle-page__description"
-					>
-						{{ record.description }}
-					</p>
-					<ul class="ext-neowiki-bundle-page__source">
-						<template v-if="isUrlSource( record.source )">
-							<li>{{ $i18n( 'neowiki-bundle-page-from', hostOf( record.source ) ).text() }}</li>
-							<li><a :href="record.source">{{ fileNameOf( record.source ) }}</a></li>
-						</template>
-						<li v-else>
-							{{ $i18n( 'neowiki-bundle-page-from-file' ).text() }}
-						</li>
-						<li><a :href="recordUrl">{{ $i18n( 'neowiki-bundle-record-link' ).text() }}</a></li>
-					</ul>
-				</div>
-
-				<div
-					v-if="canInstall"
-					class="ext-neowiki-bundle-page__actions"
+		<div class="ext-neowiki-bundle-page__header">
+			<div class="ext-neowiki-bundle-page__about">
+				<p
+					v-if="versionText !== null"
+					class="ext-neowiki-bundle-page__version"
 				>
-					<template v-if="isUrlSource( record.source )">
-						<CdxButton
-							v-if="availableVersion !== null"
-							action="progressive"
-							weight="primary"
-							@click="emit( 'update', true )"
-						>
-							{{ $i18n( 'neowiki-bundle-update-from-source' ).text() }}
-						</CdxButton>
-						<CdxMenuButton
-							:selected="null"
-							:menu-items="menuItems"
-							:aria-label="$i18n( 'neowiki-bundle-more-actions', record.name ).text()"
-							@update:selected="emit( 'update', false )"
-						>
-							<CdxIcon :icon="cdxIconEllipsis" />
-						</CdxMenuButton>
-					</template>
-					<CdxButton
-						v-else
-						@click="emit( 'update', false )"
-					>
-						{{ $i18n( 'neowiki-bundle-update-from-file' ).text() }}
-					</CdxButton>
-				</div>
+					{{ versionText }}
+				</p>
+				<p
+					v-if="record.description !== ''"
+					class="ext-neowiki-bundle-page__description"
+				>
+					{{ record.description }}
+				</p>
+				<ul class="ext-neowiki-bundle-page__source">
+					<li>{{ sourceText( record.source ) }}</li>
+					<li v-if="isUrlSource( record.source )">
+						<a :href="record.source">{{ fileNameOf( record.source ) }}</a>
+					</li>
+					<li><a :href="recordUrl">{{ $i18n( 'neowiki-bundle-record-link' ).text() }}</a></li>
+				</ul>
 			</div>
 
-			<section class="ext-neowiki-bundle-page__contents">
-				<div
-					ref="contentsHeader"
-					class="ext-neowiki-bundle-page__contents-header"
-				>
-					<h2 class="ext-neowiki-bundle-page__heading">
-						{{ $i18n( 'neowiki-bundle-contents' ).text() }}
-					</h2>
-					<CdxToggleButtonGroup
-						v-if="changed.length > 0"
-						v-model="filter"
-						:buttons="filters"
-					/>
-				</div>
-				<CdxMessage
-					v-if="error !== null"
-					type="error"
-					:inline="true"
-				>
-					{{ error }}
-				</CdxMessage>
-				<CdxProgressBar
-					v-else-if="items === null"
-					:inline="true"
+			<BundleUpdateActions
+				v-if="canInstall"
+				class="ext-neowiki-bundle-page__actions"
+				:record="record"
+				:available-version="availableVersion"
+				:primary="true"
+				@update="emit( 'update', $event )"
+			/>
+		</div>
+
+		<section class="ext-neowiki-bundle-page__contents">
+			<div
+				ref="contentsHeader"
+				class="ext-neowiki-bundle-page__contents-header"
+			>
+				<h2 class="ext-neowiki-bundle-page__heading">
+					{{ $i18n( 'neowiki-bundle-contents' ).text() }}
+				</h2>
+				<CdxToggleButtonGroup
+					v-if="changed.length > 0"
+					v-model="filter"
+					:buttons="filters"
 				/>
-				<p v-else-if="items.length === 0">
-					{{ $i18n( 'neowiki-bundle-group-empty' ).text() }}
-				</p>
-				<template v-else>
-					<ItemList :items="filter === 'changed' && changed.length > 0 ? changed : items" />
-					<p
-						v-if="filter === 'changed' && changed.length > 0 && changed.length < items.length"
-						class="ext-neowiki-bundle-page__more"
+			</div>
+			<CdxMessage
+				v-if="error !== null"
+				type="error"
+				:inline="true"
+			>
+				{{ error }}
+			</CdxMessage>
+			<CdxProgressBar
+				v-else-if="items === null"
+				:inline="true"
+			/>
+			<p v-else-if="items.length === 0">
+				{{ $i18n( 'neowiki-bundle-group-empty' ).text() }}
+			</p>
+			<template v-else>
+				<ItemList :items="filter === 'changed' && changed.length > 0 ? changed : items" />
+				<p
+					v-if="filter === 'changed' && changed.length > 0 && changed.length < items.length"
+					class="ext-neowiki-bundle-page__more"
+				>
+					{{ $i18n( 'neowiki-bundle-contents-more', items.length - changed.length ).text() }}
+					<button
+						type="button"
+						class="ext-neowiki-bundle-page__show-all"
+						@click="showAll"
 					>
-						{{ $i18n( 'neowiki-bundle-contents-more', items.length - changed.length ).text() }}
-						<button
-							type="button"
-							class="ext-neowiki-bundle-page__show-all"
-							@click="showAll"
-						>
-							{{ $i18n( 'neowiki-bundle-contents-show-all' ).text() }}
-						</button>
-					</p>
-				</template>
-			</section>
-		</template>
+						{{ $i18n( 'neowiki-bundle-contents-show-all' ).text() }}
+					</button>
+				</p>
+			</template>
+		</section>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
-import { CdxButton, CdxIcon, CdxMenuButton, CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
-import { cdxIconEllipsis } from '@wikimedia/codex-icons';
+import { CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
 import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
-import type { DataModelItem } from '../application/bundleStatus.ts';
-
+import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
 import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
 import ItemList from './ItemList.vue';
-import { fileNameOf, hostOf } from '../presentation/bundlePages.ts';
+import BundleUpdateActions from './BundleUpdateActions.vue';
+import { fileNameOf, sourceText } from '../presentation/bundlePages.ts';
 
 interface Props {
-	/** The bundle the page is named after; null when the wiki has none of that name. */
-	record: InstallRecord | null;
-	/** The name in the page's address. */
-	name: string;
+	record: InstallRecord;
 	/** The version at the URL the bundle was installed from, when it is another; null otherwise. */
 	availableVersion: string | null;
 	canInstall: boolean;
-	loadItems: () => Promise<DataModelItem[]>;
+	loadItems: ( record: InstallRecord ) => Promise<DataModelItem[]>;
 }
 
 const props = defineProps<Props>();
@@ -162,17 +125,13 @@ const filters = [
 	{ value: 'changed', label: mw.msg( 'neowiki-bundle-contents-changed' ) }
 ];
 
-const menuItems = [ { value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) } ];
-
 // What this wiki changed of the bundle, and what could not be read, which the page opens on.
-const changed = computed( () => ( items.value ?? [] ).filter(
-	( item ) => item.status === 'changed-here' || item.status === 'deleted-here' || item.status === 'unreadable'
-) );
+const changed = computed( () => ( items.value ?? [] ).filter( changedSinceInstall ) );
 
-const recordUrl = computed( () => props.record === null ? '' : mw.util.getUrl( installRecordTitle( props.record.name ) ) );
+const recordUrl = computed( () => mw.util.getUrl( installRecordTitle( props.record.name ) ) );
 
 const versionText = computed( (): string | null => {
-	const version = props.record?.version ?? '';
+	const version = props.record.version;
 
 	if ( props.availableVersion !== null ) {
 		return mw.msg( 'neowiki-bundle-page-version-update', version, props.availableVersion );
@@ -182,12 +141,8 @@ const versionText = computed( (): string | null => {
 } );
 
 onMounted( async () => {
-	if ( props.record === null ) {
-		return;
-	}
-
 	try {
-		items.value = await props.loadItems();
+		items.value = await props.loadItems( props.record );
 	} catch ( loadError ) {
 		error.value = loadError instanceof Error ? loadError.message : String( loadError );
 	}
@@ -238,7 +193,6 @@ onMounted( async () => {
 	}
 
 	&__actions {
-		display: flex;
 		gap: @spacing-50;
 	}
 

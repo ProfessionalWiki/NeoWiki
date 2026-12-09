@@ -5,7 +5,7 @@ import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
 import { defaultChoice, planInstalls, type InstallPlan } from '../application/installPlan.ts';
 import { nothingToRun, runInstalls, type InstallOutcome } from '../application/installRun.ts';
-import { asksChoice } from '../presentation/bundleItems.ts';
+import { asksChoice, needsDecision } from '../presentation/bundleItems.ts';
 
 interface BundleInstall {
 	/** One for each bundle, in the order they are installed. */
@@ -18,6 +18,10 @@ interface BundleInstall {
 	undecided: ComputedRef<number>;
 	/** Whether a bundle would hold nothing, or no bundle would change, so that there is nothing to run. */
 	pointless: ComputedRef<boolean>;
+	/** Whether an item needs a decision, so that the plans show their items rather than run at once. */
+	decisionsNeeded: ComputedRef<boolean>;
+	/** Whether the plans are made, with every choice, and there is something to run, no run being under way. */
+	ready: ComputedRef<boolean>;
 	planning: Ref<boolean>;
 	running: Ref<boolean>;
 	progress: Ref<{ done: number; total: number }>;
@@ -44,8 +48,10 @@ export function useBundleInstall(): BundleInstall {
 		0,
 	) );
 	const pointless = computed( () => plans.value !== null && nothingToRun( plans.value ) );
+	const decisionsNeeded = computed( () => ( plans.value ?? [] ).some( ( plan ) => plan.items.some( needsDecision ) ) );
 	const planning = ref( false );
 	const running = ref( false );
+	const ready = computed( () => plans.value !== null && !planning.value && !running.value && undecided.value === 0 && !pointless.value );
 	const progress = ref( { done: 0, total: 0 } );
 	const outcomes = shallowRef<InstallOutcome[] | null>( null );
 	const error = ref<string | null>( null );
@@ -107,7 +113,7 @@ export function useBundleInstall(): BundleInstall {
 		}
 	}
 
-	return { plans, chosen, decided, undecided, pointless, planning, running, progress, outcomes, error, prepare, run };
+	return { plans, chosen, decided, undecided, pointless, decisionsNeeded, ready, planning, running, progress, outcomes, error, prepare, run };
 }
 
 function summaryOf( plan: InstallPlan ): string {

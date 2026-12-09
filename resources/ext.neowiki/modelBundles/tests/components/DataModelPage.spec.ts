@@ -362,7 +362,7 @@ describe( 'DataModelPage', () => {
 		it( 'says that this wiki has no bundle of the name', async () => {
 			const wrapper = await mountBundlePage( 'Unknown' );
 
-			expect( wrapper.find( '.ext-neowiki-bundle-page .cdx-message' ).text() ).toBe( 'neowiki-bundle-not-installedUnknown' );
+			expect( wrapper.find( '.cdx-message--warning' ).text() ).toBe( 'neowiki-bundle-not-installedUnknown' );
 		} );
 
 	} );

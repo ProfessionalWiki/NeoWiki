@@ -18,9 +18,9 @@
 				>
 					<strong>{{ plan.bundleName }}</strong>{{ versionText( plan ) }}
 					<span
-						v-if="requiredText( plan ) !== null"
+						v-if="requiredByText( requiredBy, plan.bundleName ) !== null"
 						class="ext-neowiki-bundle-plans__required"
-					>{{ requiredText( plan ) }}</span>
+					>{{ requiredByText( requiredBy, plan.bundleName ) }}</span>
 				</div>
 				<CdxMessage
 					v-if="changesNothing( plan ) && !installsNothing( plan )"
@@ -113,7 +113,8 @@ import {
 	installStatusText,
 	itemKind,
 	itemName,
-	needsDecision
+	needsDecision,
+	requiredByText
 } from '../presentation/bundleItems.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
@@ -158,11 +159,6 @@ async function expand( index: number, event: MouseEvent ): Promise<void> {
 function versionText( plan: InstallPlan ): string {
 	const version = plan.bundle.metadata?.version ?? '';
 	return version === '' ? '' : ' ' + mw.msg( 'neowiki-bundle-version', version );
-}
-
-function requiredText( plan: InstallPlan ): string | null {
-	const requirers = props.requiredBy.get( plan.bundleName ) ?? [];
-	return requirers.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( [ ...requirers ] ) );
 }
 
 function useUpstreamText( plan: InstallPlan ): string {

@@ -195,41 +195,7 @@ function optionsFor( change: Change ): { choice: Choice; caption: string }[] {
 
 	&__option {
 		position: relative;
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-start;
-		gap: @spacing-50;
-		padding: @spacing-50 @spacing-75;
-		border: @border-width-base solid @border-color-base;
-		border-radius: @border-radius-base;
-		background-color: @background-color-base;
-		cursor: pointer;
-		overflow-wrap: anywhere;
-		transition-property: @transition-property-base;
-		transition-duration: @transition-duration-base;
-
-		&:hover {
-			border-color: @border-color-input-binary--hover;
-			background-color: @background-color-button-quiet--hover;
-		}
-
-		&:active {
-			border-color: @border-color-input-binary--active;
-			background-color: @background-color-button-quiet--active;
-		}
-
-		&--selected,
-		&--selected:hover,
-		&--selected:active {
-			border-color: @border-color-progressive;
-			background-color: @background-color-progressive-subtle;
-			box-shadow: @box-shadow-inset-small @border-color-progressive;
-		}
-
-		&:has( :focus-visible ) {
-			border-color: @border-color-progressive--focus;
-			box-shadow: @box-shadow-inset-small @box-shadow-color-progressive--focus;
-		}
+		.ext-neowiki-option-card();
 
 		&--wide {
 			grid-column: 1 / -1;

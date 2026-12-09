@@ -122,7 +122,7 @@
 				</p>
 			</div>
 			<CdxMessage
-				v-if="( bundle.metadata !== null || updating !== null ) && !nameIsUsable"
+				v-if="!asksName && !nameIsUsable"
 				type="error"
 				:inline="true"
 			>
@@ -191,7 +191,7 @@ import { FILE_SOURCE, type InstallRecord } from '../application/InstallRecord.ts
 import { isUsableBundleName, sameBundleName } from '../application/bundleName.ts';
 import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
-import { needsDecision } from '../presentation/bundleItems.ts';
+
 import BundlePlans from './BundlePlans.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 import type { PageValues } from 'ext.neowiki';
@@ -270,9 +270,7 @@ const title = computed( (): string => {
 		mw.msg( 'neowiki-bundle-update-title-version', updated.value.name, version );
 } );
 
-// A bundle install writes its record even when no item changes, as for a wiki that already has the items.
-const canRun = computed( () => installer.plans.value !== null && !installer.planning.value && !installer.running.value &&
-	!saving.value && nameIsUsable.value && installer.undecided.value === 0 && !installer.pointless.value );
+const canRun = computed( () => installer.ready.value && !saving.value && nameIsUsable.value );
 
 const offersRun = computed( () => bundle.value !== null && installer.outcomes.value === null && !installer.pointless.value );
 
@@ -307,7 +305,7 @@ async function readEntry( entry: CatalogEntry ): Promise<void> {
 		return { bundles: await readEntryBundles( order ), requiredBy: requirersIn( order, [ entry ] ) };
 	} );
 
-	if ( props.installAtOnce && canRun.value && !( installer.plans.value ?? [] ).some( ( plan ) => plan.items.some( needsDecision ) ) ) {
+	if ( props.installAtOnce && canRun.value && !installer.decisionsNeeded.value ) {
 		await install();
 	}
 }

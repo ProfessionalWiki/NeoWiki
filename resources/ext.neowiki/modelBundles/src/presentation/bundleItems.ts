@@ -221,6 +221,14 @@ interface ResultLine {
 }
 
 /**
+ * Names the bundles that require the one named, which they install it with; null when none does.
+ */
+export function requiredByText( requiredBy: ReadonlyMap<string, readonly string[]>, bundleName: string ): string | null {
+	const requirers = requiredBy.get( bundleName ) ?? [];
+	return requirers.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( [ ...requirers ] ) );
+}
+
+/**
  * What an install or update came to, on one line, as "Installed model bundle Vocabularies: 2 items created". When
  * the bundle could not be recorded as installed, the line says that instead.
  */
