@@ -33,6 +33,36 @@ export function itemName( item: GroupedItem ): string {
 	return item.name ?? generatedSubjectName( item.key );
 }
 
+const KINDS = {
+	schema: 'neowiki-bundle-kind-schema',
+	layout: 'neowiki-bundle-kind-layout',
+	mapping: 'neowiki-bundle-kind-mapping',
+	subject: 'neowiki-bundle-kind-subject',
+} as const;
+
+/**
+ * What the item is: a Subject's Schema, or the type of anything else.
+ */
+export function itemKind( item: GroupedItem ): string {
+	if ( item.type === 'subject' && item.schema !== null && item.schema !== '' ) {
+		return item.schema;
+	}
+
+	// Messages used here:
+	// * neowiki-bundle-kind-schema
+	// * neowiki-bundle-kind-layout
+	// * neowiki-bundle-kind-mapping
+	// * neowiki-bundle-kind-subject
+	return mw.msg( KINDS[ item.type ] );
+}
+
+/**
+ * The items in one list, in the order of {@link itemSections}.
+ */
+export function inListOrder<T extends GroupedItem>( items: readonly T[] ): T[] {
+	return itemSections( items ).flatMap( ( section ) => section.groups.flatMap( ( group ) => [ ...group.items ] ) );
+}
+
 /**
  * The items by type, in the order they are written, and Subjects by Schema, each group by name.
  */

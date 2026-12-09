@@ -1,16 +1,5 @@
 <template>
 	<div class="ext-neowiki-bundle-page">
-		<a
-			class="ext-neowiki-bundle-page__back"
-			:href="dataModelUrl"
-		>
-			<CdxIcon
-				:icon="cdxIconPrevious"
-				size="small"
-			/>
-			{{ $i18n( 'neowiki-special-datamodel' ).text() }}
-		</a>
-
 		<CdxMessage
 			v-if="record === null"
 			type="warning"
@@ -77,8 +66,13 @@
 			</div>
 
 			<section class="ext-neowiki-bundle-page__contents">
-				<div class="ext-neowiki-bundle-page__contents-header">
-					<h2>{{ $i18n( 'neowiki-bundle-contents' ).text() }}</h2>
+				<div
+					ref="contentsHeader"
+					class="ext-neowiki-bundle-page__contents-header"
+				>
+					<h2 class="ext-neowiki-bundle-page__heading">
+						{{ $i18n( 'neowiki-bundle-contents' ).text() }}
+					</h2>
 					<CdxToggleButtonGroup
 						v-if="changed.length > 0"
 						v-model="filter"
@@ -99,19 +93,31 @@
 				<p v-else-if="items.length === 0">
 					{{ $i18n( 'neowiki-bundle-group-empty' ).text() }}
 				</p>
-				<ItemList
-					v-else
-					:items="filter === 'changed' && changed.length > 0 ? changed : items"
-				/>
+				<template v-else>
+					<ItemList :items="filter === 'changed' && changed.length > 0 ? changed : items" />
+					<p
+						v-if="filter === 'changed' && changed.length > 0 && changed.length < items.length"
+						class="ext-neowiki-bundle-page__more"
+					>
+						{{ $i18n( 'neowiki-bundle-contents-more', items.length - changed.length ).text() }}
+						<button
+							type="button"
+							class="ext-neowiki-bundle-page__show-all"
+							@click="showAll"
+						>
+							{{ $i18n( 'neowiki-bundle-contents-show-all' ).text() }}
+						</button>
+					</p>
+				</template>
 			</section>
 		</template>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { CdxButton, CdxIcon, CdxMenuButton, CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
-import { cdxIconEllipsis, cdxIconPrevious } from '@wikimedia/codex-icons';
+import { cdxIconEllipsis } from '@wikimedia/codex-icons';
 import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
 import type { DataModelItem } from '../application/bundleStatus.ts';
 import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
@@ -135,11 +141,20 @@ const emit = defineEmits<{
 	update: [ fromSource: boolean ];
 }>();
 
-const dataModelUrl = mw.util.getUrl( 'Special:DataModel' );
 const items = shallowRef<DataModelItem[] | null>( null );
 const error = ref<string | null>( null );
 const availableVersion = ref<string | null>( null );
 const filter = ref<'changed' | 'all'>( 'changed' );
+const contentsHeader = ref<HTMLElement | null>( null );
+
+/**
+ * Lists all items, moving the focus from the button, which goes, to the filter that now says so.
+ */
+async function showAll(): Promise<void> {
+	filter.value = 'all';
+	await nextTick();
+	contentsHeader.value?.querySelector<HTMLElement>( '[aria-pressed="true"]' )?.focus();
+}
 
 const filters = [
 	{ value: 'all', label: mw.msg( 'neowiki-bundle-contents-all' ) },
@@ -148,9 +163,9 @@ const filters = [
 
 const menuItems = [ { value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) } ];
 
-// What this wiki changed of the bundle, which the page opens on.
+// What this wiki changed of the bundle, and what could not be read, which the page opens on.
 const changed = computed( () => ( items.value ?? [] ).filter(
-	( item ) => item.status === 'changed-here' || item.status === 'deleted-here'
+	( item ) => item.status === 'changed-here' || item.status === 'deleted-here' || item.status === 'unreadable'
 ) );
 
 const recordUrl = computed( () => props.record === null ? '' : mw.util.getUrl( installRecordTitle( props.record.name ) ) );
@@ -186,19 +201,9 @@ onMounted( async () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-page {
-	&__back {
-		display: inline-flex;
-		align-items: center;
-		gap: @spacing-25;
-		margin-bottom: @spacing-100;
-
-		.cdx-icon {
-			color: inherit;
-		}
-	}
-
 	&__header {
 		display: flex;
 		flex-wrap: wrap;
@@ -252,14 +257,20 @@ onMounted( async () => {
 		justify-content: space-between;
 		align-items: center;
 		gap: @spacing-50;
-		margin-bottom: @spacing-75;
+		margin-bottom: @spacing-50;
+	}
 
-		h2 {
-			margin: 0;
-			padding: 0;
-			border: 0;
-			font-size: @font-size-large;
-		}
+	& &__heading {
+		.ext-neowiki-interface-heading();
+	}
+
+	& &__more {
+		margin: @spacing-75 0 0;
+		color: @color-subtle;
+	}
+
+	&__show-all {
+		.ext-neowiki-link-button();
 	}
 }
 </style>

@@ -1,9 +1,5 @@
 <template>
 	<div class="ext-neowiki-bundle-export">
-		<h2 class="ext-neowiki-bundle-export__title">
-			{{ $i18n( 'neowiki-bundle-export-title' ).text() }}
-		</h2>
-
 		<CdxMessage
 			v-if="error !== null"
 			type="error"
@@ -20,6 +16,7 @@
 					v-for="option in KINDS"
 					:key="option.kind"
 					class="ext-neowiki-bundle-export__kind"
+					:class="{ 'ext-neowiki-bundle-export__kind--chosen': kind === option.kind }"
 				>
 					<CdxRadio
 						v-model="kind"
@@ -77,20 +74,25 @@
 
 		<template v-else>
 			<section class="ext-neowiki-bundle-export__section">
-				<h3>{{ $i18n( 'neowiki-bundle-type-schema' ).text() }}</h3>
-				<CdxCheckbox
-					:model-value="chosen.length === schemas.length && schemas.length > 0"
-					:indeterminate="chosen.length > 0 && chosen.length < schemas.length"
-					:disabled="exporting"
-					@update:model-value="chosen = $event ? schemas.map( ( schema ) => schema.name ) : []"
-				>
-					<strong>{{ $i18n( 'neowiki-bundle-preview-all', schemas.length ).text() }}</strong>
-				</CdxCheckbox>
-				<div class="ext-neowiki-bundle-export__schemas">
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-schema' ).text() }}
+				</h3>
+				<div class="ext-neowiki-bundle-export__row">
+					<CdxCheckbox
+						:model-value="chosen.length === schemas.length && schemas.length > 0"
+						:indeterminate="chosen.length > 0 && chosen.length < schemas.length"
+						:inline="true"
+						:disabled="exporting"
+						@update:model-value="chosen = $event ? schemas.map( ( schema ) => schema.name ) : []"
+					>
+						<strong>{{ $i18n( 'neowiki-bundle-preview-all', schemas.length ).text() }}</strong>
+					</CdxCheckbox>
+				</div>
+				<div>
 					<div
 						v-for="schema in schemas"
 						:key="schema.name"
-						class="ext-neowiki-bundle-export__schema"
+						class="ext-neowiki-bundle-export__row ext-neowiki-bundle-export__schema"
 					>
 						<CdxCheckbox
 							v-model="chosen"
@@ -133,29 +135,41 @@
 			</section>
 
 			<section class="ext-neowiki-bundle-export__section">
-				<h3>{{ $i18n( 'neowiki-bundle-type-layout' ).text() }}</h3>
-				<CdxCheckbox
-					v-model="layouts"
-					:disabled="exporting"
-				>
-					{{ $i18n( 'neowiki-bundle-export-layouts' ).text() }}
-				</CdxCheckbox>
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-layout' ).text() }}
+				</h3>
+				<div class="ext-neowiki-bundle-export__row">
+					<CdxCheckbox
+						v-model="layouts"
+						:inline="true"
+						:disabled="exporting"
+					>
+						{{ $i18n( 'neowiki-bundle-export-layouts' ).text() }}
+					</CdxCheckbox>
+				</div>
 			</section>
 
 			<section
 				v-if="mappingNames.length > 0"
 				class="ext-neowiki-bundle-export__section"
 			>
-				<h3>{{ $i18n( 'neowiki-bundle-type-mapping' ).text() }}</h3>
-				<CdxCheckbox
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-mapping' ).text() }}
+				</h3>
+				<div
 					v-for="name in mappingNames"
 					:key="name"
-					v-model="chosenMappings"
-					:input-value="name"
-					:disabled="exporting"
+					class="ext-neowiki-bundle-export__row"
 				>
-					{{ name }}
-				</CdxCheckbox>
+					<CdxCheckbox
+						v-model="chosenMappings"
+						:input-value="name"
+						:inline="true"
+						:disabled="exporting"
+					>
+						{{ name }}
+					</CdxCheckbox>
+				</div>
 			</section>
 
 			<p v-if="exporting">
@@ -164,13 +178,14 @@
 		</template>
 
 		<div class="ext-neowiki-bundle-export__actions">
-			<CdxButton
-				weight="quiet"
-				:disabled="exporting"
-				@click="emit( 'close' )"
+			<a
+				class="cdx-button cdx-button--fake-button cdx-button--weight-quiet"
+				:class="exporting ? 'cdx-button--fake-button--disabled' : 'cdx-button--fake-button--enabled'"
+				:href="exporting ? undefined : dataModelUrl"
+				:aria-disabled="exporting ? 'true' : undefined"
 			>
 				{{ $i18n( 'cancel' ).text() }}
-			</CdxButton>
+			</a>
 			<CdxButton
 				action="progressive"
 				weight="primary"
@@ -205,16 +220,13 @@ import { dependentSchemasOf, exportBundle } from '../application/bundleExport.ts
 import { serializeBundleFile } from '../persistence/bundleFile.ts';
 import { isUsableBundleName, normalizeBundleName } from '../application/bundleName.ts';
 
-const emit = defineEmits<{
-	close: [];
-}>();
-
 const KINDS = [
 	{ kind: 'bundle', label: 'neowiki-bundle-export-kind-bundle', description: 'neowiki-bundle-export-kind-bundle-description' },
 	{ kind: 'plain', label: 'neowiki-bundle-export-kind-plain', description: 'neowiki-bundle-export-kind-plain-description' }
 ] as const;
 
 const repository = ModelBundleServices.getDataModelRepository();
+const dataModelUrl = mw.util.getUrl( 'Special:DataModel' );
 const { subjectCountOf, loadSubjectCounts } = useSubjectCounts();
 
 const schemas = ref<SchemaSummary[] | null>( null );
@@ -326,14 +338,9 @@ onMounted( async () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-export {
-	max-width: @size-5600;
-
-	&__title {
-		margin-top: 0;
-	}
-
 	&__kinds {
 		display: grid;
 		grid-template-columns: repeat( auto-fit, minmax( @size-1600, 1fr ) );
@@ -341,9 +348,7 @@ onMounted( async () => {
 	}
 
 	&__kind {
-		border: @border-subtle;
-		border-radius: @border-radius-base;
-		padding: @spacing-75;
+		.ext-neowiki-choice-card();
 	}
 
 	&__name {
@@ -353,7 +358,12 @@ onMounted( async () => {
 		margin: @spacing-100 0;
 
 		> .cdx-field {
+			flex: 0 1 @size-2400;
 			margin-top: 0;
+		}
+
+		> .cdx-field + .cdx-field {
+			flex-basis: @size-800;
 		}
 	}
 
@@ -361,17 +371,22 @@ onMounted( async () => {
 		margin-top: @spacing-150;
 	}
 
-	&__schemas {
-		padding-inline-start: calc( @min-size-input-binary + @spacing-50 );
+	& &__heading {
+		.ext-neowiki-interface-heading();
+		margin-bottom: @spacing-50;
 	}
 
-	&__schema {
+	&__row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		column-gap: @spacing-200;
 		min-height: @min-size-interactive-pointer;
+		border-bottom: @border-subtle;
+		padding: @spacing-35 0;
+	}
 
+	&__schema {
 		.cdx-checkbox {
 			min-width: @size-1600;
 		}

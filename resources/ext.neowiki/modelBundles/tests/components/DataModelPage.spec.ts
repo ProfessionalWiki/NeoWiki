@@ -141,6 +141,10 @@ async function choosePlainExport( wrapper: VueWrapper ): Promise<void> {
 	await wrapper.find( '.ext-neowiki-bundle-export input[type="radio"][value="plain"]' ).setValue( true );
 }
 
+function exportLink( wrapper: VueWrapper ): DOMWrapper<Element> | undefined {
+	return wrapper.findAll( '.ext-neowiki-data-model__toolbar a' ).find( ( link ) => link.text() === 'neowiki-bundle-export-title' );
+}
+
 function hasButton( wrapper: VueWrapper, label: string ): boolean {
 	return wrapper.findAll( 'button' ).some( ( candidate ) => candidate.text() === label );
 }
@@ -173,13 +177,12 @@ async function openTab( wrapper: VueWrapper, label: string ): Promise<void> {
 }
 
 /**
- * Each listed item: what it is called, and what the list says of it.
+ * Each listed item: what it is called, of what kind it is, and what this wiki did to it, if anything.
  */
-function listedItems( wrapper: VueWrapper ): [ string, string | null ][] {
-	return wrapper.findAll( '.ext-neowiki-item-list__items li' ).map( ( item ) => {
-		const status = item.find( '.ext-neowiki-item-list__status' );
-		return [ item.find( 'a, span' ).text(), status.exists() ? status.text() : null ];
-	} );
+function listedItems( wrapper: VueWrapper ): string[][] {
+	return wrapper.findAll( '.ext-neowiki-item-list tbody tr' ).map(
+		( row ) => row.findAll( 'td' ).map( ( cell ) => cell.text() ),
+	);
 }
 
 function bundleFile( version: string, subjects: Record<string, unknown> ): string {
@@ -247,20 +250,36 @@ describe( 'DataModelPage', () => {
 		it( 'opens on what this wiki changed of the bundle', async () => {
 			const wrapper = await mountBundlePage();
 
-			expect( listedItems( wrapper ) ).toEqual( [ [ 'male (edited)', 'neowiki-bundle-status-changed-here' ] ] );
+			expect( listedItems( wrapper ) ).toEqual( [ [ 'male (edited)', 'Gender Types', 'neowiki-bundle-state-changed' ] ] );
 		} );
 
-		it( 'lists all the bundle holds by type, Subjects by Schema, each with its status, on asking', async () => {
+		it( 'lists all the bundle holds by type, each with its kind and what this wiki changed, on asking', async () => {
 			const wrapper = await mountBundlePage();
 
 			await click( wrapper, 'neowiki-bundle-contents-all' );
 
-			expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
 			expect( listedItems( wrapper ) ).toEqual( [
-				[ 'Gender Types', 'neowiki-bundle-status-unchanged' ],
-				[ 'female', 'neowiki-bundle-status-unchanged' ],
-				[ 'male (edited)', 'neowiki-bundle-status-changed-here' ],
+				[ 'Gender Types', 'neowiki-bundle-kind-schema', '' ],
+				[ 'female', 'Gender Types', '' ],
+				[ 'male (edited)', 'Gender Types', 'neowiki-bundle-state-changed' ],
 			] );
+		} );
+
+		it( 'keeps the focus on the list it shows all of', async () => {
+			const wrapper = await mountBundlePage();
+
+			await click( wrapper, 'neowiki-bundle-contents-show-all' );
+
+			expect( document.activeElement?.textContent?.trim() ).toBe( 'neowiki-bundle-contents-all' );
+		} );
+
+		it( 'tells how many items are as the bundle installed them, and lists them on asking', async () => {
+			const wrapper = await mountBundlePage();
+			const more = wrapper.find( '.ext-neowiki-bundle-page__more' ).text();
+
+			await click( wrapper, 'neowiki-bundle-contents-show-all' );
+
+			expect( [ more, listedItems( wrapper ).length ] ).toEqual( [ expect.stringContaining( 'neowiki-bundle-contents-more2' ), 3 ] );
 		} );
 
 		it( 'lists all the bundle holds when this wiki changed none of it', async () => {
@@ -274,8 +293,7 @@ describe( 'DataModelPage', () => {
 			wiki.subjects.delete( MALE_ID );
 			const wrapper = await mountBundlePage();
 
-			expect( listedItems( wrapper ) ).toContainEqual( [ 'male', 'neowiki-bundle-status-deleted-here' ] );
-			expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
+			expect( listedItems( wrapper ) ).toContainEqual( [ 'male', 'Gender Types', 'neowiki-bundle-state-deleted' ] );
 		} );
 
 		it( 'offers to update from the URL the bundle was installed from once another version is there', async () => {
@@ -285,7 +303,32 @@ describe( 'DataModelPage', () => {
 
 			await click( wrapper, 'neowiki-bundle-update-from-source' );
 
-			expect( wrapper.find( '.ext-neowiki-bundle-install__name' ).text() ).toContain( 'neowiki-bundle-version1.1' );
+			expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-to-version1.1' );
+		} );
+
+		it( 'opens on what could not be read too, counting it out of what is as the bundle installed it', async () => {
+			wiki.unreadable.add( `subject:${ FEMALE_ID }` );
+
+			const wrapper = await mountBundlePage();
+
+			expect( [ listedItems( wrapper ), wrapper.find( '.ext-neowiki-bundle-page__more' ).text() ] ).toEqual( [
+				[ [ 'female', 'Gender Types', 'neowiki-bundle-status-unreadable' ], [ 'male (edited)', 'Gender Types', 'neowiki-bundle-state-changed' ] ],
+				expect.stringContaining( 'neowiki-bundle-contents-more1' ),
+			] );
+		} );
+
+		it( 'leads back to the bundle\'s page after an update started there', async () => {
+			wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+			vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.1', {
+				[ FEMALE_ID ]: { label: 'female', schema: 'Gender Types', statements: {} },
+				[ MALE_ID ]: { label: 'male', schema: 'Gender Types', statements: {} },
+			} ) ) );
+			const wrapper = await mountBundlePage();
+			await click( wrapper, 'neowiki-bundle-update-from-source' );
+
+			await click( wrapper, 'neowiki-bundle-update-button' );
+
+			expect( hasButton( wrapper, 'neowiki-bundle-back-to-bundleVocabularies' ) ).toBe( true );
 		} );
 
 		it( 'says why when the installed bundles cannot be read', async () => {
@@ -309,7 +352,11 @@ describe( 'DataModelPage', () => {
 
 		await click( wrapper, 'neowiki-bundle-unowned-show' );
 
-		expect( listedItems( wrapper ) ).toEqual( [ [ 'Person', null ], [ 'Person card', null ], [ 'EDM', null ] ] );
+		expect( listedItems( wrapper ) ).toEqual( [
+			[ 'Person', 'neowiki-bundle-kind-schema' ],
+			[ 'Person card', 'neowiki-bundle-kind-layout' ],
+			[ 'EDM', 'neowiki-bundle-kind-mapping' ],
+		] );
 	} );
 
 	it( 'counts the Schemas, Layouts and Mappings no bundle holds', async () => {
@@ -329,7 +376,7 @@ describe( 'DataModelPage', () => {
 
 		await click( wrapper, 'neowiki-bundle-update-from-source' );
 
-		expect( wrapper.find( '.ext-neowiki-bundle-install__name' ).text() ).toContain( 'neowiki-bundle-version1.1' );
+		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-title-versionVocabularies1.1' );
 	} );
 
 	it( 'offers no update of a bundle just updated while its source is checked again', async () => {
@@ -416,7 +463,7 @@ describe( 'DataModelPage', () => {
 
 		expect( hasButton( wrapper, 'neowiki-bundle-install-button' ) ).toBe( false );
 		expect( hasButton( wrapper, 'neowiki-bundle-update-from-file' ) ).toBe( false );
-		expect( hasButton( wrapper, 'neowiki-bundle-export-title' ) ).toBe( true );
+		expect( exportLink( wrapper ) ).toBeDefined();
 	} );
 
 	it( 'installs a model bundle from a file and lists it afterwards', async () => {
@@ -472,7 +519,7 @@ describe( 'DataModelPage', () => {
 		await click( wrapper, 'neowiki-bundle-install-button' );
 		await chooseFile( wrapper, bundleFile( '1.1', {} ) );
 
-		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-titleVocabularies' );
+		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-title-versionVocabularies1.1' );
 	} );
 
 	it( 'names the bundle of a file that names none after the file', async () => {
@@ -485,14 +532,22 @@ describe( 'DataModelPage', () => {
 		expect( ( wrapper.find( '.ext-neowiki-bundle-install__summary input' ).element as HTMLInputElement ).value ).toBe( 'gender-types' );
 	} );
 
-	it( 'says when the installed version of a bundle it updates has no version', async () => {
-		wiki.records = [ vocabularies( { version: '' } ) ];
+	it( 'keeps asking the name of a file that names no bundle when that name is an installed bundle\'s', async () => {
+		const wrapper = await mountPage();
+
+		await click( wrapper, 'neowiki-bundle-install-button' );
+		await chooseFile( wrapper, PLAIN_FILE, 'Vocabularies.json' );
+
+		expect( ( wrapper.find( '.ext-neowiki-bundle-install__summary input' ).element as HTMLInputElement ).value ).toBe( 'Vocabularies' );
+	} );
+
+	it( 'heads an update from a file without a version by the bundle alone', async () => {
 		const wrapper = await mountPage();
 
 		await click( wrapper, 'neowiki-bundle-update-from-file' );
-		await chooseFile( wrapper, bundleFile( '2.0', {} ) );
+		await chooseFile( wrapper, PLAIN_FILE );
 
-		expect( wrapper.find( '.ext-neowiki-bundle-install__summary' ).text() ).toContain( 'neowiki-bundle-updates-unversioned' );
+		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-titleVocabularies' );
 	} );
 
 	describe( 'deciding on an update', () => {
@@ -549,6 +604,15 @@ describe( 'DataModelPage', () => {
 			await click( wrapper, 'neowiki-bundle-update-button' );
 
 			expect( wiki.writes.filter( ( write ) => write.includes( MALE_ID ) ) ).toEqual( [] );
+		} );
+
+		it( 'heads each item to decide by its name and kind', async () => {
+			const wrapper = await chooseUpdate();
+
+			const legend = wrapper.find( '.ext-neowiki-item-choice__legend' );
+
+			expect( [ legend.find( '.ext-neowiki-bundle-preview__name' ).text(), legend.find( '.ext-neowiki-bundle-preview__kind' ).text() ] )
+				.toEqual( [ 'male (1.1)', 'Gender Types' ] );
 		} );
 
 		it( 'puts Cancel before Update', async () => {
@@ -939,7 +1003,7 @@ describe( 'DataModelPage', () => {
 		it( 'offers no export on a wiki without a data model', async () => {
 			const wrapper = await mountPage();
 
-			expect( hasButton( wrapper, 'neowiki-bundle-export-title' ) ).toBe( false );
+			expect( exportLink( wrapper ) ).toBeUndefined();
 		} );
 
 		it( 'opens it on its subpage', async () => {
@@ -1174,6 +1238,16 @@ describe( 'DataModelPage', () => {
 				expect( button( wrapper, 'neowiki-bundle-install-button' ).element.disabled ).toBe( true );
 			} );
 
+		} );
+
+		it( 'moves the focus to the items to choose once asked', async () => {
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+
+			await click( wrapper, 'neowiki-bundle-choose-items' );
+
+			expect( document.activeElement ).toBe( wrapper.find( '.ext-neowiki-data-model-setup__items input' ).element );
 		} );
 
 		it( 'shows the items to choose only once asked', async () => {
@@ -1503,9 +1577,8 @@ describe( 'DataModelPage', () => {
 	} );
 
 	it( 'exports the chosen Schemas as a model bundle named as the user names it', async () => {
-		const wrapper = await mountPage();
+		const wrapper = await mountPage( true, 'export' );
 
-		await click( wrapper, 'neowiki-bundle-export-title' );
 		await wrapper.find( '.ext-neowiki-bundle-export input[type="checkbox"]' ).setValue( false );
 		await wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export__schema input[type="checkbox"]' )[ 0 ].setValue( true );
 		const textInputs = wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export .cdx-text-input__input' );
@@ -1521,9 +1594,8 @@ describe( 'DataModelPage', () => {
 
 	it( 'exports a model bundle of Mappings alone', async () => {
 		wiki.mappings.set( 'CIDOC-CRM', { version: 1, schemas: {} } );
-		const wrapper = await mountPage();
+		const wrapper = await mountPage( true, 'export' );
 
-		await click( wrapper, 'neowiki-bundle-export-title' );
 		await checkboxLabelled( wrapper, 'neowiki-bundle-preview-all2' ).setValue( false );
 		await checkboxLabelled( wrapper, 'CIDOC-CRM' ).setValue( false );
 		await wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export .cdx-text-input__input' )[ 0 ].setValue( 'ECHOLOT to EDM' );
@@ -1534,9 +1606,8 @@ describe( 'DataModelPage', () => {
 	} );
 
 	it( 'offers no export while no Schema and no Mapping is chosen', async () => {
-		const wrapper = await mountPage();
+		const wrapper = await mountPage( true, 'export' );
 
-		await click( wrapper, 'neowiki-bundle-export-title' );
 		await choosePlainExport( wrapper );
 		await checkboxLabelled( wrapper, 'neowiki-bundle-preview-all2' ).setValue( false );
 		await checkboxLabelled( wrapper, 'EDM' ).setValue( false );
@@ -1545,19 +1616,31 @@ describe( 'DataModelPage', () => {
 	} );
 
 	it( 'lets a user who may not install bundles name the export', async () => {
-		const wrapper = await mountPage( false );
+		const wrapper = await mountPage( false, 'export' );
 
-		await click( wrapper, 'neowiki-bundle-export-title' );
 		await wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export .cdx-text-input__input' )[ 0 ].setValue( 'Vocabularies' );
 		await click( wrapper, 'neowiki-bundle-export-button' );
 
 		expect( JSON.parse( downloads[ 0 ].content ).bundle ).toEqual( { name: 'Vocabularies' } );
 	} );
 
-	it( 'exports a plain export, named after the wiki, even once a name was typed', async () => {
+	it( 'links to the export on its subpage', async () => {
 		const wrapper = await mountPage();
 
-		await click( wrapper, 'neowiki-bundle-export-title' );
+		expect( exportLink( wrapper )?.attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/export' );
+	} );
+
+	it( 'leads back to the data model on cancelling the export', async () => {
+		const wrapper = await mountPage( true, 'export' );
+
+		const cancel = wrapper.findAll( '.ext-neowiki-bundle-export__actions a' ).find( ( link ) => link.text() === 'cancel' );
+
+		expect( cancel?.attributes( 'href' ) ).toBe( '/wiki/Special:DataModel' );
+	} );
+
+	it( 'exports a plain export, named after the wiki, even once a name was typed', async () => {
+		const wrapper = await mountPage( true, 'export' );
+
 		await wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export .cdx-text-input__input' )[ 0 ].setValue( 'Vocabularies' );
 		await choosePlainExport( wrapper );
 		await click( wrapper, 'neowiki-bundle-export-button' );

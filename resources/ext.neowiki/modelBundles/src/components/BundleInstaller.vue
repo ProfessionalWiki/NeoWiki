@@ -23,9 +23,7 @@
 		class="ext-neowiki-bundle-install"
 	>
 		<h2 class="ext-neowiki-bundle-install__title">
-			{{ updated === null ?
-				$i18n( 'neowiki-bundle-install-title' ).text() :
-				$i18n( 'neowiki-bundle-update-title', updated.name ).text() }}
+			{{ title }}
 		</h2>
 
 		<CdxMessage
@@ -88,9 +86,13 @@
 			>
 				{{ settingsLine( settings ) }}
 			</p>
-			<div class="ext-neowiki-bundle-install__summary">
+			<!-- An update is headed by the version it updates to. -->
+			<div
+				v-if="asksName || updated === null"
+				class="ext-neowiki-bundle-install__summary"
+			>
 				<CdxField
-					v-if="bundle.metadata === null && updating === null"
+					v-if="asksName"
 					:status="nameIsUsable ? 'default' : 'error'"
 					:messages="nameIsUsable ? {} : { error: $i18n( 'neowiki-bundle-name-unusable' ).text() }"
 				>
@@ -115,22 +117,17 @@
 						{{ $i18n( 'neowiki-bundle-version', bundle.metadata.version ).text() }}
 					</span>
 				</p>
-				<CdxMessage
-					v-if="( bundle.metadata !== null || updating !== null ) && !nameIsUsable"
-					type="error"
-					:inline="true"
-				>
-					{{ $i18n( 'neowiki-bundle-name-unusable' ).text() }}
-				</CdxMessage>
 				<p v-if="bundle.metadata?.description">
 					{{ bundle.metadata.description }}
 				</p>
-				<p v-if="mainPlan?.record">
-					{{ mainPlan.record.version === '' ?
-						$i18n( 'neowiki-bundle-updates-unversioned' ).text() :
-						$i18n( 'neowiki-bundle-updates', mainPlan.record.version ).text() }}
-				</p>
 			</div>
+			<CdxMessage
+				v-if="( bundle.metadata !== null || updating !== null ) && !nameIsUsable"
+				type="error"
+				:inline="true"
+			>
+				{{ $i18n( 'neowiki-bundle-name-unusable' ).text() }}
+			</CdxMessage>
 
 			<p v-if="installer.planning.value">
 				<CdxProgressBar :inline="true" />
@@ -165,9 +162,7 @@
 				:disabled="installer.running.value"
 				@click="emit( 'close', installer.outcomes.value !== null )"
 			>
-				{{ installer.outcomes.value === null ?
-					$i18n( 'cancel' ).text() :
-					$i18n( 'neowiki-bundle-back' ).text() }}
+				{{ installer.outcomes.value === null ? $i18n( 'cancel' ).text() : backText }}
 			</CdxButton>
 			<CdxButton
 				v-if="bundle !== null && installer.outcomes.value === null"
@@ -216,6 +211,8 @@ const props = defineProps<{
 	catalogEntries: readonly CatalogEntry[];
 	/** Whether to install the entry without a review when nothing in it asks for one. */
 	installAtOnce: boolean;
+	/** Whether the page's title names the bundle to update, which the heading then leaves out. */
+	named: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -248,15 +245,39 @@ const name = ref( '' );
 
 const nameIsUsable = computed( () => isUsableBundleName( name.value ) );
 
+// A file that names no bundle installs under the name given, which may be that of a bundle to update.
+const asksName = computed( () => bundle.value?.metadata === null && props.updating === null );
+
 // The bundle chosen, after those it requires.
 const mainPlan = computed( () => installer.plans.value?.[ installer.plans.value.length - 1 ] ?? null );
 
 // Installing a file whose bundle the wiki has installed updates that bundle.
 const updated = computed( () => props.updating ?? mainPlan.value?.record ?? null );
 
+const title = computed( (): string => {
+	if ( updated.value === null ) {
+		return mw.msg( 'neowiki-bundle-install-title' );
+	}
+
+	const version = bundle.value?.metadata?.version ?? '';
+
+	if ( version === '' ) {
+		return mw.msg( 'neowiki-bundle-update-title', updated.value.name );
+	}
+
+	return props.named ?
+		mw.msg( 'neowiki-bundle-update-to-version', version ) :
+		mw.msg( 'neowiki-bundle-update-title-version', updated.value.name, version );
+} );
+
 // A bundle install writes its record even when no item changes, as for a wiki that already has the items.
 const canRun = computed( () => installer.plans.value !== null && !installer.planning.value && !installer.running.value &&
 	!saving.value && nameIsUsable.value && installer.undecided.value === 0 );
+
+// The view closes back to the bundle's own page when the page is titled by it.
+const backText = computed( () => props.named && updated.value !== null ?
+	mw.msg( 'neowiki-bundle-back-to-bundle', updated.value.name ) :
+	mw.msg( 'neowiki-bundle-back' ) );
 
 async function onFileChosen( event: Event ): Promise<void> {
 	const input = event.target as HTMLInputElement;
@@ -365,10 +386,12 @@ onMounted( () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-install {
-	&__title {
-		margin-top: 0;
+	& &__title {
+		.ext-neowiki-interface-heading( @font-size-large );
+		margin-bottom: @spacing-100;
 	}
 
 	&__url {

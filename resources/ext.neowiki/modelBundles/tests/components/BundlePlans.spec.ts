@@ -1,4 +1,4 @@
-import { enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import BundlePlans from '../../src/components/BundlePlans.vue';
 import { defaultChoice, type InstallPlan } from '../../src/application/installPlan';
@@ -23,6 +23,8 @@ function mountPlans(
 	requiredBy: ReadonlyMap<string, string[]> = new Map(),
 ): VueWrapper {
 	return mount( BundlePlans, {
+		// In the document, where focus moves.
+		attachTo: document.body,
 		props: {
 			plans,
 			outcomes,
@@ -131,6 +133,15 @@ describe( 'BundlePlans', () => {
 		expect( shownItems( wrapper ) ).toEqual( [ 'female', 'male' ] );
 	} );
 
+	it( 'moves the focus to the items to choose once asked', async () => {
+		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ) ] );
+
+		await chooseItems( wrapper );
+		await flushPromises();
+
+		expect( document.activeElement ).toBe( wrapper.find( '.ext-neowiki-bundle-preview input' ).element );
+	} );
+
 	it( 'offers no choice of items for an update, whose changes apply as the bundle made them', async () => {
 		const wrapper = mountPlans( [ await planChangedOnBothSides() ] );
 
@@ -151,6 +162,24 @@ describe( 'BundlePlans', () => {
 
 		expect( [ emittedIds( wrapper, 'update:modelValue' ), emittedIds( wrapper, 'update:decided' ) ] )
 			.toEqual( [ [ plan.items[ 0 ].id ], [ plan.items[ 0 ].id ] ] );
+	} );
+
+	it( 'checks and marks the version chosen for an item', async () => {
+		const plan = await planChangedOnBothSides();
+		const wrapper = mountPlans( [ plan ] );
+
+		await wrapper.setProps( { modelValue: [ new Set( [ plan.items[ 0 ].id ] ) ], decided: [ new Set( [ plan.items[ 0 ].id ] ) ] } );
+
+		expect( [ choices( wrapper ), wrapper.findAll( '.ext-neowiki-item-choice__option' ).map( ( option ) => option.classes( 'ext-neowiki-item-choice__option--selected' ) ) ] )
+			.toEqual( [ [ [ 'neowiki-bundle-choice-here', false ], [ 'neowiki-bundle-choice-version2', true ] ], [ false, true ] ] );
+	} );
+
+	it( 'notes on an item to choose that its page would take its ID, the title being taken', async () => {
+		wiki.records = [ installed( [], [], { declined: [ { type: 'subject', key: ID_1 } ] } ) ];
+		wiki.takenPageTitles.add( 'Female' );
+		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, subjectEntry( { label: 'female', pageTitle: 'Female' } ) ] ] ) ) ] );
+
+		expect( wrapper.find( '.ext-neowiki-item-choice__legend' ).text() ).toContain( `neowiki-bundle-page-title-taken${ ID_1 }` );
 	} );
 
 	it( 'marks a bundle that another pulled in as required by it', async () => {

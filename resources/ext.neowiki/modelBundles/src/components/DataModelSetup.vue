@@ -1,5 +1,8 @@
 <template>
-	<div class="ext-neowiki-data-model-setup">
+	<div
+		ref="root"
+		class="ext-neowiki-data-model-setup"
+	>
 		<SetupSteps
 			v-if="step !== 'done'"
 			:steps="barSteps"
@@ -59,6 +62,7 @@
 					v-for="entry in models"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--chosen': modelName === entry.name }"
 				>
 					<CdxRadio
 						v-model="modelName"
@@ -80,7 +84,10 @@
 						{{ $i18n( 'neowiki-bundle-setup-recommended' ).text() }}
 					</CdxInfoChip>
 				</div>
-				<div class="ext-neowiki-data-model-setup__option">
+				<div
+					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--chosen': modelName === START_EMPTY }"
+				>
 					<CdxRadio
 						v-model="modelName"
 						:input-value="START_EMPTY"
@@ -99,6 +106,7 @@
 					v-for="entry in destinations"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--chosen': destinationNames.includes( entry.name ) }"
 				>
 					<CdxCheckbox
 						v-model="destinationNames"
@@ -156,31 +164,31 @@
 								class="ext-neowiki-data-model-setup__required"
 							>{{ requiredText( planned ) }}</span>
 						</span>
-						<CdxButton
+						<button
 							v-if="stepOf( planned ) !== null"
-							action="progressive"
-							weight="quiet"
+							type="button"
+							class="ext-neowiki-data-model-setup__change"
 							:aria-label="$i18n( 'neowiki-bundle-setup-change-label', planned.bundleName ).text()"
 							:disabled="installer.running.value"
 							@click="returnTo( stepOf( planned ) as BarStep )"
 						>
 							{{ $i18n( 'neowiki-bundle-setup-change' ).text() }}
-						</CdxButton>
+						</button>
 					</li>
 					<li
 						v-if="asksSettings"
 						class="ext-neowiki-data-model-setup__row ext-neowiki-data-model-setup__settings"
 					>
 						<span>{{ settingsLine( settings ) }}</span>
-						<CdxButton
-							action="progressive"
-							weight="quiet"
+						<button
+							type="button"
+							class="ext-neowiki-data-model-setup__change"
 							:aria-label="$i18n( 'neowiki-bundle-setup-change-label', $i18n( 'neowiki-bundle-setup-settings' ).text() ).text()"
 							:disabled="installer.running.value"
 							@click="returnTo( 'settings' )"
 						>
 							{{ $i18n( 'neowiki-bundle-setup-change' ).text() }}
-						</CdxButton>
+						</button>
 					</li>
 				</ul>
 
@@ -204,15 +212,14 @@
 						/>
 					</div>
 				</template>
-				<CdxButton
+				<button
 					v-else
-					action="progressive"
-					weight="quiet"
+					type="button"
 					class="ext-neowiki-data-model-setup__choose"
-					@click="choosingItems = true"
+					@click="chooseItems"
 				>
 					{{ $i18n( 'neowiki-bundle-choose-items' ).text() }}
-				</CdxButton>
+				</button>
 
 				<p v-if="installer.running.value">
 					<CdxProgressBar :inline="true" />
@@ -281,7 +288,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { CdxButton, CdxCheckbox, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio } from '@wikimedia/codex';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
@@ -366,6 +373,16 @@ const plans = computed( () => plannedFor.value === planKey( chosenEntries.value 
 const choosingItems = ref( false );
 // The items to install are chosen behind a button, unless one of them needs a decision.
 const showsItems = computed( () => choosingItems.value || ( plans.value ?? [] ).some( ( plan ) => plan.items.some( needsDecision ) ) );
+const root = ref<HTMLElement | null>( null );
+
+/**
+ * Shows the items to choose, moving the focus from the button, which goes, to the first of them.
+ */
+async function chooseItems(): Promise<void> {
+	choosingItems.value = true;
+	await nextTick();
+	root.value?.querySelector<HTMLElement>( '.ext-neowiki-data-model-setup__items input' )?.focus();
+}
 // Whether the install wrote every item and record, or there was nothing to install.
 const installedAll = computed( () => installer.outcomes.value === null || installer.outcomes.value.every(
 	( outcome ) => outcome.record.saved && outcome.items.every( ( item ) => item.result !== 'failed' )
@@ -607,26 +624,28 @@ onUnmounted( () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-data-model-setup {
 	max-width: @size-5600;
 
-	&__title {
-		margin-top: 0;
+	& &__title {
+		.ext-neowiki-interface-heading( @font-size-large );
+		margin-bottom: @spacing-75;
 	}
 
 	&__option {
+		.ext-neowiki-choice-card();
 		display: flex;
 		align-items: flex-start;
 		gap: @spacing-50;
 		margin-top: @spacing-75;
-		border: @border-subtle;
-		border-radius: @border-radius-base;
-		padding: @spacing-75;
 
 		> .cdx-radio,
 		> .cdx-checkbox {
 			flex-grow: 1;
+			// Codex spaces stacked controls apart, which would pad the card below its control.
+			margin-bottom: 0;
 		}
 	}
 
@@ -659,19 +678,22 @@ onUnmounted( () => {
 		color: @color-subtle;
 	}
 
-	// Lines the quiet button's text up with the rows above; Codex buttons reset their margins otherwise.
-	& &__choose {
+	&__change,
+	&__choose {
+		.ext-neowiki-link-button();
+	}
+
+	&__choose {
 		margin-top: @spacing-75;
-		margin-inline-start: -@spacing-75;
 	}
 
 	&__items {
 		margin-top: @spacing-150;
 	}
 
-	&__bundle {
-		margin: 0 0 @spacing-75;
-		font-size: @font-size-large;
+	& &__bundle {
+		.ext-neowiki-interface-heading();
+		margin-bottom: @spacing-75;
 	}
 
 	&__actions {

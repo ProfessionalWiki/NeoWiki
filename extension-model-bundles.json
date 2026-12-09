@@ -85,8 +85,8 @@
 						"cdxIconDownload",
 						"cdxIconEllipsis",
 						"cdxIconNext",
-						"cdxIconPrevious",
 						"cdxIconPuzzle",
+						"cdxIconTrash",
 						"cdxIconUpload"
 					]
 				}
@@ -200,8 +200,6 @@
 				"neowiki-bundle-name-unusable",
 				"neowiki-bundle-version",
 				"neowiki-bundle-required-by",
-				"neowiki-bundle-updates",
-				"neowiki-bundle-updates-unversioned",
 				"neowiki-bundle-comparing",
 				"neowiki-bundle-progress",
 				"neowiki-bundle-install-button",
@@ -308,7 +306,22 @@
 				"neowiki-mapping-noun",
 				"cancel",
 				"colon-separator",
-				"comma-separator"
+				"comma-separator",
+				"neowiki-bundle-kind-schema",
+				"neowiki-bundle-kind-layout",
+				"neowiki-bundle-kind-mapping",
+				"neowiki-bundle-kind-subject",
+				"neowiki-bundle-column-name",
+				"neowiki-bundle-column-kind",
+				"neowiki-bundle-column-state",
+				"neowiki-bundle-state-changed",
+				"neowiki-bundle-state-deleted",
+				"neowiki-bundle-contents-more",
+				"neowiki-bundle-contents-show-all",
+				"neowiki-bundle-update-to-version",
+				"neowiki-bundle-update-title-version",
+				"neowiki-bundle-decisions-heading",
+				"neowiki-bundle-back-to-bundle"
 			]
 		}
 	},

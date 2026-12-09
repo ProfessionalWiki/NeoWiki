@@ -11,13 +11,11 @@
 			:entry="entry"
 			:catalog-entries="catalogs?.entries ?? []"
 			:install-at-once="installAtOnce"
+			:named="home === 'bundle'"
 			@close="onInstallClosed"
 		/>
 
-		<BundleExporter
-			v-else-if="shown === 'export'"
-			@close="show( home )"
-		/>
+		<BundleExporter v-else-if="shown === 'export'" />
 
 		<DataModelSetup
 			v-else-if="shown === 'setup' && records !== null"
@@ -45,7 +43,11 @@
 			/>
 		</template>
 
-		<template v-else>
+		<div
+			v-else
+			class="ext-neowiki-data-model__overview"
+			:class="{ 'ext-neowiki-data-model__overview--tabbed': showsTabs }"
+		>
 			<div class="ext-neowiki-data-model__toolbar">
 				<CdxButton
 					v-if="canInstall"
@@ -56,13 +58,14 @@
 					<CdxIcon :icon="cdxIconUpload" />
 					{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
 				</CdxButton>
-				<CdxButton
+				<a
 					v-if="!wikiIsEmpty"
-					@click="show( 'export' )"
+					class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled"
+					:href="exportUrl"
 				>
 					<CdxIcon :icon="cdxIconDownload" />
 					{{ $i18n( 'neowiki-bundle-export-title' ).text() }}
-				</CdxButton>
+				</a>
 			</div>
 
 			<CdxMessage
@@ -92,7 +95,7 @@
 			/>
 
 			<CdxTabs
-				v-else-if="offersBrowse"
+				v-else-if="showsTabs"
 				v-model:active="tab"
 			>
 				<CdxTab
@@ -148,7 +151,7 @@
 				:load-unowned="loadUnownedItems"
 				@update="openInstall"
 			/>
-		</template>
+		</div>
 	</div>
 </template>
 
@@ -187,8 +190,8 @@ const permissionHints = ModelBundleServices.getModelBundlePermissionHints();
 const root = ref<HTMLElement | null>( null );
 type Part = 'overview' | 'import' | 'export' | 'setup' | 'bundle';
 
-// Where the page opens, and returns to from an install or an export.
-const home: Part = props.view === 'bundle' ? 'bundle' : 'overview';
+// Where the page opens, and returns to from an install.
+const home: Part = props.view === 'bundle' || props.view === 'export' ? props.view : 'overview';
 const shown = ref<Part>( home );
 const records = shallowRef<InstallRecord[] | null>( null );
 const loadError = ref<string | null>( null );
@@ -206,6 +209,7 @@ let sourceCheck = 0;
 // A new reader for each load, so that what an install changed is read anew.
 const reader = shallowRef( new CurrentStateReader( repository ) );
 const setupUrl = mw.util.getUrl( 'Special:DataModel/setup' );
+const exportUrl = mw.util.getUrl( 'Special:DataModel/export' );
 const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as string[];
 
 async function loadRecords(): Promise<void> {
@@ -286,6 +290,8 @@ const wikiIsEmpty = computed( () => records.value?.length === 0 && !setupConfig(
 // The setup installs from the wiki's catalogs, which only users who may install bundles are told of.
 const offersSetup = computed( () => canInstall.value && wikiIsEmpty.value && catalogUrls.length > 0 );
 const offersBrowse = computed( () => canInstall.value && catalogUrls.length > 0 );
+// The tabs show in place of the list once it is read.
+const showsTabs = computed( () => offersBrowse.value && records.value !== null && loadError.value === null && !wikiIsEmpty.value );
 // On a wiki without a data model and no setup to offer, installing is the way to start.
 const leadsWithInstall = computed( () => wikiIsEmpty.value && !offersSetup.value );
 
@@ -328,6 +334,20 @@ onMounted( async () => {
 		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-bottom: @spacing-50;
+	}
+
+	// On the tab row, at its end. Codex tabs have no place for actions of their own.
+	@media screen and ( min-width: @min-width-breakpoint-tablet ) {
+		&__overview--tabbed {
+			position: relative;
+		}
+
+		&__overview--tabbed &__toolbar {
+			position: absolute;
+			top: -@spacing-25;
+			inset-inline-end: 0;
+			z-index: 1;
+		}
 	}
 
 	.cdx-tab {

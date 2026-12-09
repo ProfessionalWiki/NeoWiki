@@ -68,6 +68,7 @@
 						</template>
 						<CdxButton
 							v-else
+							action="progressive"
 							:aria-label="$i18n( 'neowiki-bundle-catalog-install', entry.name ).text()"
 							@click="emit( 'install', entry )"
 						>
@@ -146,20 +147,21 @@ function requiredMissing( entry: CatalogEntry ): string[] {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-catalog-entries {
 	&__find {
-		max-width: @size-4000;
+		max-width: @size-2400;
 		margin-bottom: @spacing-150;
 	}
 
 	&__group + &__group {
-		margin-top: @spacing-150;
+		margin-top: @spacing-200;
 	}
 
-	&__heading {
-		margin: 0;
-		font-size: @font-size-medium;
+	& &__heading {
+		.ext-neowiki-interface-heading();
+		margin-bottom: @spacing-25;
 	}
 
 	&__list {
@@ -187,27 +189,12 @@ function requiredMissing( entry: CatalogEntry ): string[] {
 	}
 
 	&__preview {
-		border: 0;
-		padding: 0;
-		background: none;
-		color: @color-progressive;
-		font: inherit;
-		font-weight: @font-weight-bold;
-		cursor: pointer;
-
-		&:hover {
-			text-decoration: underline;
-		}
-
-		&:focus-visible {
-			outline: @border-width-thick @border-style-base @outline-color-progressive--focus;
-			outline-offset: @spacing-12;
-		}
+		.ext-neowiki-link-button();
 	}
 
-	&__description,
-	&__requires {
-		margin: @spacing-25 0 0;
+	& &__description,
+	& &__requires {
+		margin: @spacing-12 0 0;
 	}
 
 	&__requires,

@@ -1,68 +1,130 @@
 <template>
 	<div class="ext-neowiki-bundle-preview">
-		<section
-			v-for="section in sections"
-			:key="section.type"
-			class="ext-neowiki-bundle-preview__section"
-		>
-			<h4 class="ext-neowiki-bundle-preview__heading">
-				{{ $i18n( TYPE_HEADINGS[ section.type ] ).text() }}
-			</h4>
-
+		<template v-if="!expanded">
 			<div
-				v-for="group in section.groups"
-				:key="group.schema ?? ''"
-				class="ext-neowiki-bundle-preview__group"
+				v-for="item in decisions"
+				:key="item.id"
+				class="ext-neowiki-bundle-preview__decision"
 			>
-				<CdxCheckbox
-					v-if="tickedTogether( group.items ).length > 0"
-					class="ext-neowiki-bundle-preview__group-heading"
-					:model-value="tickedTogether( group.items ).every( isSelected )"
-					:indeterminate="isPartlySelected( tickedTogether( group.items ) )"
+				<ItemChoice
+					v-if="asksChoice( item )"
+					:options="choiceOptions( item, plan )"
+					:chosen="decided.has( item.id ) ? isSelected( item ) : null"
+					:name="`ext-neowiki-bundle-preview-${ plan.bundleName }-${ item.id }`"
 					:disabled="disabled"
-					@update:model-value="setSelected( tickedTogether( group.items ), $event )"
+					@choose="decide( item, $event )"
 				>
-					<strong>{{ groupTitle( section.type, group ) }}</strong>
-				</CdxCheckbox>
+					<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
+					<span class="ext-neowiki-bundle-preview__kind">{{ itemKind( item ) }}</span>
+					<span class="ext-neowiki-bundle-preview__reason">{{ installStatusText( item ) }}</span>
+					<span
+						v-for="note in installNotes( item )"
+						:key="note"
+						class="ext-neowiki-bundle-preview__note"
+					>{{ note }}</span>
+				</ItemChoice>
 				<p
-					v-else-if="group.schema !== null"
-					class="ext-neowiki-bundle-preview__group-heading"
+					v-else
+					class="ext-neowiki-bundle-preview__static-item"
 				>
-					<strong>{{ group.schema }}</strong>
+					<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
+					<span class="ext-neowiki-bundle-preview__kind">{{ itemKind( item ) }}</span>
+					<span class="ext-neowiki-bundle-preview__reason">{{ installStatusText( item ) }}</span>
 				</p>
+				<ItemChanges
+					:item="item"
+					:upstream-caption="upstreamCaption( plan )"
+				/>
+			</div>
+		</template>
+
+		<template v-else>
+			<section
+				v-for="section in sections"
+				:key="section.type"
+				class="ext-neowiki-bundle-preview__section"
+			>
+				<h4 class="ext-neowiki-bundle-preview__heading">
+					{{ $i18n( TYPE_HEADINGS[ section.type ] ).text() }}
+				</h4>
 
 				<div
-					class="ext-neowiki-bundle-preview__items"
-					:class="{ 'ext-neowiki-bundle-preview__items--unheaded': tickedTogether( group.items ).length === 0 && group.schema === null }"
+					v-for="group in section.groups"
+					:key="group.schema ?? ''"
+					class="ext-neowiki-bundle-preview__group"
 				>
-					<div
-						v-for="item in group.items"
-						:key="item.id"
-						class="ext-neowiki-bundle-preview__item"
+					<CdxCheckbox
+						v-if="tickedTogether( group.items ).length > 0"
+						class="ext-neowiki-bundle-preview__group-heading"
+						:model-value="tickedTogether( group.items ).every( isSelected )"
+						:indeterminate="isPartlySelected( tickedTogether( group.items ) )"
+						:disabled="disabled"
+						@update:model-value="setSelected( tickedTogether( group.items ), $event )"
 					>
-						<ItemChoice
-							v-if="asksChoice( item )"
-							:options="choiceOptions( item, plan )"
-							:chosen="decided.has( item.id ) ? isSelected( item ) : null"
-							:name="`ext-neowiki-bundle-preview-${ plan.bundleName }-${ item.id }`"
-							:disabled="disabled"
-							@choose="decide( item, $event )"
+						<strong>{{ groupTitle( section.type, group ) }}</strong>
+					</CdxCheckbox>
+					<p
+						v-else-if="group.schema !== null"
+						class="ext-neowiki-bundle-preview__group-heading"
+					>
+						<strong>{{ group.schema }}</strong>
+					</p>
+
+					<div
+						class="ext-neowiki-bundle-preview__items"
+						:class="{ 'ext-neowiki-bundle-preview__items--unheaded': tickedTogether( group.items ).length === 0 && group.schema === null }"
+					>
+						<div
+							v-for="item in group.items"
+							:key="item.id"
+							class="ext-neowiki-bundle-preview__item"
 						>
-							<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
-							<span class="ext-neowiki-bundle-preview__status">{{ installStatusText( item ) }}</span>
-						</ItemChoice>
-						<CdxCheckbox
-							v-else-if="item.action !== null"
-							:model-value="isSelected( item )"
-							:disabled="disabled"
-							@update:model-value="setSelected( [ item ], $event )"
-						>
-							{{ itemName( item ) }}
-							<template
-								v-if="shownStatus( item ) !== null || installNotes( item ).length > 0"
-								#description
+							<ItemChoice
+								v-if="asksChoice( item )"
+								:options="choiceOptions( item, plan )"
+								:chosen="decided.has( item.id ) ? isSelected( item ) : null"
+								:name="`ext-neowiki-bundle-preview-${ plan.bundleName }-${ item.id }`"
+								:disabled="disabled"
+								@choose="decide( item, $event )"
 							>
-								{{ shownStatus( item ) }}
+								<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
+								<span class="ext-neowiki-bundle-preview__status">{{ installStatusText( item ) }}</span>
+								<span
+									v-for="note in installNotes( item )"
+									:key="note"
+									class="ext-neowiki-bundle-preview__note"
+								>{{ note }}</span>
+							</ItemChoice>
+							<CdxCheckbox
+								v-else-if="item.action !== null"
+								:model-value="isSelected( item )"
+								:disabled="disabled"
+								@update:model-value="setSelected( [ item ], $event )"
+							>
+								{{ itemName( item ) }}
+								<template
+									v-if="shownStatus( item ) !== null || installNotes( item ).length > 0"
+									#description
+								>
+									{{ shownStatus( item ) }}
+									<span
+										v-for="note in installNotes( item )"
+										:key="note"
+										class="ext-neowiki-bundle-preview__note"
+									>
+										{{ note }}
+									</span>
+								</template>
+							</CdxCheckbox>
+							<p
+								v-else
+								class="ext-neowiki-bundle-preview__static-item"
+							>
+								<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
+								<span
+									v-if="shownStatus( item ) !== null"
+									class="ext-neowiki-bundle-preview__status"
+								>{{ shownStatus( item ) }}</span>
 								<span
 									v-for="note in installNotes( item )"
 									:key="note"
@@ -70,33 +132,16 @@
 								>
 									{{ note }}
 								</span>
-							</template>
-						</CdxCheckbox>
-						<p
-							v-else
-							class="ext-neowiki-bundle-preview__static-item"
-						>
-							<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
-							<span
-								v-if="shownStatus( item ) !== null"
-								class="ext-neowiki-bundle-preview__status"
-							>{{ shownStatus( item ) }}</span>
-							<span
-								v-for="note in installNotes( item )"
-								:key="note"
-								class="ext-neowiki-bundle-preview__note"
-							>
-								{{ note }}
-							</span>
-						</p>
-						<ItemChanges
-							:item="item"
-							:upstream-caption="upstreamCaption( plan )"
-						/>
+							</p>
+							<ItemChanges
+								:item="item"
+								:upstream-caption="upstreamCaption( plan )"
+							/>
+						</div>
 					</div>
 				</div>
-			</div>
-		</section>
+			</section>
+		</template>
 	</div>
 </template>
 
@@ -109,8 +154,10 @@ import {
 	asksChoice,
 	choiceOptions,
 	commonStatus,
+	inListOrder,
 	installNotes,
 	installStatusText,
+	itemKind,
 	itemName,
 	itemSections,
 	type ItemGroup,
@@ -136,7 +183,9 @@ const emit = defineEmits<{
 	'update:decided': [ decided: Set<string> ];
 }>();
 
-const sections = computed( () => itemSections( props.expanded ? props.plan.items : props.plan.items.filter( needsDecision ) ) );
+const sections = computed( () => itemSections( props.plan.items ) );
+// Unless expanded, the preview shows only these, in one list.
+const decisions = computed( () => inListOrder( props.plan.items.filter( needsDecision ) ) );
 const statusOfAll = computed( () => commonStatus( props.plan.items ) );
 
 // Left out where every item has it.
@@ -218,6 +267,29 @@ function setSelected( items: InstallItem[], selected: boolean ): void {
 
 	&__static-item {
 		margin: 0;
+	}
+
+	&__decision {
+		padding: @spacing-100 0;
+		border-bottom: @border-subtle;
+	}
+
+	&__decision &__name {
+		font-weight: @font-weight-bold;
+	}
+
+	&__kind {
+		color: @color-subtle;
+
+		&::before {
+			content: '·';
+			padding: 0 @spacing-25;
+		}
+	}
+
+	&__reason {
+		display: block;
+		color: @color-subtle;
 	}
 
 	&__status {

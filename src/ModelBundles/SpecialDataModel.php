@@ -22,7 +22,8 @@ class SpecialDataModel extends SpecialPage {
 	}
 
 	/**
-	 * @param ?string $subPage "setup" opens the setup of the data model, "bundle/<name>" the page of an installed bundle.
+	 * @param ?string $subPage "setup" opens the setup of the data model, "export" the export, and "bundle/<name>" the
+	 * page of an installed bundle.
 	 */
 	public function execute( $subPage ): void {
 		parent::execute( $subPage );
@@ -53,8 +54,12 @@ class SpecialDataModel extends SpecialPage {
 
 		if ( $subPage === 'setup' ) {
 			$this->getOutput()->setPageTitleMsg( $this->msg( 'neowiki-bundle-setup-title' ) );
+		} elseif ( $subPage === 'export' ) {
+			$this->getOutput()->setPageTitleMsg( $this->msg( 'neowiki-bundle-export-title' ) );
+			$this->addBackLink();
 		} elseif ( $bundleName !== null ) {
 			$this->getOutput()->setPageTitleMsg( ( new RawMessage( '$1' ) )->plaintextParams( $bundleName ) );
+			$this->addBackLink();
 		}
 
 		$this->getOutput()->addHTML( Html::element( 'div', array_merge(
@@ -63,12 +68,18 @@ class SpecialDataModel extends SpecialPage {
 		) ) );
 	}
 
+	private function addBackLink(): void {
+		$this->getOutput()->addSubtitle( $this->msg( 'backlinksubtitle' )->rawParams(
+			$this->getLinkRenderer()->makeKnownLink( $this->getPageTitle(), $this->msg( 'neowiki-special-datamodel' )->text() )
+		) );
+	}
+
 	/**
 	 * @return array<string, string>
 	 */
 	private function viewAttributes( ?string $subPage, ?string $bundleName ): array {
-		if ( $subPage === 'setup' ) {
-			return [ 'data-mw-neowiki-view' => 'setup' ];
+		if ( $subPage === 'setup' || $subPage === 'export' ) {
+			return [ 'data-mw-neowiki-view' => $subPage ];
 		}
 
 		return $bundleName === null ? [] : [ 'data-mw-neowiki-view' => 'bundle', 'data-mw-neowiki-bundle' => $bundleName ];

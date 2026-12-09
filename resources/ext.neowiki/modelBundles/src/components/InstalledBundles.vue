@@ -139,12 +139,16 @@ onMounted( async () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-installed-bundles {
-	&__heading {
-		margin: @spacing-150 0 0;
-		padding: 0;
-		font-size: @font-size-medium;
+	& &__heading {
+		.ext-neowiki-interface-heading();
+		margin-top: @spacing-150;
+	}
+
+	& &__heading:first-child {
+		margin-top: @spacing-50;
 	}
 
 	&__list {

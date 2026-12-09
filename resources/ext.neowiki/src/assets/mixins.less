@@ -22,6 +22,39 @@
 }
 
 /**
+ * A heading of an interface rather than of an article: without the skin's serif face and rule. Called under a
+ * class of the component, so it outranks the skin's content-heading rules.
+ */
+.ext-neowiki-interface-heading( @font-size: @font-size-medium ) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-family: inherit;
+	font-size: @font-size;
+	font-weight: @font-weight-bold;
+	line-height: @line-height-small;
+}
+
+/**
+ * A card around a Codex radio or checkbox, its label as the card's title. The `--chosen` modifier marks the card
+ * whose input is checked.
+ */
+.ext-neowiki-choice-card() {
+	border: @border-subtle;
+	border-radius: @border-radius-base;
+	padding: @spacing-75 @spacing-100;
+
+	.cdx-radio__label.cdx-label .cdx-label__label__text,
+	.cdx-checkbox__label.cdx-label .cdx-label__label__text {
+		font-weight: @font-weight-bold;
+	}
+
+	&--chosen {
+		border-color: @border-color-progressive;
+	}
+}
+
+/**
  * Removes an element from the visual layout while leaving it in the accessibility tree.
  * `clip-path` rather than `display: none` or `visibility: hidden`, which would take it out of
  * both; `nowrap` stops a long string being collapsed into the 1px box and read back wrapped.

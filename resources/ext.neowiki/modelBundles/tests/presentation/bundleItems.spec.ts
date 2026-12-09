@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { choiceOptions, commonStatus, needsDecision, resultLine } from '../../src/presentation/bundleItems';
+import { choiceOptions, commonStatus, inListOrder, itemKind, needsDecision, resultLine } from '../../src/presentation/bundleItems';
 import type { InstallItem, InstallPlan } from '../../src/application/installPlan';
 import type { InstallOutcome, ItemResult } from '../../src/application/installRun';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
@@ -199,6 +199,44 @@ describe( 'choiceOptions', () => {
 		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ], [], { metadata: null } ) );
 
 		expect( choiceOptions( installPlan.items[ 0 ], installPlan )[ 1 ].caption ).toBe( 'neowiki-bundle-choice-bundle' );
+	} );
+
+} );
+
+describe( 'itemKind', () => {
+
+	beforeEach( () => {
+		setupMwMock();
+	} );
+
+	it( 'gives a Subject\'s Schema', () => {
+		expect( itemKind( { type: 'subject', key: ID_1, name: 'female', schema: 'Gender Types' } ) ).toBe( 'Gender Types' );
+	} );
+
+	it( 'calls a Subject of no known Schema a Subject', () => {
+		expect( itemKind( { type: 'subject', key: ID_1, name: 'female', schema: null } ) ).toBe( 'neowiki-bundle-kind-subject' );
+	} );
+
+	it( 'gives the type of anything else', () => {
+		expect( itemKind( { type: 'layout', key: 'Person card', name: 'Person card', schema: null } ) ).toBe( 'neowiki-bundle-kind-layout' );
+	} );
+
+} );
+
+describe( 'inListOrder', () => {
+
+	it( 'lists the items by type, Subjects by Schema, each by name', () => {
+		const items = [
+			{ type: 'subject', key: ID_1, name: 'male', schema: 'Gender Types' },
+			{ type: 'subject', key: ID_2, name: 'Bronze', schema: 'Material' },
+			{ type: 'mapping', key: 'EDM', name: 'EDM', schema: null },
+			{ type: 'subject', key: ID_3, name: 'female', schema: 'Gender Types' },
+			{ type: 'schema', key: 'Material', name: 'Material', schema: null },
+			{ type: 'schema', key: 'Gender Types', name: 'Gender Types', schema: null },
+		] as const;
+
+		expect( inListOrder( items ).map( ( item ) => item.name ) )
+			.toEqual( [ 'Gender Types', 'Material', 'EDM', 'female', 'male', 'Bronze' ] );
 	} );
 
 } );

@@ -2,6 +2,7 @@
 
 namespace ProfessionalWiki\NeoWiki\Tests\ModelBundles;
 
+use MediaWiki\Output\OutputPage;
 use ProfessionalWiki\NeoWiki\ModelBundles\SpecialDataModel;
 use ProfessionalWiki\NeoWiki\Tests\EntryPoints\SpecialPages\HelpLinkAssertions;
 use SpecialPageExecutor;
@@ -16,6 +17,8 @@ use SpecialPageTestBase;
 class SpecialDataModelTest extends SpecialPageTestBase {
 
 	use HelpLinkAssertions;
+
+	private const string BACK_LINK = 'title="Special:DataModel">(neowiki-special-datamodel)</a>';
 
 	protected function newSpecialPage(): SpecialDataModel {
 		return new SpecialDataModel();
@@ -75,21 +78,46 @@ class SpecialDataModelTest extends SpecialPageTestBase {
 		/** @var string $output */
 		[ $output ] = $this->executeSpecialPage( 'bundle/Museum_collection model' );
 
-		$this->assertStringContainsString( 'data-mw-neowiki-view="bundle" data-mw-neowiki-bundle="Museum collection model"', $output );
+		$this->assertStringContainsString( 'data-mw-neowiki-view="bundle"', $output );
+		$this->assertStringContainsString( 'data-mw-neowiki-bundle="Museum collection model"', $output );
 	}
 
 	public function testTitlesABundlePageByTheBundleAsText(): void {
-		$page = $this->newSpecialPage();
-		( new SpecialPageExecutor() )->executeSpecialPage( $page, 'bundle/<b>Vocabularies</b>' );
+		$this->assertSame( '&lt;b&gt;Vocabularies&lt;/b&gt;', $this->outputAt( 'bundle/<b>Vocabularies</b>' )->getPageTitle() );
+	}
 
-		$this->assertSame( '&lt;b&gt;Vocabularies&lt;/b&gt;', $page->getOutput()->getPageTitle() );
+	private function outputAt( string $subPage ): OutputPage {
+		$page = $this->newSpecialPage();
+		( new SpecialPageExecutor() )->executeSpecialPage( $page, $subPage, null, 'qqx' );
+
+		return $page->getOutput();
 	}
 
 	public function testTitlesTheSetupAsSuch(): void {
-		$page = $this->newSpecialPage();
-		( new SpecialPageExecutor() )->executeSpecialPage( $page, 'setup', null, 'qqx' );
+		$this->assertSame( '(neowiki-bundle-setup-title)', $this->outputAt( 'setup' )->getPageTitle() );
+	}
 
-		$this->assertSame( '(neowiki-bundle-setup-title)', $page->getOutput()->getPageTitle() );
+	public function testOpensTheExportOnItsSubpage(): void {
+		/** @var string $output */
+		[ $output ] = $this->executeSpecialPage( 'export' );
+
+		$this->assertStringContainsString( 'data-mw-neowiki-view="export"', $output );
+	}
+
+	public function testTitlesTheExportAsSuch(): void {
+		$this->assertSame( '(neowiki-bundle-export-title)', $this->outputAt( 'export' )->getPageTitle() );
+	}
+
+	public function testLinksTheExportBackToTheDataModel(): void {
+		$this->assertStringContainsString( self::BACK_LINK, $this->outputAt( 'export' )->getSubtitle() );
+	}
+
+	public function testLinksABundlePageBackToTheDataModel(): void {
+		$this->assertStringContainsString( self::BACK_LINK, $this->outputAt( 'bundle/Vocabularies' )->getSubtitle() );
+	}
+
+	public function testGivesTheOverviewNoBackLink(): void {
+		$this->assertStringNotContainsString( self::BACK_LINK, $this->outputAt( '' )->getSubtitle() );
 	}
 
 	public function testHandsTheSetupWhatTheWikiHolds(): void {

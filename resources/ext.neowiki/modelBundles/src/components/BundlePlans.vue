@@ -13,19 +13,22 @@
 			<template v-else>
 				<!-- The page names a bundle installed alone. -->
 				<div
-					v-if="plans.length > 1 || versionChoices( plan ).length > 1"
+					v-if="plans.length > 1"
+					class="ext-neowiki-bundle-plans__summary"
+				>
+					<strong>{{ plan.bundleName }}</strong>{{ versionText( plan ) }}
+					<span
+						v-if="requiredText( plan ) !== null"
+						class="ext-neowiki-bundle-plans__required"
+					>{{ requiredText( plan ) }}</span>
+				</div>
+				<div
+					v-if="!isExpanded( index ) && plan.items.some( needsDecision )"
 					class="ext-neowiki-bundle-plans__header"
 				>
-					<div
-						v-if="plans.length > 1"
-						class="ext-neowiki-bundle-plans__summary"
-					>
-						<strong>{{ plan.bundleName }}</strong>{{ versionText( plan ) }}
-						<span
-							v-if="requiredText( plan ) !== null"
-							class="ext-neowiki-bundle-plans__required"
-						>{{ requiredText( plan ) }}</span>
-					</div>
+					<h3 class="ext-neowiki-bundle-plans__heading">
+						{{ $i18n( 'neowiki-bundle-decisions-heading' ).text() }}
+					</h3>
 					<div
 						v-if="versionChoices( plan ).length > 1"
 						class="ext-neowiki-bundle-plans__choose-all"
@@ -64,7 +67,7 @@
 					action="progressive"
 					weight="quiet"
 					:disabled="disabled"
-					@click="expanded.add( index )"
+					@click="expand( index, $event )"
 				>
 					{{ $i18n( 'neowiki-bundle-choose-items' ).text() }}
 				</CdxButton>
@@ -74,11 +77,11 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { nextTick, reactive } from 'vue';
 import { CdxButton } from '@wikimedia/codex';
 import type { InstallItem, InstallPlan } from '../application/installPlan.ts';
 import type { InstallOutcome } from '../application/installRun.ts';
-import { asksChoice, choosesVersion } from '../presentation/bundleItems.ts';
+import { asksChoice, choosesVersion, needsDecision } from '../presentation/bundleItems.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
 
@@ -107,6 +110,16 @@ const expanded = reactive( new Set<number>() );
 
 function isExpanded( index: number ): boolean {
 	return expanded.has( index );
+}
+
+/**
+ * Shows every item of the plan, moving the focus from the button, which goes, to the first of them.
+ */
+async function expand( index: number, event: MouseEvent ): Promise<void> {
+	const bundle = ( event.currentTarget as HTMLElement ).closest( '.ext-neowiki-bundle-plans__bundle' );
+	expanded.add( index );
+	await nextTick();
+	bundle?.querySelector<HTMLElement>( '.ext-neowiki-bundle-preview input' )?.focus();
 }
 
 function versionText( plan: InstallPlan ): string {
@@ -151,6 +164,7 @@ function setDecided( index: number, decided: Set<string> ): void {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-plans {
 	&__bundle + &__bundle {
@@ -165,15 +179,23 @@ function setDecided( index: number, decided: Set<string> ): void {
 	&__header {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		justify-content: space-between;
 		column-gap: @spacing-50;
+	}
+
+	& &__heading {
+		.ext-neowiki-interface-heading();
+	}
+
+	&__summary + &__header {
+		margin-top: @spacing-75;
 	}
 
 	&__choose-all {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		gap: @spacing-25;
 		color: @color-subtle;
 	}
