@@ -29,4 +29,7 @@ class SpyPageDependencyRecorder implements PageDependencyRecorder {
 		$this->recordedSchemas[] = $schema;
 	}
 
+	public function recordDependencyOnGraphStores(): void {
+	}
+
 }
