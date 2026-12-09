@@ -99,10 +99,6 @@ function urlOf( item: DataModelItem ): string {
 		margin-inline-start: @spacing-50;
 		color: @color-subtle;
 
-		&--changed-here {
-			color: @color-warning;
-		}
-
 		&--deleted-here,
 		&--unreadable {
 			color: @color-error;

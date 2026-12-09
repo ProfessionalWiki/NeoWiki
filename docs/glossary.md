@@ -241,7 +241,7 @@ Built-in Page Properties include `name`, `namespaceId`, `dbKey`, `creationTime`,
 ### Data Model
 
 A wiki's Schemas, Layouts and Mappings, and the Subjects that belong to the model rather than to the data, such as the
-terms of a controlled vocabulary. Special:DataModel lists it, grouped by the Model Bundle each item came from.
+terms of a controlled vocabulary. Special:DataModel lists the Model Bundles it came from, each with its own page.
 
 ### Model Bundle
 

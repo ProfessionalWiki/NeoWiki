@@ -71,6 +71,20 @@ class SpecialDataModelTest extends SpecialPageTestBase {
 		$this->assertStringContainsString( 'data-mw-neowiki-view="setup"', $output );
 	}
 
+	public function testOpensABundleOnItsSubpage(): void {
+		/** @var string $output */
+		[ $output ] = $this->executeSpecialPage( 'bundle/Museum_collection model' );
+
+		$this->assertStringContainsString( 'data-mw-neowiki-view="bundle" data-mw-neowiki-bundle="Museum collection model"', $output );
+	}
+
+	public function testTitlesABundlePageByTheBundleAsText(): void {
+		$page = $this->newSpecialPage();
+		( new SpecialPageExecutor() )->executeSpecialPage( $page, 'bundle/<b>Vocabularies</b>' );
+
+		$this->assertSame( '&lt;b&gt;Vocabularies&lt;/b&gt;', $page->getOutput()->getPageTitle() );
+	}
+
 	public function testTitlesTheSetupAsSuch(): void {
 		$page = $this->newSpecialPage();
 		( new SpecialPageExecutor() )->executeSpecialPage( $page, 'setup', null, 'qqx' );

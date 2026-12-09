@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\ModelBundles;
 
 use MediaWiki\Html\Html;
+use MediaWiki\Language\RawMessage;
 use MediaWiki\MediaWikiServices;
 use MediaWiki\Message\Message;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -14,12 +15,14 @@ use ProfessionalWiki\NeoWiki\Presentation\DocumentationUrl;
 
 class SpecialDataModel extends SpecialPage {
 
+	private const BUNDLE_SUBPAGE_PREFIX = 'bundle/';
+
 	public function __construct() {
 		parent::__construct( 'DataModel' );
 	}
 
 	/**
-	 * @param ?string $subPage "setup" opens the setup of the data model.
+	 * @param ?string $subPage "setup" opens the setup of the data model, "bundle/<name>" the page of an installed bundle.
 	 */
 	public function execute( $subPage ): void {
 		parent::execute( $subPage );
@@ -46,14 +49,38 @@ class SpecialDataModel extends SpecialPage {
 			],
 		] );
 
+		$bundleName = $this->bundleNameOf( $subPage );
+
 		if ( $subPage === 'setup' ) {
 			$this->getOutput()->setPageTitleMsg( $this->msg( 'neowiki-bundle-setup-title' ) );
+		} elseif ( $bundleName !== null ) {
+			$this->getOutput()->setPageTitleMsg( ( new RawMessage( '$1' ) )->plaintextParams( $bundleName ) );
 		}
 
 		$this->getOutput()->addHTML( Html::element( 'div', array_merge(
 			[ 'id' => 'ext-neowiki-data-model' ],
-			$subPage === 'setup' ? [ 'data-mw-neowiki-view' => 'setup' ] : []
+			$this->viewAttributes( $subPage, $bundleName )
 		) ) );
+	}
+
+	/**
+	 * @return array<string, string>
+	 */
+	private function viewAttributes( ?string $subPage, ?string $bundleName ): array {
+		if ( $subPage === 'setup' ) {
+			return [ 'data-mw-neowiki-view' => 'setup' ];
+		}
+
+		return $bundleName === null ? [] : [ 'data-mw-neowiki-view' => 'bundle', 'data-mw-neowiki-bundle' => $bundleName ];
+	}
+
+	private function bundleNameOf( ?string $subPage ): ?string {
+		if ( $subPage === null || !str_starts_with( $subPage, self::BUNDLE_SUBPAGE_PREFIX ) ) {
+			return null;
+		}
+
+		$name = str_replace( '_', ' ', substr( $subPage, strlen( self::BUNDLE_SUBPAGE_PREFIX ) ) );
+		return $name === '' ? null : $name;
 	}
 
 	/**

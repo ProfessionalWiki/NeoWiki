@@ -70,9 +70,9 @@ function mockMw( config: Record<string, unknown> = {} ): void {
 	} );
 }
 
-async function mountPage( mayInstall = true, view: string | null = null ): Promise<VueWrapper> {
+async function mountPage( mayInstall = true, view: string | null = null, bundle: string | null = null ): Promise<VueWrapper> {
 	const wrapper = mount( DataModelPage, {
-		props: { view },
+		props: { view, bundle },
 		attachTo: document.body,
 		global: {
 			plugins: [ createPinia() ],
@@ -207,53 +207,91 @@ describe( 'DataModelPage', () => {
 		] );
 	} );
 
-	it( 'links each bundle to its install record page', async () => {
+	it( 'links each bundle to its page', async () => {
 		const wrapper = await mountPage();
 
-		const link = wrapper.findAll( '.ext-neowiki-bundle-group a' ).find( ( candidate ) => candidate.text() === 'neowiki-bundle-record-link' );
-
-		expect( link?.attributes( 'href' ) ).toBe( '/wiki/MediaWiki:NeoWiki/Model bundles/Vocabularies.json' );
+		expect( wrapper.find( '.ext-neowiki-bundle-group__name a' ).attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/bundle/Vocabularies' );
 	} );
 
-	it( 'tells how much this wiki changed of a bundle once its group is expanded', async () => {
-		const wrapper = await mountPage();
+	describe( 'the page of a bundle', () => {
 
-		await expand( wrapper, 'Vocabularies' );
+		function mountBundlePage( name = 'Vocabularies', mayInstall = true ): Promise<VueWrapper> {
+			return mountPage( mayInstall, 'bundle', name );
+		}
 
-		expect( groupHeaders( wrapper )[ 0 ] ).toContain( 'neowiki-bundle-changed-count1' );
-	} );
+		it( 'gives the bundle\'s version and description', async () => {
+			const wrapper = await mountBundlePage();
 
-	it( 'lists the wiki\'s Schemas, Layouts and Mappings once for all groups', async () => {
-		const listSchemas = vi.spyOn( wiki, 'getSchemaSummaries' );
-		const wrapper = await mountPage();
+			expect( [ wrapper.find( '.ext-neowiki-bundle-page__version' ).text(), wrapper.find( '.ext-neowiki-bundle-page__description' ).text() ] )
+				.toEqual( [ 'neowiki-bundle-page-version1.0', 'Controlled lists' ] );
+		} );
 
-		await expand( wrapper, 'Vocabularies' );
-		await expand( wrapper, 'neowiki-bundle-group-this-wiki' );
+		it( 'links to the bundle\'s install record page', async () => {
+			const wrapper = await mountBundlePage();
 
-		expect( listSchemas ).toHaveBeenCalledTimes( 1 );
-	} );
+			const link = wrapper.findAll( '.ext-neowiki-bundle-page a' ).find( ( candidate ) => candidate.text() === 'neowiki-bundle-record-link' );
 
-	it( 'lists what a bundle holds by type, Subjects by Schema, each with its status', async () => {
-		const wrapper = await mountPage();
+			expect( link?.attributes( 'href' ) ).toBe( '/wiki/MediaWiki:NeoWiki/Model bundles/Vocabularies.json' );
+		} );
 
-		await expand( wrapper, 'Vocabularies' );
+		it( 'opens on what this wiki changed of the bundle', async () => {
+			const wrapper = await mountBundlePage();
 
-		expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
-		expect( listedItems( wrapper ) ).toEqual( [
-			[ 'Gender Types', 'neowiki-bundle-status-unchanged' ],
-			[ 'female', 'neowiki-bundle-status-unchanged' ],
-			[ 'male (edited)', 'neowiki-bundle-status-changed-here' ],
-		] );
-	} );
+			expect( listedItems( wrapper ) ).toEqual( [ [ 'male (edited)', 'neowiki-bundle-status-changed-here' ] ] );
+		} );
 
-	it( 'lists a Subject this wiki deleted by its recorded label, under its recorded Schema', async () => {
-		wiki.subjects.delete( MALE_ID );
-		const wrapper = await mountPage();
+		it( 'lists all the bundle holds by type, Subjects by Schema, each with its status, on asking', async () => {
+			const wrapper = await mountBundlePage();
 
-		await expand( wrapper, 'Vocabularies' );
+			await click( wrapper, 'neowiki-bundle-contents-all' );
 
-		expect( listedItems( wrapper ) ).toContainEqual( [ 'male', 'neowiki-bundle-status-deleted-here' ] );
-		expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
+			expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
+			expect( listedItems( wrapper ) ).toEqual( [
+				[ 'Gender Types', 'neowiki-bundle-status-unchanged' ],
+				[ 'female', 'neowiki-bundle-status-unchanged' ],
+				[ 'male (edited)', 'neowiki-bundle-status-changed-here' ],
+			] );
+		} );
+
+		it( 'lists all the bundle holds when this wiki changed none of it', async () => {
+			wiki.withSubject( MALE_ID, MALE );
+			const wrapper = await mountBundlePage();
+
+			expect( listedItems( wrapper ).map( ( [ name ] ) => name ) ).toEqual( [ 'Gender Types', 'female', 'male' ] );
+		} );
+
+		it( 'lists a Subject this wiki deleted by its recorded label, under its recorded Schema', async () => {
+			wiki.subjects.delete( MALE_ID );
+			const wrapper = await mountBundlePage();
+
+			expect( listedItems( wrapper ) ).toContainEqual( [ 'male', 'neowiki-bundle-status-deleted-here' ] );
+			expect( wrapper.findAll( '.ext-neowiki-item-list__schema' ).map( ( schema ) => schema.text() ) ).toEqual( [ 'Gender Types' ] );
+		} );
+
+		it( 'offers to update from the URL the bundle was installed from once another version is there', async () => {
+			wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+			vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.1', {} ) ) );
+			const wrapper = await mountBundlePage();
+
+			await click( wrapper, 'neowiki-bundle-update-from-source' );
+
+			expect( wrapper.find( '.ext-neowiki-bundle-install__name' ).text() ).toContain( 'neowiki-bundle-version1.1' );
+		} );
+
+		it( 'says why when the installed bundles cannot be read', async () => {
+			vi.spyOn( wiki, 'getInstallRecords' ).mockRejectedValue( new Error( 'The API is down' ) );
+
+			const wrapper = await mountBundlePage();
+
+			expect( wrapper.find( '.cdx-message--error' ).text() ).toBe( 'The API is down' );
+		} );
+
+		it( 'says that this wiki has no bundle of the name', async () => {
+			const wrapper = await mountBundlePage( 'Unknown' );
+
+			expect( wrapper.find( '.ext-neowiki-bundle-page .cdx-message' ).text() ).toBe( 'neowiki-bundle-not-installedUnknown' );
+		} );
+
 	} );
 
 	it( 'lists, as this wiki\'s, the Schemas, Layouts and Mappings no bundle holds', async () => {

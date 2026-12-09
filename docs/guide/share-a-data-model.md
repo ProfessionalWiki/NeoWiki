@@ -85,10 +85,10 @@ and Schemas last.
 
 ## See what the wiki changed
 
-Once you expand a bundle, Special:DataModel compares each item it owns with the version installed, and shows it as
-unchanged, changed here or deleted here. For users who may install bundles, it also shows any other version at a
-bundle's source URL. Each bundle links to its [install record](../api/model-bundles.md#install-record); deleting that
-page detaches the bundle.
+Each bundle on Special:DataModel links to its page, which compares each item the bundle owns with the version installed
+and shows it as unchanged, changed here or deleted here, starting with what the wiki changed. For users who may install
+bundles, it also shows any other version at the bundle's source URL. The page links to the bundle's
+[install record](../api/model-bundles.md#install-record); deleting that page detaches the bundle.
 
 ## Export
 

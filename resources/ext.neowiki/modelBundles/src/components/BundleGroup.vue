@@ -2,6 +2,7 @@
 	<section class="ext-neowiki-bundle-group">
 		<div class="ext-neowiki-bundle-group__header">
 			<CdxButton
+				v-if="record === null"
 				weight="quiet"
 				:aria-label="$i18n( expanded ? 'neowiki-bundle-group-collapse' : 'neowiki-bundle-group-expand', title ).text()"
 				:aria-expanded="expanded"
@@ -12,7 +13,13 @@
 
 			<div class="ext-neowiki-bundle-group__title">
 				<h3 class="ext-neowiki-bundle-group__name">
-					{{ title }}
+					<a
+						v-if="record !== null"
+						:href="pageUrl( record )"
+					>{{ title }}</a>
+					<template v-else>
+						{{ title }}
+					</template>
 				</h3>
 				<span
 					v-if="record !== null && record.version !== ''"
@@ -39,12 +46,6 @@
 					class="ext-neowiki-bundle-group__detail"
 				>
 					<a :href="recordUrl( record )">{{ $i18n( 'neowiki-bundle-record-link' ).text() }}</a>
-				</span>
-				<span
-					v-if="changedCount > 0"
-					class="ext-neowiki-bundle-group__detail ext-neowiki-bundle-group__detail--changed"
-				>
-					{{ $i18n( 'neowiki-bundle-changed-count', changedCount ).text() }}
 				</span>
 				<span
 					v-if="availableVersion !== null"
@@ -141,9 +142,9 @@ function recordUrl( record: InstallRecord ): string {
 	return mw.util.getUrl( installRecordTitle( record.name ) );
 }
 
-const changedCount = computed( () => ( items.value ?? [] ).filter(
-	( item ) => item.status === 'changed-here' || item.status === 'deleted-here'
-).length );
+function pageUrl( record: InstallRecord ): string {
+	return mw.util.getUrl( `Special:DataModel/bundle/${ record.name }` );
+}
 
 function toggle(): void {
 	expanded.value = !expanded.value;
@@ -206,10 +207,6 @@ watch( () => props.canInstall, ( canInstall ) => {
 
 	&__detail {
 		color: @color-subtle;
-
-		&--changed {
-			color: @color-warning;
-		}
 
 		&--available {
 			color: @color-progressive;
