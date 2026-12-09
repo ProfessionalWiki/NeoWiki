@@ -35,6 +35,14 @@ function schemaRow( wrapper: VueWrapper, name: string ): DOMWrapper<Element> {
 	return row!;
 }
 
+async function choosePlainExport( wrapper: VueWrapper ): Promise<void> {
+	await wrapper.find( 'input[type="radio"][value="plain"]' ).setValue( true );
+}
+
+function exportButton( wrapper: VueWrapper ): DOMWrapper<HTMLButtonElement> {
+	return wrapper.findAll<HTMLButtonElement>( 'button' ).find( ( button ) => button.text() === 'neowiki-bundle-export-button' )!;
+}
+
 describe( 'BundleExporter', () => {
 
 	beforeEach( () => {
@@ -47,6 +55,36 @@ describe( 'BundleExporter', () => {
 			newSchema( { title: 'City' } ),
 			newSchema( { title: 'Museum' } ),
 		);
+	} );
+
+	it( 'asks for a name, version and description only for a model bundle', async () => {
+		const wrapper = await mountExporter();
+
+		await choosePlainExport( wrapper );
+
+		expect( wrapper.find( '.cdx-text-input, .cdx-text-area' ).exists() ).toBe( false );
+	} );
+
+	it( 'offers no export of a model bundle until it is named', async () => {
+		const wrapper = await mountExporter();
+
+		expect( exportButton( wrapper ).element.disabled ).toBe( true );
+	} );
+
+	it( 'offers a plain export without a name', async () => {
+		const wrapper = await mountExporter();
+
+		await choosePlainExport( wrapper );
+
+		expect( exportButton( wrapper ).element.disabled ).toBe( false );
+	} );
+
+	it( 'offers to include a Schema\'s Subjects only while the Schema is chosen', async () => {
+		const wrapper = await mountExporter();
+
+		await schemaRow( wrapper, 'Person' ).find( '.cdx-checkbox input' ).setValue( false );
+
+		expect( schemaRow( wrapper, 'Person' ).find( '.cdx-toggle-switch' ).exists() ).toBe( false );
 	} );
 
 	it( 'says that a Schema has no Subjects, rather than offering to include them', async () => {

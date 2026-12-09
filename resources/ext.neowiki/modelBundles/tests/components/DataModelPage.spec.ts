@@ -137,6 +137,10 @@ function requiredMarks( wrapper: VueWrapper ): ( string | null )[] {
 	} );
 }
 
+async function choosePlainExport( wrapper: VueWrapper ): Promise<void> {
+	await wrapper.find( '.ext-neowiki-bundle-export input[type="radio"][value="plain"]' ).setValue( true );
+}
+
 function hasButton( wrapper: VueWrapper, label: string ): boolean {
 	return wrapper.findAll( 'button' ).some( ( candidate ) => candidate.text() === label );
 }
@@ -1198,8 +1202,9 @@ describe( 'DataModelPage', () => {
 		const wrapper = await mountPage();
 
 		await click( wrapper, 'neowiki-bundle-export-title' );
+		await choosePlainExport( wrapper );
 		await checkboxLabelled( wrapper, 'neowiki-bundle-preview-all2' ).setValue( false );
-		await checkboxLabelled( wrapper, 'neowiki-bundle-preview-all1' ).setValue( false );
+		await checkboxLabelled( wrapper, 'EDM' ).setValue( false );
 
 		expect( button( wrapper, 'neowiki-bundle-export-button' ).element.disabled ).toBe( true );
 	} );
@@ -1214,10 +1219,12 @@ describe( 'DataModelPage', () => {
 		expect( JSON.parse( downloads[ 0 ].content ).bundle ).toEqual( { name: 'Vocabularies' } );
 	} );
 
-	it( 'exports a plain export, named after the wiki, when the export is not named', async () => {
+	it( 'exports a plain export, named after the wiki, even once a name was typed', async () => {
 		const wrapper = await mountPage();
 
 		await click( wrapper, 'neowiki-bundle-export-title' );
+		await wrapper.findAll<HTMLInputElement>( '.ext-neowiki-bundle-export .cdx-text-input__input' )[ 0 ].setValue( 'Vocabularies' );
+		await choosePlainExport( wrapper );
 		await click( wrapper, 'neowiki-bundle-export-button' );
 
 		expect( downloads.map( ( download ) => download.fileName ) ).toEqual( [ 'wiki.example.org-data-model.json' ] );

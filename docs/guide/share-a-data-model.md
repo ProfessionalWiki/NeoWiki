@@ -90,7 +90,7 @@ page detaches the bundle.
 
 ## Export
 
-Special:DataModel exports the Schemas and Mappings you choose, all of them unless you untick some: each Schema with
-its Subjects if you switch that on, and each Mapping as it is. The Layouts of the chosen Schemas come too, unless you
-untick them. An export can hold Mappings alone. Dependent Subjects come with their Host Subjects, and their Schemas
-with them. Naming the export makes it a Model Bundle.
+Special:DataModel first asks whether you export a Model Bundle, which takes a name, or a plain export. It exports the
+Schemas and Mappings you choose, all of them unless you untick some: each Schema with its Subjects if you switch that
+on, and each Mapping as it is. The Layouts of the chosen Schemas come too, unless you untick them. An export can hold
+Mappings alone. Dependent Subjects come with their Host Subjects, and their Schemas with them.
