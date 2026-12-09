@@ -126,7 +126,7 @@ async function write( item: InstallItem, context: RunContext ): Promise<void> {
 		case 'subject':
 			return item.action === 'create' ?
 				createSubject( item, content.entry, context ) :
-				repository.replaceSubject( item.key, content.entry, comment );
+				repository.replaceSubject( item.key, content.entry, comment, item.revisionId );
 	}
 }
 

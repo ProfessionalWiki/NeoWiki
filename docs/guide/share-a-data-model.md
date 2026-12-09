@@ -53,10 +53,10 @@ An item is in conflict when it is:
 - on the wiki in a version that cannot be read.
 
 The ticked items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
-reported with its reason, and the others go on. A Schema, Layout or Mapping page edited since the preview is not
-overwritten: unless MediaWiki can merge that edit into the write, the write fails. A relation to a Subject that
-neither the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write.
-Installing deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.md#subjects).
+reported with its reason, and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not
+overwritten: unless the wiki can merge that edit into the write, the write fails. A relation to a Subject that neither
+the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing
+deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.md#subjects).
 
 ## Update a bundle
 

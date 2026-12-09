@@ -65,7 +65,7 @@ export interface InstallItem {
 	readonly upstreamRecord: RecordedItem | null;
 	/** The bundle's version of the item when it was last installed or updated. */
 	readonly recorded: RecordedItem | null;
-	/** Of the page of a Schema, Layout or Mapping the wiki has, as the plan read it, for the write to save over. */
+	/** Of the page that holds the item, as the plan read it, for the write to save over. */
 	readonly revisionId: number | null;
 }
 

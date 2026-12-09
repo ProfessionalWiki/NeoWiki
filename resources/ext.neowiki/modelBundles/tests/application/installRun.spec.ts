@@ -14,6 +14,7 @@ const ID_2 = 's1demo1aaaaaaa2';
 const ID_3 = 's1demo1aaaaaaa3';
 const FEMALE = subjectEntry( { label: 'female' } );
 const WOMAN = subjectEntry( { label: 'woman' } );
+const EDITED = subjectEntry( { label: 'edited' } );
 
 let wiki: InMemoryDataModel;
 
@@ -97,6 +98,25 @@ describe( 'runInstall', () => {
 
 		expect( results( outcome ) ).toEqual( [ 'failed Person: Edit conflict' ] );
 		expect( wiki.schemas.get( 'Person' ) ).toEqual( edited );
+	} );
+
+	it( 'does not replace a Subject edited since the preview', async () => {
+		wiki.withSubject( ID_1, FEMALE );
+		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) );
+		await wiki.replaceSubject( ID_1, EDITED, 'Edit', ( await wiki.getSubject( ID_1 ) )?.revisionId ?? null );
+
+		const outcome = await run( installPlan, [ itemId( 'subject', ID_1 ) ] );
+
+		expect( results( outcome ) ).toEqual( [ `failed ${ ID_1 }: Edit conflict` ] );
+		expect( wiki.subjects.get( ID_1 )?.label ).toBe( 'edited' );
+	} );
+
+	it( 'replaces a Subject the wiki has, on the revision it was read from', async () => {
+		wiki.withSubject( ID_1, FEMALE );
+
+		await run( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) ), [ itemId( 'subject', ID_1 ) ] );
+
+		expect( wiki.subjects.get( ID_1 )?.label ).toBe( 'woman' );
 	} );
 
 	it( 'saves over a Schema the wiki has, on the revision it was read from', async () => {

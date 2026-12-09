@@ -188,6 +188,22 @@ describe( 'RestDataModelRepository', () => {
 			expect( ( await repository( http ).getSubject( NESTED_DEPENDENT ) )?.hostRootId ).toBe( HOST );
 		} );
 
+		it.each( [
+			[ 'standalone', HOST ],
+			[ 'Dependent', NESTED_DEPENDENT ],
+		] as const )( 'reads the revision of the page a %s Subject is on', async ( _kind, id ) => {
+			const http = new RoutedHttpClient( {
+				[ `GET ${ REST }/neowiki/v0/subject/${ id }?latest=1&expand=page` ]: [ 200, {
+					requestedId: id,
+					subjects: { [ id ]: PAGE.subjects[ id ] },
+					revisionId: 19,
+				} ],
+				[ `GET ${ REST }/neowiki/v0/page/7/subjects` ]: [ 200, PAGE ],
+			} );
+
+			expect( ( await repository( http ).getSubject( id ) )?.revisionId ).toBe( 19 );
+		} );
+
 	} );
 
 	describe( 'getSubjectsOfSchema', () => {
@@ -327,7 +343,7 @@ describe( 'RestDataModelRepository', () => {
 				{ propertyName: null, code: 'schema-not-found', severity: 'error' },
 			] } ] } );
 
-			await expect( repository( http ).replaceSubject( HOST, subjectEntry(), '' ) )
+			await expect( repository( http ).replaceSubject( HOST, subjectEntry(), '', 3 ) )
 				.rejects.toThrow( 'neowiki-bundle-write-violationsinvalid-url (URL), schema-not-found' );
 		} );
 
@@ -405,7 +421,7 @@ describe( 'RestDataModelRepository', () => {
 			const http = new RoutedHttpClient( { [ `PUT ${ REST }/neowiki/v0/subject/${ HOST }` ]: [ 200, {} ] } );
 			const dependentSubjects = [ { id: DEPENDENT, schema: 'Birth', statements: { Year: { propertyType: 'number', value: 1815 } } } ];
 
-			await repository( http ).replaceSubject( HOST, subjectEntry( { schema: 'Person', dependentSubjects } ), 'Update' );
+			await repository( http ).replaceSubject( HOST, subjectEntry( { schema: 'Person', dependentSubjects } ), 'Update', 3 );
 
 			expect( http.sent[ 0 ].body?.dependentSubjects ).toEqual( dependentSubjects );
 		} );
@@ -422,9 +438,17 @@ describe( 'RestDataModelRepository', () => {
 		it( 'replaces a Subject with only the fields a replace takes', async () => {
 			const http = new RoutedHttpClient( { [ `PUT ${ REST }/neowiki/v0/subject/${ HOST }` ]: [ 200, {} ] } );
 
-			await repository( http ).replaceSubject( HOST, subjectEntry( { pageTitle: 'Female' } ), 'Update' );
+			await repository( http ).replaceSubject( HOST, subjectEntry( { pageTitle: 'Female' } ), 'Update', 3 );
 
-			expect( Object.keys( http.sent[ 0 ].body ?? {} ).sort() ).toEqual( [ 'comment', 'label', 'statements' ] );
+			expect( Object.keys( http.sent[ 0 ].body ?? {} ).sort() ).toEqual( [ 'baseRevisionId', 'comment', 'label', 'statements' ] );
+		} );
+
+		it( 'replaces a Subject over the revision it was read from', async () => {
+			const http = new RoutedHttpClient( { [ `PUT ${ REST }/neowiki/v0/subject/${ HOST }` ]: [ 200, {} ] } );
+
+			await repository( http ).replaceSubject( HOST, subjectEntry(), 'Update', 19 );
+
+			expect( http.sent[ 0 ].body?.baseRevisionId ).toBe( 19 );
 		} );
 
 	} );
