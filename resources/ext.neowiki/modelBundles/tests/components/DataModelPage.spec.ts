@@ -306,6 +306,26 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-to-version1.1' );
 		} );
 
+		it( 'reads the bundle\'s source once', async () => {
+			wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+			const fetched = vi.fn( async () => new Response( bundleFile( '1.1', {} ) ) );
+			vi.stubGlobal( 'fetch', fetched );
+
+			await mountBundlePage();
+
+			expect( fetched ).toHaveBeenCalledOnce();
+		} );
+
+		it( 'reads no other bundle\'s source', async () => {
+			wiki.records = [ vocabularies(), vocabularies( { name: 'Agents', source: 'https://example.org/agents.json' } ) ];
+			const fetched = vi.fn();
+			vi.stubGlobal( 'fetch', fetched );
+
+			await mountBundlePage();
+
+			expect( fetched ).not.toHaveBeenCalled();
+		} );
+
 		it( 'opens on what could not be read too, counting it out of what is as the bundle installed it', async () => {
 			wiki.unreadable.add( `subject:${ FEMALE_ID }` );
 
@@ -377,6 +397,23 @@ describe( 'DataModelPage', () => {
 		await click( wrapper, 'neowiki-bundle-update-from-source' );
 
 		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-title-versionVocabularies1.1' );
+	} );
+
+	it( 'offers the updates found while the install view was open, once it closes', async () => {
+		wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+		vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.1', {} ) ) );
+		let deliver = (): void => undefined;
+		vi.spyOn( wiki, 'getInstallRecords' ).mockImplementationOnce( () => new Promise( ( resolve ) => {
+			deliver = () => resolve( wiki.records );
+		} ) );
+		const wrapper = await mountPage();
+		await click( wrapper, 'neowiki-bundle-install-button' );
+		deliver();
+		await flushPromises();
+
+		await click( wrapper, 'cancel' );
+
+		expect( headings( wrapper ) ).toContain( 'neowiki-bundle-updates-heading' );
 	} );
 
 	it( 'offers no update of a bundle just updated while its source is checked again', async () => {
@@ -1077,6 +1114,16 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( '.ext-neowiki-data-model-setup' ).exists() ).toBe( true );
 		} );
 
+		it( 'reads no installed bundle\'s source for another version', async () => {
+			wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+			const fetched = vi.fn( fetch );
+			vi.stubGlobal( 'fetch', fetched );
+
+			await mountPage( true, 'setup' );
+
+			expect( fetched.mock.calls.map( ( [ url ] ) => url ) ).not.toContain( 'https://example.org/vocabularies.json' );
+		} );
+
 		it( 'offers the models of the catalogs and starting empty, the preselected model chosen', async () => {
 			const wrapper = await mountPage( true, 'setup' );
 
@@ -1687,6 +1734,17 @@ describe( 'DataModelPage', () => {
 		await click( wrapper, 'neowiki-bundle-export-button' );
 
 		expect( JSON.parse( downloads[ 0 ].content ).bundle ).toEqual( { name: 'Vocabularies' } );
+	} );
+
+	it( 'reads no install record and no bundle\'s source for the export', async () => {
+		wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+		const readRecords = vi.spyOn( wiki, 'getInstallRecords' );
+		const fetched = vi.fn();
+		vi.stubGlobal( 'fetch', fetched );
+
+		await mountPage( true, 'export' );
+
+		expect( [ readRecords.mock.calls.length, fetched.mock.calls.length ] ).toEqual( [ 0, 0 ] );
 	} );
 
 	it( 'links to the export on its subpage', async () => {

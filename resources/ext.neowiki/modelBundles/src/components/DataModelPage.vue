@@ -37,6 +37,7 @@
 				v-else
 				:record="bundleRecord"
 				:name="bundle ?? ''"
+				:available-version="bundleRecord === null ? null : availableVersions.get( bundleRecord.name ) ?? null"
 				:can-install="canInstall"
 				:load-items="loadBundleItems"
 				@update="openInstall( bundleRecord, $event )"
@@ -177,7 +178,7 @@ import { type Catalogs, readCatalogs } from '../persistence/catalogFile.ts';
 import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
 
 const props = defineProps<{
-	/** The part of the page to open: "setup", "bundle", or null for the overview. */
+	/** The part of the page to open: "setup", "export", "bundle", or null for the overview. */
 	view: string | null;
 	/** For the "bundle" view: the name of the bundle in the page's address. */
 	bundle: string | null;
@@ -229,7 +230,7 @@ async function loadRecords(): Promise<void> {
 }
 
 /**
- * Reads, for a user who may install, each bundle's source for another version.
+ * Reads, for a user who may install, the source of each bundle the view shown offers to update, for another version.
  */
 async function checkSources(): Promise<void> {
 	if ( !canInstall.value || records.value === null ) {
@@ -237,7 +238,7 @@ async function checkSources(): Promise<void> {
 	}
 
 	const check = ++sourceCheck;
-	const urlRecords = records.value.filter( ( record ) => isUrlSource( record.source ) );
+	const urlRecords = updatesOffered( records.value ).filter( ( record ) => isUrlSource( record.source ) );
 	const versions = await Promise.all( urlRecords.map( otherVersionAtSource ) );
 
 	if ( check !== sourceCheck ) {
@@ -247,6 +248,17 @@ async function checkSources(): Promise<void> {
 	availableVersions.value = new Map( urlRecords
 		.map( ( record, index ): [ string, string | null ] => [ record.name, versions[ index ] ] )
 		.filter( ( pair ): pair is [ string, string ] => pair[ 1 ] !== null ) );
+}
+
+function updatesOffered( all: InstallRecord[] ): InstallRecord[] {
+	// The install view returns to the view the page opened on.
+	const view = shown.value === 'import' ? home : shown.value;
+
+	if ( view === 'bundle' ) {
+		return all.filter( ( record ) => record === bundleRecord.value );
+	}
+
+	return view === 'overview' ? all : [];
 }
 
 const bundleRecord = computed( () => ( records.value ?? [] ).find(
@@ -308,6 +320,10 @@ async function show( part: Part ): Promise<void> {
 }
 
 onMounted( async () => {
+	if ( home === 'export' ) {
+		return;
+	}
+
 	loadRecords();
 
 	try {
@@ -316,11 +332,11 @@ onMounted( async () => {
 		canInstall.value = false;
 	}
 
-	checkSources();
-
 	if ( props.view === 'setup' && canInstall.value && catalogUrls.length > 0 ) {
 		show( 'setup' );
 	}
+
+	checkSources();
 } );
 </script>
 

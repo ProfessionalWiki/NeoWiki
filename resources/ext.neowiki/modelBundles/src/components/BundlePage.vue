@@ -115,12 +115,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { CdxButton, CdxIcon, CdxMenuButton, CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
 import { cdxIconEllipsis } from '@wikimedia/codex-icons';
 import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
 import type { DataModelItem } from '../application/bundleStatus.ts';
-import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
+
 import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
 import ItemList from './ItemList.vue';
 import { fileNameOf, hostOf } from '../presentation/bundlePages.ts';
@@ -130,6 +130,8 @@ interface Props {
 	record: InstallRecord | null;
 	/** The name in the page's address. */
 	name: string;
+	/** The version at the URL the bundle was installed from, when it is another; null otherwise. */
+	availableVersion: string | null;
 	canInstall: boolean;
 	loadItems: () => Promise<DataModelItem[]>;
 }
@@ -143,7 +145,6 @@ const emit = defineEmits<{
 
 const items = shallowRef<DataModelItem[] | null>( null );
 const error = ref<string | null>( null );
-const availableVersion = ref<string | null>( null );
 const filter = ref<'changed' | 'all'>( 'changed' );
 const contentsHeader = ref<HTMLElement | null>( null );
 
@@ -173,18 +174,12 @@ const recordUrl = computed( () => props.record === null ? '' : mw.util.getUrl( i
 const versionText = computed( (): string | null => {
 	const version = props.record?.version ?? '';
 
-	if ( availableVersion.value !== null ) {
-		return mw.msg( 'neowiki-bundle-page-version-update', version, availableVersion.value );
+	if ( props.availableVersion !== null ) {
+		return mw.msg( 'neowiki-bundle-page-version-update', version, props.availableVersion );
 	}
 
 	return version === '' ? null : mw.msg( 'neowiki-bundle-page-version', version );
 } );
-
-watch( () => props.canInstall, async ( canInstall ) => {
-	if ( canInstall && props.record !== null ) {
-		availableVersion.value = await otherVersionAtSource( props.record );
-	}
-}, { immediate: true } );
 
 onMounted( async () => {
 	if ( props.record === null ) {
