@@ -25,20 +25,34 @@
 					<strong>{{ groupTitle( section.type, group ) }}</strong>
 				</CdxCheckbox>
 				<p
-					v-else
+					v-else-if="group.schema !== null"
 					class="ext-neowiki-bundle-preview__group-heading"
 				>
-					<strong>{{ groupTitle( section.type, group ) }}</strong>
+					<strong>{{ group.schema }}</strong>
 				</p>
 
-				<div class="ext-neowiki-bundle-preview__items">
+				<div
+					class="ext-neowiki-bundle-preview__items"
+					:class="{ 'ext-neowiki-bundle-preview__items--unheaded': tickedTogether( group.items ).length === 0 && group.schema === null }"
+				>
 					<div
 						v-for="item in group.items"
 						:key="item.id"
 						class="ext-neowiki-bundle-preview__item"
 					>
+						<ItemChoice
+							v-if="asksChoice( item )"
+							:options="choiceOptions( item, plan )"
+							:chosen="decided.has( item.id ) ? isSelected( item ) : null"
+							:name="`ext-neowiki-bundle-preview-${ plan.bundleName }-${ item.id }`"
+							:disabled="disabled"
+							@choose="decide( item, $event )"
+						>
+							<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
+							<span class="ext-neowiki-bundle-preview__status">{{ installStatusText( item ) }}</span>
+						</ItemChoice>
 						<CdxCheckbox
-							v-if="item.action !== null"
+							v-else-if="item.action !== null"
 							:model-value="isSelected( item )"
 							:disabled="disabled"
 							@update:model-value="setSelected( [ item ], $event )"
@@ -75,7 +89,10 @@
 								{{ note }}
 							</span>
 						</p>
-						<ItemChanges :item="item" />
+						<ItemChanges
+							:item="item"
+							:upstream-caption="upstreamCaption( plan )"
+						/>
 					</div>
 				</div>
 			</div>
@@ -89,20 +106,26 @@ import { CdxCheckbox } from '@wikimedia/codex';
 import type { ItemType } from '../application/ModelBundle.ts';
 import type { InstallItem, InstallPlan } from '../application/installPlan.ts';
 import {
+	asksChoice,
+	choiceOptions,
+	commonStatus,
 	installNotes,
 	installStatusText,
 	itemName,
 	itemSections,
 	type ItemGroup,
 	needsDecision,
-	statusSaidBySummary,
-	TYPE_HEADINGS
+	TYPE_HEADINGS,
+	upstreamCaption
 } from '../presentation/bundleItems.ts';
 import ItemChanges from './ItemChanges.vue';
+import ItemChoice from './ItemChoice.vue';
 
 const props = defineProps<{
 	plan: InstallPlan;
 	modelValue: ReadonlySet<string>;
+	/** The items that ask a choice and were given one. */
+	decided: ReadonlySet<string>;
 	disabled: boolean;
 	/** Whether to show every item, rather than only those that need a decision. */
 	expanded: boolean;
@@ -110,12 +133,13 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	'update:modelValue': [ chosen: Set<string> ];
+	'update:decided': [ decided: Set<string> ];
 }>();
 
 const sections = computed( () => itemSections( props.expanded ? props.plan.items : props.plan.items.filter( needsDecision ) ) );
-const statusOfAll = computed( () => statusSaidBySummary( props.plan.items ) );
+const statusOfAll = computed( () => commonStatus( props.plan.items ) );
 
-// Left out where the bundle's summary line already says it of every item.
+// Left out where every item has it.
 function shownStatus( item: InstallItem ): string | null {
 	return item.status === statusOfAll.value ? null : installStatusText( item );
 }
@@ -129,10 +153,15 @@ function groupTitle( type: ItemType, group: ItemGroup<InstallItem> ): string {
 }
 
 /**
- * A group's heading ticks what may be written, but never a removal: that takes ticking the item itself.
+ * A group's heading ticks what may be written without asking: an item that asks takes its own choice.
  */
 function tickedTogether( items: readonly InstallItem[] ): InstallItem[] {
-	return items.filter( ( item ) => item.action !== null && item.action !== 'remove' );
+	return items.filter( ( item ) => item.action !== null && !asksChoice( item ) );
+}
+
+function decide( item: InstallItem, write: boolean ): void {
+	setSelected( [ item ], write );
+	emit( 'update:decided', new Set( [ ...props.decided, item.id ] ) );
 }
 
 function isSelected( item: InstallItem ): boolean {
@@ -177,6 +206,10 @@ function setSelected( items: InstallItem[], selected: boolean ): void {
 
 	&__items {
 		padding-inline-start: calc( @min-size-input-binary + @spacing-50 );
+
+		&--unheaded {
+			padding-inline-start: 0;
+		}
 	}
 
 	&__item {

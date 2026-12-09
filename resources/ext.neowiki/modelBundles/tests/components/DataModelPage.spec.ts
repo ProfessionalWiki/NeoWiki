@@ -421,6 +421,71 @@ describe( 'DataModelPage', () => {
 		expect( wrapper.find( '.ext-neowiki-bundle-install__summary' ).text() ).toContain( 'neowiki-bundle-updates-unversioned' );
 	} );
 
+	describe( 'deciding on an update', () => {
+
+		// Both this wiki and version 1.1 changed male; female stays as it was.
+		const UPDATE = bundleFile( '1.1', {
+			[ FEMALE_ID ]: { label: 'female', schema: 'Gender Types', statements: {} },
+			[ MALE_ID ]: { label: 'male (1.1)', schema: 'Gender Types', statements: {} },
+		} );
+
+		async function chooseUpdate(): Promise<VueWrapper> {
+			const wrapper = await mountPage();
+			await click( wrapper, 'neowiki-bundle-update-from-file' );
+			await chooseFile( wrapper, UPDATE );
+			return wrapper;
+		}
+
+		async function choose( wrapper: VueWrapper, caption: string ): Promise<void> {
+			const option = wrapper.findAll( '.ext-neowiki-item-choice__option' )
+				.find( ( candidate ) => candidate.find( '.ext-neowiki-item-choice__caption' ).text() === caption );
+
+			expect( option, `choice ${ caption }` ).toBeDefined();
+			await option!.find( 'input' ).setValue( true );
+		}
+
+		it( 'offers no update until every item that needs a decision has one', async () => {
+			const wrapper = await chooseUpdate();
+			const before = button( wrapper, 'neowiki-bundle-update-button' ).element.disabled;
+
+			await choose( wrapper, 'neowiki-bundle-choice-version1.1' );
+
+			expect( [ before, button( wrapper, 'neowiki-bundle-update-button' ).element.disabled ] ).toEqual( [ true, false ] );
+		} );
+
+		it( 'says how many items are left to choose', async () => {
+			const wrapper = await chooseUpdate();
+
+			expect( wrapper.find( '.ext-neowiki-bundle-install__to-choose' ).text() ).toBe( 'neowiki-bundle-to-choose1' );
+		} );
+
+		it( 'replaces an item both sides changed with the bundle\'s version when that is chosen', async () => {
+			const wrapper = await chooseUpdate();
+
+			await choose( wrapper, 'neowiki-bundle-choice-version1.1' );
+			await click( wrapper, 'neowiki-bundle-update-button' );
+
+			expect( wiki.writes.filter( ( write ) => write.includes( MALE_ID ) ) ).toEqual( [ expect.stringContaining( `replace subject:${ MALE_ID }` ) ] );
+		} );
+
+		it( 'keeps this wiki\'s version of an item both sides changed when that is chosen', async () => {
+			const wrapper = await chooseUpdate();
+
+			await choose( wrapper, 'neowiki-bundle-choice-here' );
+			await click( wrapper, 'neowiki-bundle-update-button' );
+
+			expect( wiki.writes.filter( ( write ) => write.includes( MALE_ID ) ) ).toEqual( [] );
+		} );
+
+		it( 'puts Cancel before Update', async () => {
+			const wrapper = await chooseUpdate();
+
+			expect( wrapper.findAll( '.ext-neowiki-bundle-install__actions button' ).map( ( action ) => action.text() ) )
+				.toEqual( [ 'cancel', 'neowiki-bundle-update-button' ] );
+		} );
+
+	} );
+
 	it( 'updates the bundle from a file that names none', async () => {
 		const wrapper = await mountPage();
 
@@ -870,7 +935,7 @@ describe( 'DataModelPage', () => {
 			const wrapper = await mountPage( true, 'setup' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
-			await click( wrapper, 'neowiki-bundle-setup-choose-items' );
+			await click( wrapper, 'neowiki-bundle-choose-items' );
 			await checkboxLabelled( wrapper, 'Agent' ).setValue( false );
 
 			await traverse( () => history.back() );
@@ -923,7 +988,7 @@ describe( 'DataModelPage', () => {
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 			const before = wrapper.find( '.cdx-checkbox' ).exists();
 
-			await click( wrapper, 'neowiki-bundle-setup-choose-items' );
+			await click( wrapper, 'neowiki-bundle-choose-items' );
 
 			expect( [ before, checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ false, true ] );
 		} );

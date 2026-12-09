@@ -12,7 +12,7 @@ describe( 'VersionDiff', () => {
 	it( 'shows a change in a long item with the lines around it, not the whole item', () => {
 		const lines = Array.from( { length: 40 }, ( _value, index ) => `line ${ index + 1 }` );
 		const wrapper = mount( VersionDiff, {
-			props: { here: lines.join( '\n' ), upstream: lines.map( ( line ) => line === 'line 30' ? 'line 30 changed' : line ).join( '\n' ) },
+			props: { here: lines.join( '\n' ), upstream: lines.map( ( line ) => line === 'line 30' ? 'line 30 changed' : line ).join( '\n' ), upstreamCaption: 'Version 2' },
 			global: { mocks: { $i18n: createI18nMock() } },
 		} );
 

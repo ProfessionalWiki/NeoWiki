@@ -1,8 +1,8 @@
 <template>
 	<div class="ext-neowiki-version-diff">
 		<p class="ext-neowiki-version-diff__legend">
-			<span class="ext-neowiki-version-diff__line--removed">− {{ $i18n( 'neowiki-bundle-diff-here' ).text() }}</span>
-			<span class="ext-neowiki-version-diff__line--added">+ {{ $i18n( 'neowiki-bundle-diff-upstream' ).text() }}</span>
+			<span class="ext-neowiki-version-diff__line--removed">− {{ $i18n( 'neowiki-bundle-choice-here' ).text() }}</span>
+			<span class="ext-neowiki-version-diff__line--added">+ {{ upstreamCaption }}</span>
 		</p>
 		<pre
 			v-for="( hunk, hunkIndex ) in hunks"
@@ -24,6 +24,7 @@ import { diffHunks, lineDiff } from '../presentation/lineDiff.ts';
 const props = defineProps<{
 	here: string;
 	upstream: string;
+	upstreamCaption: string;
 }>();
 
 const MARKS = { kept: ' ', removed: '−', added: '+' } as const;

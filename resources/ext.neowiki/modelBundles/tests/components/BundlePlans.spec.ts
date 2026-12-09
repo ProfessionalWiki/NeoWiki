@@ -2,10 +2,11 @@ import { enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import BundlePlans from '../../src/components/BundlePlans.vue';
 import { defaultChoice, type InstallPlan } from '../../src/application/installPlan';
+import { itemId } from '../../src/application/ModelBundle';
 import type { InstallOutcome } from '../../src/application/installRun';
 import { createI18nMock, setupMwMock } from '../../../tests/VueTestHelpers.ts';
 import { InMemoryDataModel } from '../application/InMemoryDataModel';
-import { bundleOf, planOn, subjectEntry } from '../application/builders';
+import { bundleOf, installed, planOn, subjectEntry } from '../application/builders';
 
 enableAutoUnmount( afterEach );
 
@@ -27,10 +28,18 @@ function mountPlans(
 			outcomes,
 			requiredBy,
 			modelValue: plans.map( defaultChoice ),
+			decided: plans.map( () => new Set<string>() ),
 			disabled: false,
 		},
 		global: { mocks: { $i18n: createI18nMock() }, stubs: { CdxIcon: true } },
 	} );
+}
+
+/**
+ * The items of the first plan in the first value the event was emitted with.
+ */
+function emittedIds( wrapper: VueWrapper, event: 'update:modelValue' | 'update:decided' ): string[] {
+	return [ ...( wrapper.emitted( event )?.[ 0 ][ 0 ] as Set<string>[] )[ 0 ] ];
 }
 
 /**
@@ -56,8 +65,28 @@ function outcomeOf( plan: InstallPlan, ...results: InstallOutcome[ 'items' ][ nu
 	};
 }
 
-async function toggle( wrapper: VueWrapper ): Promise<void> {
-	await wrapper.find( '.ext-neowiki-bundle-plans__toggle' ).trigger( 'click' );
+async function chooseItems( wrapper: VueWrapper ): Promise<void> {
+	await wrapper.find( '.ext-neowiki-bundle-plans__choose' ).trigger( 'click' );
+}
+
+/**
+ * The captions of the choices offered for an item, and whether each is chosen.
+ */
+function choices( wrapper: VueWrapper ): [ string, boolean ][] {
+	return wrapper.findAll( '.ext-neowiki-item-choice__option' ).map( ( option ) => [
+		option.find( '.ext-neowiki-item-choice__caption' ).text(),
+		option.find<HTMLInputElement>( 'input' ).element.checked,
+	] );
+}
+
+/**
+ * A plan that updates male, which both this wiki and the bundle changed.
+ */
+async function planChangedOnBothSides(): Promise<InstallPlan> {
+	wiki.records = [ installed( [ [ ID_2, MALE ] ] ) ];
+	wiki.withSubject( ID_2, subjectEntry( { label: 'male (edited)' } ) );
+
+	return planOn( wiki, bundleOf( [ [ ID_2, subjectEntry( { label: 'male (2)' } ) ] ] ) );
 }
 
 describe( 'BundlePlans', () => {
@@ -67,12 +96,23 @@ describe( 'BundlePlans', () => {
 		wiki = new InMemoryDataModel();
 	} );
 
-	it( 'sums up each bundle on one line, its items out of view', async () => {
-		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ) ] );
+	it( 'names each bundle of several with its version, their items out of view', async () => {
+		const plans = [
+			await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ), 'Core' ),
+			await planOn( wiki, bundleOf( [ [ ID_2, MALE ] ] ), 'Museum' ),
+		];
 
-		expect( wrapper.find( '.ext-neowiki-bundle-plans__summary' ).text() )
-			.toBe( 'Vocabularies neowiki-bundle-version2: neowiki-bundle-summary-subjects2, neowiki-bundle-summary-all-new' );
+		const wrapper = mountPlans( plans );
+
+		expect( wrapper.findAll( '.ext-neowiki-bundle-plans__summary' ).map( ( summary ) => summary.text() ) )
+			.toEqual( [ 'Core neowiki-bundle-version2', 'Museum neowiki-bundle-version2' ] );
 		expect( shownItems( wrapper ) ).toEqual( [] );
+	} );
+
+	it( 'leaves the name of a bundle installed alone to the page', async () => {
+		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ] );
+
+		expect( wrapper.find( '.ext-neowiki-bundle-plans__summary' ).exists() ).toBe( false );
 	} );
 
 	it( 'keeps in view what needs a decision', async () => {
@@ -83,22 +123,34 @@ describe( 'BundlePlans', () => {
 		expect( shownItems( wrapper ) ).toEqual( [ 'male' ] );
 	} );
 
-	it( 'shows every item once expanded, and hides them again', async () => {
+	it( 'shows every item of an install once asked to choose them', async () => {
 		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ) ] );
 
-		await toggle( wrapper );
-		const expanded = shownItems( wrapper );
-		await toggle( wrapper );
+		await chooseItems( wrapper );
 
-		expect( [ expanded, shownItems( wrapper ) ] ).toEqual( [ [ 'female', 'male' ], [] ] );
+		expect( shownItems( wrapper ) ).toEqual( [ 'female', 'male' ] );
 	} );
 
-	it( 'tells assistive technology whether a bundle\'s items are shown', async () => {
-		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ] );
+	it( 'offers no choice of items for an update, whose changes apply as the bundle made them', async () => {
+		const wrapper = mountPlans( [ await planChangedOnBothSides() ] );
 
-		await toggle( wrapper );
+		expect( wrapper.find( '.ext-neowiki-bundle-plans__choose' ).exists() ).toBe( false );
+	} );
 
-		expect( wrapper.find( '.ext-neowiki-bundle-plans__toggle' ).attributes( 'aria-expanded' ) ).toBe( 'true' );
+	it( 'offers an item both sides changed as this wiki\'s version or the bundle\'s, neither chosen', async () => {
+		const wrapper = mountPlans( [ await planChangedOnBothSides() ] );
+
+		expect( choices( wrapper ) ).toEqual( [ [ 'neowiki-bundle-choice-here', false ], [ 'neowiki-bundle-choice-version2', false ] ] );
+	} );
+
+	it( 'writes the bundle\'s version of an item once it is chosen', async () => {
+		const plan = await planChangedOnBothSides();
+		const wrapper = mountPlans( [ plan ] );
+
+		await wrapper.findAll( '.ext-neowiki-item-choice__option input' )[ 1 ].setValue( true );
+
+		expect( [ emittedIds( wrapper, 'update:modelValue' ), emittedIds( wrapper, 'update:decided' ) ] )
+			.toEqual( [ [ plan.items[ 0 ].id ], [ plan.items[ 0 ].id ] ] );
 	} );
 
 	it( 'marks a bundle that another pulled in as required by it', async () => {
@@ -114,19 +166,49 @@ describe( 'BundlePlans', () => {
 			null ) ).toEqual( [ 'neowiki-bundle-required-byMuseum and EDM', null ] );
 	} );
 
-	it( 'leaves out of each row the status the summary line gives every item', async () => {
+	describe( 'choosing for every changed item at once', () => {
+
+		async function planOfTwoChangedOnBothSides(): Promise<InstallPlan> {
+			wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ];
+			wiki.withSubject( ID_1, subjectEntry( { label: 'female (edited)' } ) ).withSubject( ID_2, subjectEntry( { label: 'male (edited)' } ) );
+			return planOn( wiki, bundleOf( [ [ ID_1, subjectEntry( { label: 'female (2)' } ) ], [ ID_2, subjectEntry( { label: 'male (2)' } ) ] ] ) );
+		}
+
+		async function chooseAll( label: string ): Promise<string[][]> {
+			const plan = await planOfTwoChangedOnBothSides();
+			const wrapper = mountPlans( [ plan ] );
+			// One item's version chosen already, so that keeping this wiki's has something to undo.
+			await wrapper.setProps( { modelValue: [ new Set( [ plan.items[ 0 ].id ] ) ] } );
+
+			await wrapper.findAll( 'button' ).find( ( candidate ) => candidate.text() === label )!.trigger( 'click' );
+
+			return [ emittedIds( wrapper, 'update:modelValue' ), emittedIds( wrapper, 'update:decided' ) ].map( ( ids ) => ids.sort() );
+		}
+
+		it( 'keeps this wiki\'s version of every one', async () => {
+			expect( await chooseAll( 'neowiki-bundle-choose-all-here' ) ).toEqual( [ [], [ itemId( 'subject', ID_1 ), itemId( 'subject', ID_2 ) ] ] );
+		} );
+
+		it( 'takes the bundle\'s version of every one', async () => {
+			expect( await chooseAll( 'neowiki-bundle-choose-all-version2' ) )
+				.toEqual( [ [ itemId( 'subject', ID_1 ), itemId( 'subject', ID_2 ) ], [ itemId( 'subject', ID_1 ), itemId( 'subject', ID_2 ) ] ] );
+		} );
+
+	} );
+
+	it( 'leaves out of each row the status every item has', async () => {
 		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ) ] );
 
-		await toggle( wrapper );
+		await chooseItems( wrapper );
 
 		expect( wrapper.find( '.ext-neowiki-bundle-preview' ).text() ).not.toContain( 'neowiki-bundle-status-new' );
 	} );
 
-	it( 'shows the status of each row where the summary line counts the items apart', async () => {
+	it( 'shows the status of each row where the items differ in it', async () => {
 		wiki.withSubject( ID_2, subjectEntry( { label: 'male (edited)' } ) );
 		const wrapper = mountPlans( [ await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, MALE ] ] ) ) ] );
 
-		await toggle( wrapper );
+		await chooseItems( wrapper );
 
 		expect( wrapper.find( '.ext-neowiki-bundle-preview' ).text() ).toContain( 'neowiki-bundle-status-new' );
 	} );

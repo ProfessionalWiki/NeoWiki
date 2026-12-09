@@ -11,32 +11,63 @@
 				:outcome="outcomes[ index ]"
 			/>
 			<template v-else>
-				<div class="ext-neowiki-bundle-plans__header">
-					<div class="ext-neowiki-bundle-plans__summary">
-						<strong>{{ plan.bundleName }}</strong>{{ afterName( plan ) }}
+				<!-- The page names a bundle installed alone. -->
+				<div
+					v-if="plans.length > 1 || versionChoices( plan ).length > 1"
+					class="ext-neowiki-bundle-plans__header"
+				>
+					<div
+						v-if="plans.length > 1"
+						class="ext-neowiki-bundle-plans__summary"
+					>
+						<strong>{{ plan.bundleName }}</strong>{{ versionText( plan ) }}
 						<span
 							v-if="requiredText( plan ) !== null"
 							class="ext-neowiki-bundle-plans__required"
 						>{{ requiredText( plan ) }}</span>
 					</div>
-					<CdxButton
-						class="ext-neowiki-bundle-plans__toggle"
-						weight="quiet"
-						:aria-expanded="isExpanded( index )"
-						@click="toggle( index )"
+					<div
+						v-if="versionChoices( plan ).length > 1"
+						class="ext-neowiki-bundle-plans__choose-all"
 					>
-						{{ isExpanded( index ) ?
-							$i18n( 'neowiki-bundle-items-hide' ).text() :
-							$i18n( 'neowiki-bundle-items-show' ).text() }}
-					</CdxButton>
+						<span>{{ $i18n( 'neowiki-bundle-choose-all' ).text() }}</span>
+						<CdxButton
+							action="progressive"
+							weight="quiet"
+							:disabled="disabled"
+							@click="decideAll( index, false )"
+						>
+							{{ $i18n( 'neowiki-bundle-choose-all-here' ).text() }}
+						</CdxButton>
+						<CdxButton
+							action="progressive"
+							weight="quiet"
+							:disabled="disabled"
+							@click="decideAll( index, true )"
+						>
+							{{ useUpstreamText( plan ) }}
+						</CdxButton>
+					</div>
 				</div>
 				<BundlePreview
 					:model-value="modelValue[ index ]"
+					:decided="decided[ index ]"
 					:plan="plan"
 					:disabled="disabled"
 					:expanded="isExpanded( index )"
 					@update:model-value="setChosen( index, $event )"
+					@update:decided="setDecided( index, $event )"
 				/>
+				<CdxButton
+					v-if="plan.record === null && !isExpanded( index )"
+					class="ext-neowiki-bundle-plans__choose"
+					action="progressive"
+					weight="quiet"
+					:disabled="disabled"
+					@click="expanded.add( index )"
+				>
+					{{ $i18n( 'neowiki-bundle-choose-items' ).text() }}
+				</CdxButton>
 			</template>
 		</section>
 	</div>
@@ -45,9 +76,9 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { CdxButton } from '@wikimedia/codex';
-import type { InstallPlan } from '../application/installPlan.ts';
+import type { InstallItem, InstallPlan } from '../application/installPlan.ts';
 import type { InstallOutcome } from '../application/installRun.ts';
-import { planSummary } from '../presentation/bundleItems.ts';
+import { asksChoice, choosesVersion } from '../presentation/bundleItems.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
 
@@ -58,6 +89,8 @@ const props = defineProps<{
 	outcomes: readonly InstallOutcome[] | null;
 	/** What is ticked, for each plan. */
 	modelValue: readonly Set<string>[];
+	/** For each plan, the items that ask a choice and were given one. */
+	decided: readonly Set<string>[];
 	/** The names of the bundles that pulled each bundle in, by its name; none for those chosen. */
 	requiredBy: ReadonlyMap<string, readonly string[]>;
 	disabled: boolean;
@@ -65,31 +98,20 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	'update:modelValue': [ chosen: Set<string>[] ];
+	'update:decided': [ decided: Set<string>[] ];
 }>();
 
-// By position: the bundles whose items are all shown in the preview. What needs a decision shows either way.
+// By position: the installs whose items are all shown, to choose from. What asks a choice shows either way, and an
+// update writes every change the bundle made.
 const expanded = reactive( new Set<number>() );
 
 function isExpanded( index: number ): boolean {
 	return expanded.has( index );
 }
 
-function toggle( index: number ): void {
-	if ( expanded.has( index ) ) {
-		expanded.delete( index );
-	} else {
-		expanded.add( index );
-	}
-}
-
-/**
- * What the summary line says after the bundle's name: its version, if it has one, and what installing it does.
- */
-function afterName( plan: InstallPlan ): string {
+function versionText( plan: InstallPlan ): string {
 	const version = plan.bundle.metadata?.version ?? '';
-	const versionText = version === '' ? '' : ' ' + mw.msg( 'neowiki-bundle-version', version );
-
-	return versionText + mw.msg( 'colon-separator' ) + planSummary( plan );
+	return version === '' ? '' : ' ' + mw.msg( 'neowiki-bundle-version', version );
 }
 
 function requiredText( plan: InstallPlan ): string | null {
@@ -97,8 +119,33 @@ function requiredText( plan: InstallPlan ): string | null {
 	return requirers.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( [ ...requirers ] ) );
 }
 
+function useUpstreamText( plan: InstallPlan ): string {
+	const version = plan.bundle.metadata?.version ?? '';
+	return version === '' ? mw.msg( 'neowiki-bundle-choose-all-bundle' ) : mw.msg( 'neowiki-bundle-choose-all-version', version );
+}
+
+function versionChoices( plan: InstallPlan ): InstallItem[] {
+	return plan.items.filter( ( item ) => asksChoice( item ) && choosesVersion( item ) );
+}
+
+/**
+ * Chooses this wiki's version, or the bundle's, of every item of the plan that asks which.
+ */
+function decideAll( index: number, write: boolean ): void {
+	const ids = versionChoices( props.plans[ index ] ).map( ( item ) => item.id );
+	const chosen = new Set( props.modelValue[ index ] );
+	ids.forEach( ( id ) => write ? chosen.add( id ) : chosen.delete( id ) );
+
+	setChosen( index, chosen );
+	setDecided( index, new Set( [ ...props.decided[ index ], ...ids ] ) );
+}
+
 function setChosen( index: number, chosen: Set<string> ): void {
 	emit( 'update:modelValue', props.modelValue.map( ( set, at ) => at === index ? chosen : set ) );
+}
+
+function setDecided( index: number, decided: Set<string> ): void {
+	emit( 'update:decided', props.decided.map( ( set, at ) => at === index ? decided : set ) );
 }
 </script>
 
@@ -119,7 +166,22 @@ function setChosen( index: number, chosen: Set<string> ): void {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: baseline;
+		justify-content: space-between;
 		column-gap: @spacing-50;
+	}
+
+	&__choose-all {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: @spacing-25;
+		color: @color-subtle;
+	}
+
+	// Lines the quiet button's text up with the items above; Codex buttons reset their margins otherwise.
+	& &__choose {
+		margin-top: @spacing-50;
+		margin-inline-start: -@spacing-75;
 	}
 }
 </style>

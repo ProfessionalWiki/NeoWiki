@@ -195,10 +195,12 @@
 						</h3>
 						<BundlePreview
 							:model-value="installer.chosen.value[ index ]"
+							:decided="installer.decided.value[ index ]"
 							:plan="planned"
 							:disabled="installer.running.value"
 							:expanded="true"
 							@update:model-value="setChosen( index, $event )"
+							@update:decided="setDecided( index, $event )"
 						/>
 					</div>
 				</template>
@@ -209,7 +211,7 @@
 					class="ext-neowiki-data-model-setup__choose"
 					@click="choosingItems = true"
 				>
-					{{ $i18n( 'neowiki-bundle-setup-choose-items' ).text() }}
+					{{ $i18n( 'neowiki-bundle-choose-items' ).text() }}
 				</CdxButton>
 
 				<p v-if="installer.running.value">
@@ -256,7 +258,7 @@
 						v-if="step === 'review'"
 						action="progressive"
 						weight="primary"
-						:disabled="plans === null || installer.planning.value || installer.running.value || saving"
+						:disabled="plans === null || installer.planning.value || installer.running.value || saving || installer.undecided.value > 0"
 						@click="install"
 					>
 						{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
@@ -433,6 +435,10 @@ function bundleList( planned: readonly InstallPlan[] ): string {
 
 function setChosen( index: number, chosen: Set<string> ): void {
 	installer.chosen.value = installer.chosen.value.map( ( set, at ) => at === index ? chosen : set );
+}
+
+function setDecided( index: number, decided: Set<string> ): void {
+	installer.decided.value = installer.decided.value.map( ( set, at ) => at === index ? decided : set );
 }
 
 function isPreselected( entry: CatalogEntry ): boolean {

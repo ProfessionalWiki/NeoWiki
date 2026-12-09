@@ -35,12 +35,12 @@ installs any file as a Model Bundle, under the name you give it when the file ha
 
 The preview compares each item of the file with the wiki:
 
-| Status | Meaning | Ticked by default |
-|---|---|---|
-| New | The wiki does not have it. Ticked, it is created. | Yes |
-| Unchanged | The wiki has it as the file does. | Nothing to do |
-| Differs | The wiki has it with other content. Ticked, the file's version replaces it. | No |
-| Conflict | It cannot be written; the preview says why. | Cannot be ticked |
+| Status | Meaning |
+|---|---|
+| New | The wiki does not have it. It is created, unless you untick it under Choose items…. |
+| Unchanged | The wiki has it as the file does. |
+| Differs | The wiki has it with other content. You choose to keep the wiki's version or take the file's. |
+| Conflict | It cannot be written; the preview says why. |
 
 An item is in conflict when it is:
 
@@ -52,7 +52,7 @@ An item is in conflict when it is:
 - owned by another installed bundle;
 - on the wiki in a version that cannot be read.
 
-The ticked items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
+Install waits until every item that asks has a choice. Items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
 reported with its reason, and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not
 overwritten: unless the wiki can merge that edit into the write, the write fails. A relation to a Subject that neither
 the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing
@@ -65,17 +65,19 @@ A bundle installed from a URL offers **Update**, which reads its file there agai
 version at their URL. An update compares each item three ways: the version the bundle installed, the wiki's version and
 the file's, whatever the two version numbers.
 
-| Case | Ticked, the update | Ticked by default |
-|---|---|---|
-| Changed in the bundle only | replaces it | Yes |
-| Changed in the bundle and on the wiki | replaces the wiki's changes; the preview shows both versions | No |
-| Changed alike in both, or in neither | | Nothing to do |
-| Changed on the wiki only | | Nothing to do |
-| New in the bundle | as on install | As on install |
-| Left unticked before, and not on the wiki, shown as Left out earlier | creates it | No |
-| No longer in the bundle | removes it from the wiki | No |
-| Deleted on the wiki and changed in the bundle | creates it again | No |
-| Deleted on the wiki and not changed in the bundle | | Nothing to do |
+| Case | The update |
+|---|---|
+| Changed in the bundle only | replaces it |
+| Changed in the bundle and on the wiki | asks whether to keep the wiki's version or take the bundle's; Show changes shows both |
+| Changed alike in both, or in neither | leaves it |
+| Changed on the wiki only | leaves it |
+| New in the bundle | creates it |
+| Left out before, and not on the wiki | asks whether to leave it out or install it |
+| No longer in the bundle | asks whether to keep it as the wiki's own or remove it |
+| Deleted on the wiki and changed in the bundle | asks whether to keep it deleted or restore it |
+| Deleted on the wiki and not changed in the bundle | leaves it |
+
+Update waits until every question has an answer.
 
 Removal is offered whether or not the wiki changed the item, except for a Subject that Subjects outside the bundle
 point to, and for a Schema whose Subjects are not all being removed. Removals come after the writes, Subjects first

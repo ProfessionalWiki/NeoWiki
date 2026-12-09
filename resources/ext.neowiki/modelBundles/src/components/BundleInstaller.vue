@@ -176,6 +176,7 @@
 			<BundlePlans
 				v-if="installer.plans.value !== null && !installer.planning.value"
 				v-model="installer.chosen.value"
+				v-model:decided="installer.decided.value"
 				:plans="installer.plans.value"
 				:outcomes="installer.outcomes.value"
 				:required-by="requiredBy"
@@ -184,6 +185,21 @@
 		</template>
 
 		<div class="ext-neowiki-bundle-install__actions">
+			<span
+				v-if="bundle !== null && installer.outcomes.value === null && installer.undecided.value > 0"
+				class="ext-neowiki-bundle-install__to-choose"
+			>
+				{{ $i18n( 'neowiki-bundle-to-choose', installer.undecided.value ).text() }}
+			</span>
+			<CdxButton
+				:weight="installer.outcomes.value === null ? 'quiet' : 'normal'"
+				:disabled="installer.running.value"
+				@click="emit( 'close', installer.outcomes.value !== null )"
+			>
+				{{ installer.outcomes.value === null ?
+					$i18n( 'cancel' ).text() :
+					$i18n( 'neowiki-bundle-back' ).text() }}
+			</CdxButton>
 			<CdxButton
 				v-if="bundle !== null && installer.outcomes.value === null"
 				action="progressive"
@@ -194,14 +210,6 @@
 				{{ mainPlan?.record ?
 					$i18n( 'neowiki-bundle-update-button' ).text() :
 					$i18n( 'neowiki-bundle-install-button' ).text() }}
-			</CdxButton>
-			<CdxButton
-				:disabled="installer.running.value"
-				@click="emit( 'close', installer.outcomes.value !== null )"
-			>
-				{{ installer.outcomes.value === null ?
-					$i18n( 'cancel' ).text() :
-					$i18n( 'neowiki-bundle-back' ).text() }}
 			</CdxButton>
 		</div>
 	</div>
@@ -269,7 +277,7 @@ const updated = computed( () => props.updating ?? mainPlan.value?.record ?? null
 
 // A bundle install writes its record even when no item changes, as for a wiki that already has the items.
 const canRun = computed( () => installer.plans.value !== null && !installer.planning.value && !installer.running.value &&
-	!saving.value && nameIsUsable.value );
+	!saving.value && nameIsUsable.value && installer.undecided.value === 0 );
 
 async function onFileChosen( event: Event ): Promise<void> {
 	const input = event.target as HTMLInputElement;
@@ -394,8 +402,16 @@ onMounted( async () => {
 
 	&__actions {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-top: @spacing-150;
+	}
+
+	&__to-choose {
+		margin-inline-end: auto;
+		color: @color-subtle;
 	}
 }
 </style>

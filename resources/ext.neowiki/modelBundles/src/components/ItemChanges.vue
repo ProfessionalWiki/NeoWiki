@@ -14,6 +14,7 @@
 			v-if="shown"
 			:here="item.versionHere"
 			:upstream="item.versionUpstream"
+			:upstream-caption="upstreamCaption"
 		/>
 	</div>
 </template>
@@ -26,6 +27,8 @@ import VersionDiff from './VersionDiff.vue';
 
 defineProps<{
 	item: InstallItem;
+	/** What the legend of the diff calls the bundle's version. */
+	upstreamCaption: string;
 }>();
 
 const shown = ref( false );

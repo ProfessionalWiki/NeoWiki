@@ -1,16 +1,21 @@
-import { ref, shallowRef, type Ref, type ShallowRef } from 'vue';
+import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue';
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import type { BundleToInstall } from '../application/ModelBundle.ts';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
 import { defaultChoice, planInstalls, type InstallPlan } from '../application/installPlan.ts';
 import { runInstalls, type InstallOutcome } from '../application/installRun.ts';
+import { asksChoice } from '../presentation/bundleItems.ts';
 
 interface BundleInstall {
 	/** One for each bundle, in the order they are installed. */
 	plans: ShallowRef<InstallPlan[] | null>;
 	/** What is ticked, for each plan. */
 	chosen: Ref<Set<string>[]>;
+	/** For each plan, the items that ask a choice and were given one, either way. */
+	decided: Ref<Set<string>[]>;
+	/** How many items ask a choice that was not made yet, which the run waits for. */
+	undecided: ComputedRef<number>;
 	planning: Ref<boolean>;
 	running: Ref<boolean>;
 	progress: Ref<{ done: number; total: number }>;
@@ -31,6 +36,11 @@ export function useBundleInstall(): BundleInstall {
 
 	const plans = shallowRef<InstallPlan[] | null>( null );
 	const chosen = ref<Set<string>[]>( [] );
+	const decided = ref<Set<string>[]>( [] );
+	const undecided = computed( () => ( plans.value ?? [] ).reduce(
+		( count, plan, index ) => count + plan.items.filter( ( item ) => asksChoice( item ) && !decided.value[ index ]?.has( item.id ) ).length,
+		0,
+	) );
 	const planning = ref( false );
 	const running = ref( false );
 	const progress = ref( { done: 0, total: 0 } );
@@ -52,6 +62,7 @@ export function useBundleInstall(): BundleInstall {
 			if ( sequence === preparation ) {
 				plans.value = prepared;
 				chosen.value = prepared.map( defaultChoice );
+				decided.value = prepared.map( () => new Set<string>() );
 				plannedSubjectFirst = subjectFirst;
 			}
 		} catch ( planError ) {
@@ -93,7 +104,7 @@ export function useBundleInstall(): BundleInstall {
 		}
 	}
 
-	return { plans, chosen, planning, running, progress, outcomes, error, prepare, run };
+	return { plans, chosen, decided, undecided, planning, running, progress, outcomes, error, prepare, run };
 }
 
 function summaryOf( plan: InstallPlan ): string {
