@@ -70,6 +70,14 @@ export interface InstallItem {
 }
 
 /**
+ * Whether installing the bundle would leave it holding nothing on this wiki: every item of its file is in conflict.
+ */
+export function installsNothing( plan: InstallPlan ): boolean {
+	const fromFile = plan.items.filter( ( item ) => item.upstreamRecord !== null );
+	return fromFile.length > 0 && fromFile.every( ( item ) => item.status === 'conflict' );
+}
+
+/**
  * Whether the preview ticks the item to begin with: what the wiki does not have, and what only the bundle changed.
  */
 export function selectedByDefault( item: InstallItem ): boolean {

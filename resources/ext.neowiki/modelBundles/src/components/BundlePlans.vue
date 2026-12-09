@@ -22,8 +22,33 @@
 						class="ext-neowiki-bundle-plans__required"
 					>{{ requiredText( plan ) }}</span>
 				</div>
+				<CdxMessage
+					v-if="changesNothing( plan ) && !installsNothing( plan )"
+					class="ext-neowiki-bundle-plans__message"
+				>
+					{{ $i18n( 'neowiki-bundle-up-to-date', plan.bundleName ).text() }}
+				</CdxMessage>
+				<CdxMessage
+					v-if="!isExpanded( index ) && blockedOf( plan ).length > 0"
+					class="ext-neowiki-bundle-plans__message"
+					:type="installsNothing( plan ) ? 'error' : 'warning'"
+				>
+					<p v-if="installsNothing( plan )">
+						<strong>{{ $i18n( 'neowiki-bundle-installs-nothing', plan.bundleName ).text() }}</strong>
+					</p>
+					<ul class="ext-neowiki-bundle-plans__blocked">
+						<li
+							v-for="item in blockedOf( plan )"
+							:key="item.id"
+						>
+							<span class="ext-neowiki-bundle-plans__blocked-name">{{ itemName( item ) }}</span>
+							<span class="ext-neowiki-bundle-plans__blocked-kind">{{ itemKind( item ) }}</span>
+							<span class="ext-neowiki-bundle-plans__blocked-reason">{{ installStatusText( item ) }}</span>
+						</li>
+					</ul>
+				</CdxMessage>
 				<div
-					v-if="!isExpanded( index ) && plan.items.some( needsDecision )"
+					v-if="!isExpanded( index ) && plan.items.some( asksChoice )"
 					class="ext-neowiki-bundle-plans__header"
 				>
 					<h3 class="ext-neowiki-bundle-plans__heading">
@@ -62,7 +87,7 @@
 					@update:decided="setDecided( index, $event )"
 				/>
 				<CdxButton
-					v-if="plan.record === null && !isExpanded( index )"
+					v-if="plan.record === null && !isExpanded( index ) && !installsNothing( plan )"
 					class="ext-neowiki-bundle-plans__choose"
 					action="progressive"
 					weight="quiet"
@@ -78,10 +103,18 @@
 
 <script setup lang="ts">
 import { nextTick, reactive } from 'vue';
-import { CdxButton } from '@wikimedia/codex';
-import type { InstallItem, InstallPlan } from '../application/installPlan.ts';
-import type { InstallOutcome } from '../application/installRun.ts';
-import { asksChoice, choosesVersion, needsDecision } from '../presentation/bundleItems.ts';
+import { CdxButton, CdxMessage } from '@wikimedia/codex';
+import { type InstallItem, type InstallPlan, installsNothing } from '../application/installPlan.ts';
+import { changesNothing, type InstallOutcome } from '../application/installRun.ts';
+import {
+	asksChoice,
+	choosesVersion,
+	inListOrder,
+	installStatusText,
+	itemKind,
+	itemName,
+	needsDecision
+} from '../presentation/bundleItems.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
 
@@ -137,6 +170,13 @@ function useUpstreamText( plan: InstallPlan ): string {
 	return version === '' ? mw.msg( 'neowiki-bundle-choose-all-bundle' ) : mw.msg( 'neowiki-bundle-choose-all-version', version );
 }
 
+/**
+ * What the plan leaves as it is without asking, as it cannot write it.
+ */
+function blockedOf( plan: InstallPlan ): InstallItem[] {
+	return inListOrder( plan.items.filter( ( item ) => needsDecision( item ) && !asksChoice( item ) ) );
+}
+
 function versionChoices( plan: InstallPlan ): InstallItem[] {
 	return plan.items.filter( ( item ) => asksChoice( item ) && choosesVersion( item ) );
 }
@@ -190,6 +230,33 @@ function setDecided( index: number, decided: Set<string> ): void {
 
 	&__summary + &__header {
 		margin-top: @spacing-75;
+	}
+
+	&__message {
+		margin-bottom: @spacing-100;
+	}
+
+	& &__blocked {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		li + li {
+			margin-top: @spacing-50;
+		}
+	}
+
+	&__blocked-name {
+		font-weight: @font-weight-bold;
+	}
+
+	&__blocked-kind::before {
+		content: '·';
+		padding: 0 @spacing-25;
+	}
+
+	&__blocked-reason {
+		display: block;
 	}
 
 	&__choose-all {

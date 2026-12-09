@@ -293,7 +293,7 @@ describe( 'DataModelPage', () => {
 			wiki.subjects.delete( MALE_ID );
 			const wrapper = await mountBundlePage();
 
-			expect( listedItems( wrapper ) ).toContainEqual( [ 'male', 'Gender Types', 'neowiki-bundle-state-deleted' ] );
+			expect( listedItems( wrapper ) ).toEqual( [ [ 'male', 'Gender Types', 'neowiki-bundle-state-deleted' ] ] );
 		} );
 
 		it( 'offers to update from the URL the bundle was installed from once another version is there', async () => {
@@ -362,8 +362,8 @@ describe( 'DataModelPage', () => {
 	it( 'counts the Schemas, Layouts and Mappings no bundle holds', async () => {
 		const wrapper = await mountPage();
 
-		expect( wrapper.find( '.ext-neowiki-installed-bundles__unowned-line span' ).text() )
-			.toBe( 'neowiki-bundle-unownedneowiki-bundle-count-schemas11, neowiki-bundle-count-layouts11 and neowiki-bundle-count-mappings113' );
+		expect( wrapper.find( '.ext-neowiki-installed-bundles__unowned-line' ).text() )
+			.toContain( 'neowiki-bundle-unownedneowiki-bundle-count-schemas11, neowiki-bundle-count-layouts11 and neowiki-bundle-count-mappings113' );
 	} );
 
 	it( 'tells of another version at the URL a bundle was installed from, and updates from there', async () => {
@@ -532,6 +532,64 @@ describe( 'DataModelPage', () => {
 		expect( ( wrapper.find( '.ext-neowiki-bundle-install__summary input' ).element as HTMLInputElement ).value ).toBe( 'gender-types' );
 	} );
 
+	describe( 'with nothing to do', () => {
+
+		// Another bundle has its only item.
+		const OWNED_ELSEWHERE = JSON.stringify( { bundle: { name: 'Others', version: '1' }, schemas: { 'Gender Types': { propertyDefinitions: {} } } } );
+
+		const SAME_VERSION = JSON.stringify( {
+			...JSON.parse( bundleFile( '1.0', {
+				[ FEMALE_ID ]: { label: 'female', schema: 'Gender Types', statements: {} },
+				[ MALE_ID ]: { label: 'male', schema: 'Gender Types', statements: {} },
+			} ) ),
+			bundle: { name: 'Vocabularies', version: '1.0', description: 'Controlled lists' },
+		} );
+
+		async function chooseInstall( file: string ): Promise<VueWrapper> {
+			const wrapper = await mountPage();
+			await click( wrapper, 'neowiki-bundle-install-button' );
+			await chooseFile( wrapper, file );
+			return wrapper;
+		}
+
+		it( 'offers no install of a bundle none of whose items can be written', async () => {
+			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
+
+			expect( hasButton( wrapper, 'neowiki-bundle-install-button' ) ).toBe( false );
+		} );
+
+		it( 'says that nothing in the bundle can be installed, and why for each item', async () => {
+			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
+
+			const message = wrapper.find( '.ext-neowiki-bundle-plans .cdx-message--error' ).text();
+
+			expect( message ).toMatch( /neowiki-bundle-installs-nothingOthers.*Gender Types.*neowiki-bundle-conflict-ownedVocabularies/ );
+		} );
+
+		it( 'offers no choice of items when none can be written', async () => {
+			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
+
+			expect( hasButton( wrapper, 'neowiki-bundle-choose-items' ) ).toBe( false );
+		} );
+
+		it( 'asks no decision on what cannot be written', async () => {
+			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
+
+			expect( wrapper.find( '.ext-neowiki-bundle-plans__heading' ).exists() ).toBe( false );
+		} );
+
+		it( 'offers no update to the version the wiki has when it would change nothing, saying so', async () => {
+			const wrapper = await mountPage();
+
+			await click( wrapper, 'neowiki-bundle-update-from-file' );
+			await chooseFile( wrapper, SAME_VERSION );
+
+			expect( [ hasButton( wrapper, 'neowiki-bundle-update-button' ), wrapper.find( '.ext-neowiki-bundle-plans .cdx-message' ).text() ] )
+				.toEqual( [ false, 'neowiki-bundle-up-to-dateVocabularies' ] );
+		} );
+
+	} );
+
 	it( 'keeps asking the name of a file that names no bundle when that name is an installed bundle\'s', async () => {
 		const wrapper = await mountPage();
 
@@ -580,6 +638,12 @@ describe( 'DataModelPage', () => {
 			await choose( wrapper, 'neowiki-bundle-choice-version1.1' );
 
 			expect( [ before, button( wrapper, 'neowiki-bundle-update-button' ).element.disabled ] ).toEqual( [ true, false ] );
+		} );
+
+		it( 'lists no item it asks a choice on among what cannot be installed', async () => {
+			const wrapper = await chooseUpdate();
+
+			expect( wrapper.find( '.ext-neowiki-bundle-plans .cdx-message--warning' ).exists() ).toBe( false );
 		} );
 
 		it( 'says how many items are left to choose', async () => {
@@ -889,7 +953,8 @@ describe( 'DataModelPage', () => {
 		}
 
 		function actionLabels( wrapper: VueWrapper ): string[] {
-			return wrapper.findAll( '.ext-neowiki-data-model-setup__actions > *' ).map( ( action ) => action.text() );
+			return wrapper.findAll( '.ext-neowiki-data-model-setup__actions button, .ext-neowiki-data-model-setup__actions a' )
+				.map( ( action ) => action.text() );
 		}
 
 		function cancelLink( wrapper: VueWrapper ): DOMWrapper<Element> {

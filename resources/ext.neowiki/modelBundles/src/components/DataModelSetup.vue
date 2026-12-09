@@ -265,7 +265,7 @@
 						v-if="step === 'review'"
 						action="progressive"
 						weight="primary"
-						:disabled="plans === null || installer.planning.value || installer.running.value || saving || installer.undecided.value > 0"
+						:disabled="plans === null || installer.planning.value || installer.running.value || saving || installer.undecided.value > 0 || installer.pointless.value"
 						@click="install"
 					>
 						{{ $i18n( 'neowiki-bundle-install-button' ).text() }}

@@ -4,7 +4,7 @@ import type { BundleToInstall } from '../application/ModelBundle.ts';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
 import { defaultChoice, planInstalls, type InstallPlan } from '../application/installPlan.ts';
-import { runInstalls, type InstallOutcome } from '../application/installRun.ts';
+import { nothingToRun, runInstalls, type InstallOutcome } from '../application/installRun.ts';
 import { asksChoice } from '../presentation/bundleItems.ts';
 
 interface BundleInstall {
@@ -16,6 +16,8 @@ interface BundleInstall {
 	decided: Ref<Set<string>[]>;
 	/** How many items ask a choice that was not made yet, which the run waits for. */
 	undecided: ComputedRef<number>;
+	/** Whether a bundle would hold nothing, or no bundle would change, so that there is nothing to run. */
+	pointless: ComputedRef<boolean>;
 	planning: Ref<boolean>;
 	running: Ref<boolean>;
 	progress: Ref<{ done: number; total: number }>;
@@ -41,6 +43,7 @@ export function useBundleInstall(): BundleInstall {
 		( count, plan, index ) => count + plan.items.filter( ( item ) => asksChoice( item ) && !decided.value[ index ]?.has( item.id ) ).length,
 		0,
 	) );
+	const pointless = computed( () => plans.value !== null && nothingToRun( plans.value ) );
 	const planning = ref( false );
 	const running = ref( false );
 	const progress = ref( { done: 0, total: 0 } );
@@ -104,7 +107,7 @@ export function useBundleInstall(): BundleInstall {
 		}
 	}
 
-	return { plans, chosen, decided, undecided, planning, running, progress, outcomes, error, prepare, run };
+	return { plans, chosen, decided, undecided, pointless, planning, running, progress, outcomes, error, prepare, run };
 }
 
 function summaryOf( plan: InstallPlan ): string {

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defaultChoice, type InstallPlan } from '../../src/application/installPlan';
+import { defaultChoice, installsNothing, type InstallPlan } from '../../src/application/installPlan';
 import { newSchema } from '@/TestHelpers';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
 import { InMemoryDataModel } from './InMemoryDataModel';
@@ -432,6 +432,30 @@ describe( 'planInstalls', () => {
 			expect( installPlan.items[ 0 ] ).toMatchObject( { pageTitle: null, pageTitleTaken: false } );
 		} );
 
+	} );
+
+} );
+
+describe( 'installsNothing', () => {
+
+	beforeEach( () => {
+		setupMwMock();
+		wiki = new InMemoryDataModel();
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ], [], { name: 'Genders' } ) ];
+	} );
+
+	it( 'holds when no item of the file can be written', async () => {
+		expect( installsNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ) ) ).toBe( true );
+	} );
+
+	it( 'does not hold when an item of the file can be written', async () => {
+		expect( installsNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_3, WOMAN ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold when the wiki has an item of the file as it is', async () => {
+		wiki.withSubject( ID_3, WOMAN );
+
+		expect( installsNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_3, WOMAN ] ] ) ) ) ).toBe( false );
 	} );
 
 } );

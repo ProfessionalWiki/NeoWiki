@@ -7,7 +7,6 @@
 				class="ext-neowiki-bundle-preview__decision"
 			>
 				<ItemChoice
-					v-if="asksChoice( item )"
 					:options="choiceOptions( item, plan )"
 					:chosen="decided.has( item.id ) ? isSelected( item ) : null"
 					:name="`ext-neowiki-bundle-preview-${ plan.bundleName }-${ item.id }`"
@@ -23,14 +22,6 @@
 						class="ext-neowiki-bundle-preview__note"
 					>{{ note }}</span>
 				</ItemChoice>
-				<p
-					v-else
-					class="ext-neowiki-bundle-preview__static-item"
-				>
-					<span class="ext-neowiki-bundle-preview__name">{{ itemName( item ) }}</span>
-					<span class="ext-neowiki-bundle-preview__kind">{{ itemKind( item ) }}</span>
-					<span class="ext-neowiki-bundle-preview__reason">{{ installStatusText( item ) }}</span>
-				</p>
 				<ItemChanges
 					:item="item"
 					:upstream-caption="upstreamCaption( plan )"
@@ -161,7 +152,6 @@ import {
 	itemName,
 	itemSections,
 	type ItemGroup,
-	needsDecision,
 	TYPE_HEADINGS,
 	upstreamCaption
 } from '../presentation/bundleItems.ts';
@@ -185,7 +175,7 @@ const emit = defineEmits<{
 
 const sections = computed( () => itemSections( props.plan.items ) );
 // Unless expanded, the preview shows only these, in one list.
-const decisions = computed( () => inListOrder( props.plan.items.filter( needsDecision ) ) );
+const decisions = computed( () => inListOrder( props.plan.items.filter( asksChoice ) ) );
 const statusOfAll = computed( () => commonStatus( props.plan.items ) );
 
 // Left out where every item has it.

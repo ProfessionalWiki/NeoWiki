@@ -202,5 +202,7 @@
 	"neowiki-bundle-update-to-version": "Update to version $1",
 	"neowiki-bundle-update-title-version": "Update model bundle $1 to version $2",
 	"neowiki-bundle-decisions-heading": "Needs your decision",
+	"neowiki-bundle-installs-nothing": "Nothing in model bundle $1 can be installed.",
+	"neowiki-bundle-up-to-date": "This wiki already has this version of model bundle $1.",
 	"neowiki-bundle-back-to-bundle": "Back to model bundle $1"
 }

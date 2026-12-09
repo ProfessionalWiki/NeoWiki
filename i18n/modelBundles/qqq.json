@@ -202,5 +202,7 @@
 	"neowiki-bundle-update-to-version": "Heading of an update on a model bundle's own page, whose title names the bundle.\n\nParameters:\n* $1 - the version the update brings",
 	"neowiki-bundle-update-title-version": "Heading of an update of a model bundle started from the list of installed bundles.\n\nParameters:\n* $1 - the name of the model bundle\n* $2 - the version the update brings",
 	"neowiki-bundle-decisions-heading": "Heading above the items of an install or update that ask the user to choose, each between two outcomes.",
+	"neowiki-bundle-installs-nothing": "Leads the list of the items of a model bundle file that cannot be written, when none can, so that the bundle is not installed or updated.\n\nParameters:\n* $1 - the name of the model bundle",
+	"neowiki-bundle-up-to-date": "Shown instead of the update button when the chosen file has the version of the model bundle that the wiki has installed, and installing it would change nothing.\n\nParameters:\n* $1 - the name of the model bundle",
 	"neowiki-bundle-back-to-bundle": "Button after an update started on a model bundle's own page, which returns to that page.\n\nParameters:\n* $1 - the name of the model bundle\n\nSee also {{msg-mw|neowiki-bundle-back}}."
 }

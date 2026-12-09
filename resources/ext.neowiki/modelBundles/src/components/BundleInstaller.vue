@@ -152,7 +152,7 @@
 
 		<div class="ext-neowiki-bundle-install__actions">
 			<span
-				v-if="bundle !== null && installer.outcomes.value === null && installer.undecided.value > 0"
+				v-if="offersRun && installer.undecided.value > 0"
 				class="ext-neowiki-bundle-install__to-choose"
 			>
 				{{ $i18n( 'neowiki-bundle-to-choose', installer.undecided.value ).text() }}
@@ -165,7 +165,7 @@
 				{{ installer.outcomes.value === null ? $i18n( 'cancel' ).text() : backText }}
 			</CdxButton>
 			<CdxButton
-				v-if="bundle !== null && installer.outcomes.value === null"
+				v-if="offersRun"
 				action="progressive"
 				weight="primary"
 				:disabled="!canRun"
@@ -272,7 +272,9 @@ const title = computed( (): string => {
 
 // A bundle install writes its record even when no item changes, as for a wiki that already has the items.
 const canRun = computed( () => installer.plans.value !== null && !installer.planning.value && !installer.running.value &&
-	!saving.value && nameIsUsable.value && installer.undecided.value === 0 );
+	!saving.value && nameIsUsable.value && installer.undecided.value === 0 && !installer.pointless.value );
+
+const offersRun = computed( () => bundle.value !== null && installer.outcomes.value === null && !installer.pointless.value );
 
 // The view closes back to the bundle's own page when the page is titled by it.
 const backText = computed( () => props.named && updated.value !== null ?

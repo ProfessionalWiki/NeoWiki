@@ -321,6 +321,8 @@
 				"neowiki-bundle-update-to-version",
 				"neowiki-bundle-update-title-version",
 				"neowiki-bundle-decisions-heading",
+				"neowiki-bundle-installs-nothing",
+				"neowiki-bundle-up-to-date",
 				"neowiki-bundle-back-to-bundle"
 			]
 		}

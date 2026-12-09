@@ -54,7 +54,8 @@ An item is in conflict when it is:
 - owned by another installed bundle;
 - on the wiki in a version that cannot be read.
 
-Install waits until every item that asks has a choice. Items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
+Install waits until every item that asks has a choice, and is not offered when no item of the file can be written.
+Items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
 reported with its reason, and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not
 overwritten: unless the wiki can merge that edit into the write, the write fails. A relation to a Subject that neither
 the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing
@@ -80,7 +81,8 @@ the file's, whatever the two version numbers.
 | Deleted on the wiki and changed in the bundle | asks whether to keep it deleted or restore it |
 | Deleted on the wiki and not changed in the bundle | leaves it |
 
-Update waits until every question has an answer.
+Update waits until every question has an answer. It is not offered for a file of the installed version that would
+change nothing.
 
 Removal is offered whether or not the wiki changed the item, except for a Subject that Subjects outside the bundle
 point to, and for a Schema whose Subjects are not all being removed. Removals come after the writes, Subjects first
