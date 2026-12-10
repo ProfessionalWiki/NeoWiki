@@ -35,10 +35,7 @@
 			</ul>
 		</template>
 
-		<section
-			v-if="unowned === null || unowned.length > 0"
-			class="ext-neowiki-installed-bundles__unowned"
-		>
+		<template v-if="unowned === null || unowned.length > 0">
 			<h3 class="ext-neowiki-installed-bundles__heading">
 				{{ $i18n( 'neowiki-bundle-unowned-heading' ).text() }}
 			</h3>
@@ -72,7 +69,7 @@
 					:items="unowned"
 				/>
 			</template>
-		</section>
+		</template>
 	</div>
 </template>
 

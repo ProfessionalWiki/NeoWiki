@@ -164,7 +164,7 @@ const props = defineProps<{
 	/** The items that ask a choice and were given one. */
 	decided: ReadonlySet<string>;
 	disabled: boolean;
-	/** Whether to show every item, rather than only those that need a decision. */
+	/** Whether to show every item, rather than only those that ask a choice. */
 	expanded: boolean;
 }>();
 

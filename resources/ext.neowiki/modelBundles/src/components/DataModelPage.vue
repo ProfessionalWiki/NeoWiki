@@ -136,7 +136,7 @@
 						<p v-if="catalogs.entries.length === 0 && catalogs.unreadable.length === 0">
 							{{ $i18n( 'neowiki-bundle-catalog-empty' ).text() }}
 						</p>
-						<CatalogEntryPicker
+						<CatalogEntries
 							v-else
 							:entries="catalogs.entries"
 							:records="records"
@@ -170,14 +170,13 @@ import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
 import { type DataModelItem, readOwnedItems, readUnownedItems } from '../application/bundleStatus.ts';
 import BundlePage from './BundlePage.vue';
-import CatalogEntryPicker from './CatalogEntryPicker.vue';
+import CatalogEntries from './CatalogEntries.vue';
 import InstalledBundles from './InstalledBundles.vue';
 import BundleInstaller from './BundleInstaller.vue';
 import BundleExporter from './BundleExporter.vue';
 import DataModelSetup from './DataModelSetup.vue';
 import { setupConfig } from '../presentation/setupConfig.ts';
 import { sameBundleName } from '../application/bundleName.ts';
-import { isUrlSource } from '../application/InstallRecord.ts';
 import type { CatalogEntry } from '../application/Catalog.ts';
 import { type Catalogs, readCatalogs } from '../persistence/catalogFile.ts';
 import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
@@ -235,7 +234,7 @@ async function loadRecords(): Promise<void> {
 }
 
 /**
- * Reads, for a user who may install, the source of each bundle the view shown offers to update, for another version.
+ * Reads, for a user who may install, the source of each bundle the page's view offers to update, for another version.
  */
 async function checkSources(): Promise<void> {
 	if ( !canInstall.value || records.value === null ) {
@@ -243,14 +242,14 @@ async function checkSources(): Promise<void> {
 	}
 
 	const check = ++sourceCheck;
-	const urlRecords = updatesOffered( records.value ).filter( ( record ) => isUrlSource( record.source ) );
-	const versions = await Promise.all( urlRecords.map( otherVersionAtSource ) );
+	const offered = updatesOffered( records.value );
+	const versions = await Promise.all( offered.map( otherVersionAtSource ) );
 
 	if ( check !== sourceCheck ) {
 		return;
 	}
 
-	availableVersions.value = new Map( urlRecords
+	availableVersions.value = new Map( offered
 		.map( ( record, index ): [ string, string | null ] => [ record.name, versions[ index ] ] )
 		.filter( ( pair ): pair is [ string, string ] => pair[ 1 ] !== null ) );
 }

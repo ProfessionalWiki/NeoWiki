@@ -15,7 +15,7 @@ use ProfessionalWiki\NeoWiki\Presentation\DocumentationUrl;
 
 class SpecialDataModel extends SpecialPage {
 
-	private const BUNDLE_SUBPAGE_PREFIX = 'bundle/';
+	private const string BUNDLE_SUBPAGE_PREFIX = 'bundle/';
 
 	public function __construct() {
 		parent::__construct( 'DataModel' );

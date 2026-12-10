@@ -23,7 +23,7 @@ import { sameBundleName } from './bundleName';
 
 /**
  * - new: the wiki does not have it
- * - declined: the wiki does not have it, and an earlier install or update left it unticked
+ * - declined: the wiki does not have it, and an earlier install or update left it out
  * - unchanged: the wiki has it as the file does
  * - differs: the wiki has it otherwise, and no record says where that version came from
  * - changed-upstream: the bundle changed it since the installed version, and this wiki did not
@@ -73,8 +73,7 @@ export interface InstallItem {
  * Whether installing the bundle would leave it holding nothing on this wiki: every item of its file is in conflict.
  */
 export function installsNothing( plan: InstallPlan ): boolean {
-	const fromFile = plan.items.filter( ( item ) => item.upstreamRecord !== null );
-	return fromFile.length > 0 && fromFile.every( ( item ) => item.status === 'conflict' );
+	return plan.items.filter( ( item ) => item.upstreamRecord !== null ).every( ( item ) => item.status === 'conflict' );
 }
 
 /**

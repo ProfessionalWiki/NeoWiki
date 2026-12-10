@@ -16,7 +16,7 @@
 			</div>
 		</div>
 
-		<BundleUpdateActions
+		<BundleActions
 			v-if="canInstall"
 			class="ext-neowiki-bundle-row__actions"
 			:record="record"
@@ -31,7 +31,7 @@
 import { computed } from 'vue';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { bundlePageUrl, sourceText } from '../presentation/bundlePages.ts';
-import BundleUpdateActions from './BundleUpdateActions.vue';
+import BundleActions from './BundleActions.vue';
 
 const props = defineProps<{
 	record: InstallRecord;

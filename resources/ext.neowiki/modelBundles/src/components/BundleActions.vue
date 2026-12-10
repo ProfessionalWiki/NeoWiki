@@ -1,7 +1,7 @@
 <template>
-	<div class="ext-neowiki-bundle-update-actions">
+	<div class="ext-neowiki-bundle-actions">
 		<CdxButton
-			v-if="isUrlSource( record.source ) && availableVersion !== null"
+			v-if="availableVersion !== null"
 			action="progressive"
 			:weight="primary ? 'primary' : 'normal'"
 			@click="emit( 'update', true )"
@@ -22,7 +22,7 @@
 <script setup lang="ts">
 import { CdxButton, CdxIcon, CdxMenuButton } from '@wikimedia/codex';
 import { cdxIconEllipsis } from '@wikimedia/codex-icons';
-import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
+import type { InstallRecord } from '../application/InstallRecord.ts';
 import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
 
 const props = defineProps<{
@@ -54,7 +54,7 @@ function onSelected( value: string | number | null ): void {
 </script>
 
 <style lang="less">
-.ext-neowiki-bundle-update-actions {
+.ext-neowiki-bundle-actions {
 	display: flex;
 	align-items: center;
 }

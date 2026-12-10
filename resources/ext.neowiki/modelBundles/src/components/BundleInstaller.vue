@@ -191,7 +191,6 @@ import { FILE_SOURCE, type InstallRecord } from '../application/InstallRecord.ts
 import { isUsableBundleName, sameBundleName } from '../application/bundleName.ts';
 import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
-
 import BundlePlans from './BundlePlans.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 import type { PageValues } from 'ext.neowiki';

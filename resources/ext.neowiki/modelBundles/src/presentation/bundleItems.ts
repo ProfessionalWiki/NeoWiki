@@ -93,8 +93,7 @@ function byText( a: string, b: string ): number {
 }
 
 /**
- * What installing does not settle, which a preview shows without being expanded: what an item would change
- * left unticked, what cannot be installed, and what the bundle no longer has.
+ * Whether installing leaves the item to the user: it asks a choice, or it cannot be installed.
  */
 export function needsDecision( item: InstallItem ): boolean {
 	return item.status === 'conflict' || item.status === 'removed-upstream' || ( item.action !== null && !selectedByDefault( item ) );
@@ -213,19 +212,19 @@ export function installNotes( item: InstallItem ): string[] {
 	return item.pageTitleTaken ? [ mw.msg( 'neowiki-bundle-page-title-taken', item.pageTitle ?? '' ) ] : [];
 }
 
-interface ResultLine {
-	readonly type: 'success' | 'warning' | 'error';
-	readonly text: string;
-	/** How many items were not written; null when all were. */
-	readonly note: string | null;
-}
-
 /**
  * Names the bundles that require the one named, which they install it with; null when none does.
  */
 export function requiredByText( requiredBy: ReadonlyMap<string, readonly string[]>, bundleName: string ): string | null {
 	const requirers = requiredBy.get( bundleName ) ?? [];
 	return requirers.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( [ ...requirers ] ) );
+}
+
+interface ResultLine {
+	readonly type: 'success' | 'warning' | 'error';
+	readonly text: string;
+	/** How many items were not written; null when all were. */
+	readonly note: string | null;
 }
 
 /**

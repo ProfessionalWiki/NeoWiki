@@ -62,7 +62,7 @@
 					v-for="entry in models"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
-					:class="{ 'ext-neowiki-data-model-setup__option--chosen': modelName === entry.name }"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': modelName === entry.name }"
 				>
 					<CdxRadio
 						v-model="modelName"
@@ -86,7 +86,7 @@
 				</div>
 				<div
 					class="ext-neowiki-data-model-setup__option"
-					:class="{ 'ext-neowiki-data-model-setup__option--chosen': modelName === START_EMPTY }"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': modelName === START_EMPTY }"
 				>
 					<CdxRadio
 						v-model="modelName"
@@ -106,7 +106,7 @@
 					v-for="entry in destinations"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
-					:class="{ 'ext-neowiki-data-model-setup__option--chosen': destinationNames.includes( entry.name ) }"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': destinationNames.includes( entry.name ) }"
 				>
 					<CdxCheckbox
 						v-model="destinationNames"
@@ -630,7 +630,7 @@ onUnmounted( () => {
 	}
 
 	&__option {
-		.ext-neowiki-choice-card();
+		.ext-neowiki-control-card();
 		display: flex;
 		align-items: flex-start;
 		gap: @spacing-50;

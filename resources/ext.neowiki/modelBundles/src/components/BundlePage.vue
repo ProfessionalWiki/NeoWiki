@@ -19,7 +19,7 @@
 				</p>
 			</div>
 
-			<BundleUpdateActions
+			<BundleActions
 				v-if="canInstall"
 				class="ext-neowiki-bundle-page__actions"
 				:record="record"
@@ -55,7 +55,7 @@
 				:inline="true"
 			/>
 			<p v-else-if="items.length === 0">
-				{{ $i18n( 'neowiki-bundle-group-empty' ).text() }}
+				{{ $i18n( 'neowiki-bundle-contents-empty' ).text() }}
 			</p>
 			<template v-else>
 				<ItemList :items="filter === 'changed' && changed.length > 0 ? changed : items" />
@@ -82,9 +82,8 @@ import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
-
 import ItemList from './ItemList.vue';
-import BundleUpdateActions from './BundleUpdateActions.vue';
+import BundleActions from './BundleActions.vue';
 import { sourceText } from '../presentation/bundlePages.ts';
 
 interface Props {

@@ -120,7 +120,7 @@ async function chooseFile( wrapper: VueWrapper, content: string, fileName = 'sch
 	await flushPromises();
 }
 
-function button( wrapper: VueWrapper, label: string ): DOMWrapper<HTMLButtonElement> {
+function button( wrapper: VueWrapper | DOMWrapper<Element>, label: string ): DOMWrapper<HTMLButtonElement> {
 	const found = wrapper.findAll<HTMLButtonElement>( 'button' ).find( ( candidate ) => candidate.text() === label );
 
 	expect( found ).toBeDefined();
@@ -149,7 +149,7 @@ function hasButton( wrapper: VueWrapper, label: string ): boolean {
 	return wrapper.findAll( 'button' ).some( ( candidate ) => candidate.text() === label );
 }
 
-async function click( wrapper: VueWrapper, label: string ): Promise<void> {
+async function click( wrapper: VueWrapper | DOMWrapper<Element>, label: string ): Promise<void> {
 	await button( wrapper, label ).trigger( 'click' );
 	await flushPromises();
 }
@@ -222,7 +222,16 @@ describe( 'DataModelPage', () => {
 	it( 'shows each installed model bundle with its version and its source', async () => {
 		const wrapper = await mountPage();
 
-		expect( bundleRows( wrapper ) ).toEqual( [ [ 'Vocabularies', '1.0', 'neowiki-bundle-page-from-file' ] ] );
+		expect( bundleRows( wrapper ) ).toEqual( [ [ 'Vocabularies', '1.0', 'neowiki-bundle-installed-from-file' ] ] );
+	} );
+
+	it( 'names the host a bundle was installed from', async () => {
+		wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+		vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.0', {} ) ) );
+
+		const wrapper = await mountPage();
+
+		expect( bundleRows( wrapper ) ).toEqual( [ [ 'Vocabularies', '1.0', 'neowiki-bundle-installed-fromexample.org' ] ] );
 	} );
 
 	it( 'links each bundle to its page', async () => {
@@ -242,6 +251,12 @@ describe( 'DataModelPage', () => {
 
 			expect( [ wrapper.find( '.ext-neowiki-bundle-page__version' ).text(), wrapper.find( '.ext-neowiki-bundle-page__description' ).text() ] )
 				.toEqual( [ 'neowiki-bundle-page-version1.0', 'Controlled lists' ] );
+		} );
+
+		it( 'offers its menu only to a user who may install', async () => {
+			const wrapper = await mountBundlePage( 'Vocabularies', false );
+
+			expect( wrapper.find( 'button[aria-label="neowiki-bundle-more-actionsVocabularies"]' ).exists() ).toBe( false );
 		} );
 
 		it( 'opens the bundle\'s install record from its menu', async () => {
@@ -505,7 +520,7 @@ describe( 'DataModelPage', () => {
 		const wrapper = await mountPage( false );
 
 		expect( hasButton( wrapper, 'neowiki-bundle-install-button' ) ).toBe( false );
-		expect( wrapper.find( '.ext-neowiki-bundle-update-actions' ).exists() ).toBe( false );
+		expect( wrapper.find( '.ext-neowiki-bundle-actions' ).exists() ).toBe( false );
 		expect( exportLink( wrapper ) ).toBeDefined();
 	} );
 
@@ -883,6 +898,16 @@ describe( 'DataModelPage', () => {
 			await flushPromises();
 
 			expect( [ wiki.writes, wrapper.find( '.ext-neowiki-bundle-plans' ).exists() ] ).toEqual( [ [], true ] );
+		} );
+
+		it( 'updates an installed bundle from its source', async () => {
+			wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+			serve( { [ CATALOG_URL ]: CATALOG, 'https://example.org/vocabularies.json': JSON.parse( bundleFile( '1.1', {} ) ) } );
+			const wrapper = await browse();
+
+			await click( wrapper.find( '.ext-neowiki-catalog-entries' ), 'neowiki-bundle-update-from-source' );
+
+			expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-title-versionVocabularies1.1' );
 		} );
 
 		it( 'shows what installing a bundle does from its name, marking what it requires', async () => {
@@ -1670,6 +1695,16 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( '.ext-neowiki-data-model__toolbar' ).exists() ).toBe( true );
 		} );
 
+	} );
+
+	it( 'asks for the file to update a bundle installed from a URL from', async () => {
+		wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
+		vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.1', {} ) ) );
+		const wrapper = await mountPage();
+
+		await updateFromFile( wrapper );
+
+		expect( wrapper.find( 'input[type="file"]' ).exists() ).toBe( true );
 	} );
 
 	it( 'records the URL a bundle was installed from', async () => {

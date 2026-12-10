@@ -8,5 +8,5 @@ export function bundlePageUrl( name: string ): string {
  * Where a bundle was installed from: the host of the URL, or a file.
  */
 export function sourceText( source: string ): string {
-	return isUrlSource( source ) ? mw.msg( 'neowiki-bundle-page-from', new URL( source ).host ) : mw.msg( 'neowiki-bundle-page-from-file' );
+	return isUrlSource( source ) ? mw.msg( 'neowiki-bundle-installed-from', new URL( source ).host ) : mw.msg( 'neowiki-bundle-installed-from-file' );
 }

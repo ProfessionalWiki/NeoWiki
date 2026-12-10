@@ -19,6 +19,12 @@
 	font-size: inherit;
 	line-height: inherit;
 	cursor: pointer;
+
+	&:disabled {
+		color: @color-disabled;
+		text-decoration: none;
+		cursor: default;
+	}
 }
 
 /**
@@ -36,10 +42,10 @@
 }
 
 /**
- * A card around a Codex radio or checkbox, its label as the card's title. The `--chosen` modifier marks the card
+ * A card around a Codex radio or checkbox, its label as the card's title. The `--selected` modifier marks the card
  * whose input is checked.
  */
-.ext-neowiki-choice-card() {
+.ext-neowiki-control-card() {
 	border: @border-subtle;
 	border-radius: @border-radius-base;
 	padding: @spacing-75 @spacing-100;
@@ -49,7 +55,7 @@
 		font-weight: @font-weight-bold;
 	}
 
-	&--chosen {
+	&--selected {
 		border-color: @border-color-progressive;
 	}
 }

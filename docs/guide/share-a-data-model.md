@@ -31,9 +31,9 @@ names a catalog and has no Schemas and no installed bundle.
 ## Install a bundle
 
 On Special:DataModel, the Browse tab lists the bundles of the catalogs the wiki names. Install installs one with the
-bundles it requires, without a preview unless an item asks for a choice; the bundle's name shows the preview first.
-Install, above the tabs, takes a file on your computer or a URL, and installs any file as a Model Bundle, under the
-name you give it when the file has none.
+bundles it requires, without a preview unless an item asks for a choice or cannot be installed; the bundle's name shows
+the preview first. Install, above the tabs, takes a file on your computer or a URL, and installs any file as a Model
+Bundle, under the name you give it when the file has none.
 
 The preview compares each item of the file with the wiki:
 
@@ -54,12 +54,12 @@ An item is in conflict when it is:
 - owned by another installed bundle;
 - on the wiki in a version that cannot be read.
 
-Install waits until every item that asks has a choice, and is not offered when no item of the file can be written.
-Items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
-reported with its reason, and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not
-overwritten: unless the wiki can merge that edit into the write, the write fails. A relation to a Subject that neither
-the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing
-deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.md#subjects).
+Install waits until every item that asks has a choice, and is not offered when no item of the file can be written. Items
+are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is reported with its reason,
+and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not overwritten: unless the wiki
+can merge that edit into the write, the write fails. A relation to a Subject that neither the file nor the wiki has, or
+a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing deletes nothing. Each new Subject
+gets [a page of its own](../api/model-bundles.md#subjects).
 
 ## Update a bundle
 
@@ -91,8 +91,8 @@ and Schemas last.
 ## See what the wiki changed
 
 Each bundle on Special:DataModel links to its page, which compares each item the bundle owns with the version installed
-and marks those the wiki changed or deleted, listing them first. For users who may install bundles, it also shows any
-other version at the bundle's source URL, and its menu's Installation details opens the bundle's
+and opens on those the wiki changed or deleted. For users who may install bundles, it also shows any other version at
+the bundle's source URL, and its menu's Installation details opens the bundle's
 [install record](../api/model-bundles.md#install-record); deleting that page detaches the bundle.
 
 ## Export

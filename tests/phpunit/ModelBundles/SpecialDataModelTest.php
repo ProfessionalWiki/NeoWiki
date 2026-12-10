@@ -18,7 +18,7 @@ class SpecialDataModelTest extends SpecialPageTestBase {
 
 	use HelpLinkAssertions;
 
-	private const string BACK_LINK = 'title="Special:DataModel">(neowiki-special-datamodel)</a>';
+	private const string BACK_LINK = '/<a [^>]*title="Special:DataModel"[^>]*>\(neowiki-special-datamodel\)<\/a>/';
 
 	protected function newSpecialPage(): SpecialDataModel {
 		return new SpecialDataModel();
@@ -109,15 +109,15 @@ class SpecialDataModelTest extends SpecialPageTestBase {
 	}
 
 	public function testLinksTheExportBackToTheDataModel(): void {
-		$this->assertStringContainsString( self::BACK_LINK, $this->outputAt( 'export' )->getSubtitle() );
+		$this->assertMatchesRegularExpression( self::BACK_LINK, $this->outputAt( 'export' )->getSubtitle() );
 	}
 
 	public function testLinksABundlePageBackToTheDataModel(): void {
-		$this->assertStringContainsString( self::BACK_LINK, $this->outputAt( 'bundle/Vocabularies' )->getSubtitle() );
+		$this->assertMatchesRegularExpression( self::BACK_LINK, $this->outputAt( 'bundle/Vocabularies' )->getSubtitle() );
 	}
 
 	public function testGivesTheOverviewNoBackLink(): void {
-		$this->assertStringNotContainsString( self::BACK_LINK, $this->outputAt( '' )->getSubtitle() );
+		$this->assertDoesNotMatchRegularExpression( self::BACK_LINK, $this->outputAt( '' )->getSubtitle() );
 	}
 
 	public function testHandsTheSetupWhatTheWikiHolds(): void {

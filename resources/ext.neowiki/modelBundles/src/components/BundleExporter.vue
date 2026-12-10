@@ -16,7 +16,7 @@
 					v-for="option in KINDS"
 					:key="option.kind"
 					class="ext-neowiki-bundle-export__kind"
-					:class="{ 'ext-neowiki-bundle-export__kind--chosen': kind === option.kind }"
+					:class="{ 'ext-neowiki-bundle-export__kind--selected': kind === option.kind }"
 				>
 					<CdxRadio
 						v-model="kind"
@@ -348,7 +348,7 @@ onMounted( async () => {
 	}
 
 	&__kind {
-		.ext-neowiki-choice-card();
+		.ext-neowiki-control-card();
 	}
 
 	&__name {

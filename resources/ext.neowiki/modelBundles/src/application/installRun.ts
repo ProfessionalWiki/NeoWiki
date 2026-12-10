@@ -217,10 +217,6 @@ function nextRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[] ): Inst
 }
 
 /**
- * A bundle installed from a URL keeps it when a file updates it, so that the wiki goes on checking that URL for
- * other versions.
- */
-/**
  * Whether updating to the file would write nothing: no item, and the install record as it is.
  */
 export function changesNothing( plan: InstallPlan ): boolean {
@@ -256,6 +252,10 @@ function sameEntries( a: readonly string[], b: readonly string[] ): boolean {
 	return JSON.stringify( [ ...a ].sort() ) === JSON.stringify( [ ...b ].sort() );
 }
 
+/**
+ * A bundle installed from a URL keeps it when a file updates it, so that the wiki goes on checking that URL for
+ * other versions.
+ */
 function recordedSource( plan: InstallPlan ): string {
 	return plan.source === FILE_SOURCE && plan.record !== null && isUrlSource( plan.record.source ) ? plan.record.source : plan.source;
 }

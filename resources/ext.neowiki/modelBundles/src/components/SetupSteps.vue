@@ -63,6 +63,7 @@ const currentIndex = computed( () => props.steps.findIndex( ( step ) => step.id 
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-setup-steps {
 	margin-bottom: @spacing-150;
@@ -114,22 +115,10 @@ const currentIndex = computed( () => props.steps.findIndex( ( step ) => step.id 
 	}
 
 	button&__link {
-		cursor: pointer;
-		color: @color-progressive;
-
-		&:hover {
-			text-decoration: underline;
-		}
+		.ext-neowiki-link-button();
 
 		&:focus-visible {
-			outline: @border-width-thick @border-style-base @outline-color-progressive--focus;
 			outline-offset: @spacing-12;
-		}
-
-		&:disabled {
-			cursor: default;
-			color: @color-disabled;
-			text-decoration: none;
 		}
 	}
 
