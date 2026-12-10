@@ -143,7 +143,7 @@ services:
     profiles:
       - test
     # The version the oxigraph service runs, so the test suite covers it.
-    image: ghcr.io/oxigraph/oxigraph:0.5.13
+    image: ghcr.io/oxigraph/oxigraph:0.5.14
     restart: unless-stopped
     mem_limit: 1536m
     # No --location, so the store is in memory. Ephemeral test scaffolding, like test_qlever running

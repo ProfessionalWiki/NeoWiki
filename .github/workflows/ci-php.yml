@@ -178,7 +178,7 @@ jobs:
       - name: Start Oxigraph
         run: |
           docker run -d --name test_oxigraph -p 127.0.0.1:7878:7878 \
-            ghcr.io/oxigraph/oxigraph:0.5.13 serve --bind 0.0.0.0:7878
+            ghcr.io/oxigraph/oxigraph:0.5.14 serve --bind 0.0.0.0:7878
 
       # Apache Jena Fuseki, which the same system test runs against a third time. It is here as a
       # conformance target, not as an engine NeoWiki ships: Jena is the most complete SPARQL 1.1
