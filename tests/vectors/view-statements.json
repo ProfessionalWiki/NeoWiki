@@ -1,0 +1,357 @@
+{
+ "comment": "View Statement vectors, consumed by both the PHP and the TypeScript suite so that a View in the browser and nw.getViewStatements show the same properties. Every case is of a Subject of one Schema, whose properties are \"properties\" in Schema order. \"namedAfterHostSubject\" are the relation targets a read names after their Host Subject. \"shown\" lists the properties the View shows, in order.",
+ "properties": [
+  {
+   "name": "Name",
+   "type": "text"
+  },
+  {
+   "name": "Founded",
+   "type": "number"
+  },
+  {
+   "name": "Motto",
+   "type": "text"
+  },
+  {
+   "name": "Offices",
+   "type": "relation"
+  }
+ ],
+ "namedAfterHostSubject": [
+  "s1hosted1111111"
+ ],
+ "cases": [
+  {
+   "case": "every property with a value, in Schema order, without a Layout",
+   "statements": [
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": [
+      "Ever on"
+     ]
+    },
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Founded",
+     "type": "number",
+     "value": 1999
+    }
+   ],
+   "layout": null,
+   "shown": [
+    "Name",
+    "Founded",
+    "Motto"
+   ]
+  },
+  {
+   "case": "the properties the Display Rules name, in their order",
+   "statements": [
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": [
+      "Ever on"
+     ]
+    },
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Founded",
+     "type": "number",
+     "value": 1999
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": [
+     "Motto",
+     "Name"
+    ]
+   },
+   "shown": [
+    "Motto",
+    "Name"
+   ]
+  },
+  {
+   "case": "every property with a value for a Layout of another Schema",
+   "statements": [
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": [
+      "Ever on"
+     ]
+    },
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Founded",
+     "type": "number",
+     "value": 1999
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": false,
+    "displayRules": [
+     "Motto"
+    ]
+   },
+   "shown": [
+    "Name",
+    "Founded",
+    "Motto"
+   ]
+  },
+  {
+   "case": "every property with a value for a Layout without Display Rules",
+   "statements": [
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": [
+      "Ever on"
+     ]
+    },
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Founded",
+     "type": "number",
+     "value": 1999
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": []
+   },
+   "shown": [
+    "Name",
+    "Founded",
+    "Motto"
+   ]
+  },
+  {
+   "case": "no property with an empty value, without a Layout",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": []
+    }
+   ],
+   "layout": null,
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "no property with an empty value, though a Display Rule names it",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Motto",
+     "type": "text",
+     "value": []
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": [
+     "Motto",
+     "Name"
+    ]
+   },
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "no property a Display Rule names that the Subject has no Statement for",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": [
+     "Founded",
+     "Name"
+    ]
+   },
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "no property a Display Rule names that the Schema lacks",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Gone",
+     "type": "text",
+     "value": [
+      "still stored"
+     ]
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": [
+     "Gone",
+     "Name"
+    ]
+   },
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "no relation to a Subject named after its Host Subject, without a Layout",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Offices",
+     "type": "relation",
+     "value": [
+      "s1hosted1111111"
+     ]
+    }
+   ],
+   "layout": null,
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "a relation to a Subject with a name of its own, without a Layout",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Offices",
+     "type": "relation",
+     "value": [
+      "s1named11111111"
+     ]
+    }
+   ],
+   "layout": null,
+   "shown": [
+    "Name",
+    "Offices"
+   ]
+  },
+  {
+   "case": "no relation with one of its targets named after its Host Subject, without a Layout",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Offices",
+     "type": "relation",
+     "value": [
+      "s1named11111111",
+      "s1hosted1111111"
+     ]
+    }
+   ],
+   "layout": null,
+   "shown": [
+    "Name"
+   ]
+  },
+  {
+   "case": "a relation to a Subject named after its Host Subject that a Display Rule names",
+   "statements": [
+    {
+     "property": "Name",
+     "type": "text",
+     "value": [
+      "ACME"
+     ]
+    },
+    {
+     "property": "Offices",
+     "type": "relation",
+     "value": [
+      "s1hosted1111111"
+     ]
+    }
+   ],
+   "layout": {
+    "forTheSubjectsSchema": true,
+    "displayRules": [
+     "Offices"
+    ]
+   },
+   "shown": [
+    "Offices"
+   ]
+  }
+ ]
+}

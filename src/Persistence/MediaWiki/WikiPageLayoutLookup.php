@@ -29,7 +29,8 @@ class WikiPageLayoutLookup implements LayoutLookup {
 	public function getLayout( LayoutName $layoutName ): ?Layout {
 		$title = $this->titleFactory->newFromText( $layoutName->getText(), NeoWikiExtension::NS_LAYOUT );
 
-		if ( $title === null || !$title->exists() ) {
+		// A name with another namespace's prefix leaves the Layout namespace.
+		if ( $title === null || !$title->inNamespace( NeoWikiExtension::NS_LAYOUT ) || !$title->exists() ) {
 			return null;
 		}
 

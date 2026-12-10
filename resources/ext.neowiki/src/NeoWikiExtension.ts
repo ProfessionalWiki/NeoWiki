@@ -52,6 +52,10 @@ import { RestSubjectRepository } from '@/persistence/RestSubjectRepository.ts';
 import { SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import { EdtfHumanizer } from '@/domain/EdtfHumanizer.ts';
 import { RestEdtfHumanizer } from '@/persistence/RestEdtfHumanizer.ts';
+import type { LuaViewPreviewer } from '@/application/LuaViewPreviewer.ts';
+import type { LuaViewModuleSearch } from '@/application/LuaViewModuleSearch.ts';
+import { RestLuaViewModuleSearch } from '@/persistence/RestLuaViewModuleSearch.ts';
+import { RestLuaViewPreviewer } from '@/persistence/RestLuaViewPreviewer.ts';
 import { EdtfReadings } from '@/presentation/EdtfReadings.ts';
 import { userLanguageTag } from '@/presentation/languages.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
@@ -283,6 +287,20 @@ export class NeoWikiExtension {
 			new LayoutSerializer(),
 			new LayoutDeserializer(),
 			new MediaWikiPageSaver( this.getMediaWiki() ),
+		);
+	}
+
+	public getLuaViewModuleSearch(): LuaViewModuleSearch {
+		return new RestLuaViewModuleSearch(
+			this.getMediaWiki().util.wikiScript( 'rest' ),
+			this.newHttpClient(),
+		);
+	}
+
+	public getLuaViewPreviewer(): LuaViewPreviewer {
+		return new RestLuaViewPreviewer(
+			this.getMediaWiki().util.wikiScript( 'rest' ),
+			this.newHttpClient(),
 		);
 	}
 

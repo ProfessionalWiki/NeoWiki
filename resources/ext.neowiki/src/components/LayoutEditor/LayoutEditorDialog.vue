@@ -33,7 +33,7 @@
 				<SummaryAction
 					:help-text="$i18n( 'neowiki-edit-summary-help-text-layout' ).text()"
 					:save-button-label="$i18n( 'neowiki-save-layout' ).text()"
-					:save-disabled="!hasChanged || saving"
+					:save-disabled="!hasChanged || saving || saveBlocked"
 					@save="handleSave"
 				/>
 			</template>
@@ -78,6 +78,7 @@ const emit = defineEmits<{
 }>();
 
 const layoutEditor = ref<LayoutEditorExposes | null>( null );
+const saveBlocked = computed( (): boolean => ( layoutEditor.value?.saveBlocker() ?? null ) !== null );
 const { hasChanged, markChanged, resetChanged } = useChangeDetection();
 
 function close(): void {

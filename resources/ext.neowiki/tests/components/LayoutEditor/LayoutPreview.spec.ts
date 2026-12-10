@@ -107,10 +107,10 @@ describe( 'LayoutPreview', () => {
 	} );
 
 	async function mountPreview(
-		props: Partial<{ layout: Layout; hoveredProperty: string | null; selectedProperty: string | null }> = {},
+		props: Partial<{ layout: Layout; showsView: boolean; hoveredProperty: string | null; selectedProperty: string | null }> = {},
 	): Promise<VueWrapper> {
 		const wrapper = mount( LayoutPreview, {
-			props: { layout: LAYOUT, hoveredProperty: null, selectedProperty: null, ...props },
+			props: { layout: LAYOUT, showsView: true, hoveredProperty: null, selectedProperty: null, ...props },
 			attachTo: document.body,
 			global: {
 				plugins: [ pinia ],
@@ -178,6 +178,12 @@ describe( 'LayoutPreview', () => {
 
 		expect( viewProps( wrapper ).layout ).toEqual( LAYOUT );
 		expect( viewProps( wrapper ).canEditSubject ).toBe( false );
+	} );
+
+	it( 'renders no View while told the Layout shows none', async () => {
+		const wrapper = await mountPreview( { showsView: false } );
+
+		expect( view( wrapper ).exists() ).toBe( false );
 	} );
 
 	it( 'follows the Layout as it changes', async () => {

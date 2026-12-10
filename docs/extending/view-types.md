@@ -4,7 +4,8 @@ order: 3
 ---
 # View Types
 
-A View Type renders a Subject in a particular visual format; `infobox` is the only built-in one. View Types are
+A View Type renders a Subject in a particular visual format. `infobox` is built in, and so is `lua`, which renders
+through a wiki's own [Lua module](../authoring/lua-api.md#lua-views) when the page is parsed. Other View Types are
 frontend-only: register a Vue component through the `neowiki.registration` hook from your
 [frontend module](extending.md#frontend-module):
 

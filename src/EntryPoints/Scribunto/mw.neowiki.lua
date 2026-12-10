@@ -56,4 +56,8 @@ function neowiki.getSchema( name )
 	return php.getSchema( name )
 end
 
+function neowiki.getViewStatements( subjectId, layoutName )
+	return php.getViewStatements( subjectId, layoutName )
+end
+
 return neowiki

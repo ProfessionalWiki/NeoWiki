@@ -19,6 +19,8 @@ enough.
 | Run a read-only Cypher query | [`nw.query`](#nwquerycypher-params) |
 | Run a read-only SPARQL query | [`nw.sparqlQuery`](#nwsparqlquerysparql) |
 | Inspect a Schema | [`nw.getSchema`](#nwgetschemaname) |
+| Read what a View shows, as text | [`nw.getViewStatements`](#nwgetviewstatementssubjectid-layoutname) |
+| Render the Views of a Layout | [Lua Views](#lua-views) |
 
 For definitions of terms like Subject, Schema, and Statement, see the [Glossary](../glossary.md).
 
@@ -373,6 +375,93 @@ for _, prop in ipairs( schema.properties ) do
 end
 ```
 
+### `nw.getViewStatements(subjectId, layoutName)`
+
+Returns the Statements a [View](../glossary.md#view) of a Subject shows with a Layout, their values as text the way the
+View shows them.
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `subjectId` | string | Required. A Subject ID, as for [`nw.getSubject`](#nwgetsubjectsubjectid). |
+| `layoutName` | string | Optional. A Layout name. Without one, and for a Layout that does not exist or is not readable, the View shows every Statement with a value. |
+
+#### Returns
+
+A 1-indexed list of `{ property, propertyType, values }` entries, in the order the View shows them, with `values` a
+1-indexed list of plain text. Returns `nil` if the Subject does not exist, or it or its Schema is not readable (see
+[Permissions](#permissions)).
+
+The View shows the Statements the Layout's Display Rules name, in their order, where the Layout is for the Subject's
+Schema; otherwise every Statement with a value, in Schema order, except relations to
+[Dependent Subjects](../glossary.md#dependent-subject). Each value reads with the Display Attributes the Layout sets
+for its property, and with the Schema's where it sets none:
+
+| Property type | Text |
+|---------------|------|
+| `number` | With as many decimals as `precision` sets, as entered without it |
+| `select` | The option's label, or the stored value when the option cannot be looked up |
+| `relation` | The target Subject's display name |
+| `boolean` | "Yes" or "No", in the page's language |
+| `date` | In the page's language, to the date's precision, e.g. `Jun 15, 2025` |
+| `dateTime` | In the page's language, in UTC |
+| `edtf` | In words, as written, or both, as `showAs` sets |
+| `monolingualText` | The text, without its language |
+| Types from other extensions | As the extension's Property Type writes them |
+
+The text is not wikitext: wrap it in `mw.text.nowiki()` before returning it in wikitext.
+
+#### Errors
+
+Raises a Lua error only when `subjectId` is missing or not a string.
+
+#### Expensive
+
+Every call counts as an expensive parser function.
+
+## Lua Views
+
+A Layout with the View Type `lua` renders its Views through a Lua module. Its `module` setting names the module,
+as `{{#invoke}}` does:
+
+```json
+{
+	"schema": "Company",
+	"type": "lua",
+	"displayRules": [ { "property": "Founded at" }, { "property": "Products" } ],
+	"settings": { "module": "CompanyCard" }
+}
+```
+
+[`{{#view}}`](parser-functions.md#view) with that Layout calls the module's `view` function and shows what it
+returns, as `{{#invoke:CompanyCard|view|subject=…|layout=…}}` would. The function gets the Subject ID in
+`frame.args.subject` and the Layout name in `frame.args.layout`:
+
+```lua
+local nw = require( 'mw.neowiki' )
+local p = {}
+
+function p.view( frame )
+    local subject = nw.getSubject( frame.args.subject )
+    local statements = nw.getViewStatements( frame.args.subject, frame.args.layout )
+    if not subject or not statements then
+        return ''
+    end
+
+    local lines = { "'''" .. mw.text.nowiki( subject.label ) .. "'''" }
+    for _, statement in ipairs( statements ) do
+        local values = table.concat( statement.values, ', ' )
+        table.insert( lines, '* ' .. mw.text.nowiki( statement.property ) .. ': ' .. mw.text.nowiki( values ) )
+    end
+    return table.concat( lines, '\n' )
+end
+
+return p
+```
+
+The module runs when the page is parsed, reading under the same [permissions](#permissions) as any module, so
+the View shows without JavaScript. On a wiki where the library is
+[removed](../operations/restricted-content.md#removing-the-lua-library), the Layout shows as an infobox instead.
+
 ## Subject table format
 
 Subject tables returned by `getMainSubject`, `getSubject`, and `getSubjects` have this
@@ -440,10 +529,10 @@ empty table, a relation to such a Subject shows the Subject ID as its label, and
 
 ## Performance
 
-Each of these counts as an expensive parser function (against the page's expensive function limit):
-`nw.query`, `nw.sparqlQuery`, `nw.getSchema`, and `nw.getSubject` on every call; `nw.getValue`,
-`nw.getAll`, `nw.getMainSubject`, and `nw.getSubjects` only when passed a `page`/`subject`
-option or page name. Reads of the current page do not count.
+Each of these counts as an expensive parser function (against the page's expensive function limit): `nw.query`,
+`nw.sparqlQuery`, `nw.getSchema`, `nw.getViewStatements`, and `nw.getSubject` on every call;
+`nw.getValue`, `nw.getAll`, `nw.getMainSubject`, and `nw.getSubjects` only when passed a `page`/`subject` option or
+page name. Reads of the current page do not count.
 
 ## Related Documentation
 

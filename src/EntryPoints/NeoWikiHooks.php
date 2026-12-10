@@ -50,6 +50,7 @@ use NullIndexField;
 use ProfessionalWiki\NeoWiki\Application\Rdf\RdfPageProjector;
 use ProfessionalWiki\NeoWiki\Application\SchemaLookup;
 use ProfessionalWiki\NeoWiki\Application\ControlledSubjectRules;
+use ProfessionalWiki\NeoWiki\Application\LayoutLookup;
 use ProfessionalWiki\NeoWiki\Application\Search\SubjectSearchHit;
 use ProfessionalWiki\NeoWiki\Application\SubjectPermissionHints;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\BackendFailureMessage;
@@ -612,6 +613,7 @@ class NeoWikiHooks {
 	 */
 	public static function onParserOptionsRegister( array &$defaults, array &$inCacheKey, array &$lazyOptions ): void {
 		ParserAuthority::registerAccessClassOption( $defaults, $inCacheKey );
+		PreviewedLayoutParserOption::register( $defaults );
 	}
 
 	/**
@@ -639,7 +641,11 @@ class NeoWikiHooks {
 		$parser->setFunctionHook(
 			'view',
 			static function ( Parser $parser, string ...$args ): string|array {
-				$parserFunction = new ViewParserFunction( NeoWikiExtension::getInstance()->newPageSubjectsLookup() );
+				$parserFunction = new ViewParserFunction(
+					NeoWikiExtension::getInstance()->newPageSubjectsLookup(),
+					NeoWikiExtension::getInstance()->rendersLuaViews(),
+					static fn ( Parser $parser ): LayoutLookup => NeoWikiExtension::getInstance()->newParseTimeLayoutLookup( $parser )
+				);
 				return $parserFunction->handle( $parser, ...$args );
 			}
 		);

@@ -28,14 +28,16 @@
 					@leave-cancelled="makeLive"
 				>
 					<div v-show="openedDefinition === undefined">
-						<div class="ext-neowiki-layout-editor__metadata">
-							<span class="ext-neowiki-layout-editor__metadata-item">
-								<span class="ext-neowiki-layout-editor__metadata-label">
-									{{ $i18n( 'neowiki-layout-editor-view-type' ).text() }}
-								</span>
-								{{ initialLayout.getType() }}
-							</span>
-						</div>
+						<ViewTypeFields
+							class="ext-neowiki-layout-editor__view-type"
+							:view-type="viewType"
+							:view-types="viewTypes"
+							:module="luaModule"
+							:module-error="moduleError"
+							@update:view-type="onViewTypeSelected"
+							@update:module="onModuleInput"
+							@update:module-found="luaModuleFound = $event"
+						/>
 
 						<div class="ext-neowiki-layout-editor__description">
 							<CdxField :optional="true">
@@ -82,6 +84,7 @@
 
 		<LayoutPreview
 			:layout="previewedLayout"
+			:shows-view="showsView"
 			:hovered-property="draggedOrder?.property ?? hoveredProperty"
 			:selected-property="selectedProperty"
 			@hover="hoveredProperty = $event"
@@ -99,6 +102,7 @@ import { CdxField, CdxMessage, CdxTextArea } from '@wikimedia/codex';
 import EditorPanes, { type StartPaneOptions } from '@/components/common/EditorPanes.vue';
 import DisplayRuleList, { type DisplayRuleListExposes, type DraggedOrder, type PreviewMarks } from './DisplayRuleList.vue';
 import LayoutPreview from './LayoutPreview.vue';
+import ViewTypeFields from './ViewTypeFields.vue';
 import DisplayRuleEditor, { type DisplayRuleEditorExposes } from './DisplayRuleEditor.vue';
 import { attributesAfterPatch, rulesInEffect as rulesInEffectFor, rulesAfterSettingDisplayAttributes } from './displayRuleEditing.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
@@ -106,6 +110,8 @@ import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Rel
 import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
+import { LUA_VIEW_TYPE, lacksLuaModule, luaModuleOf, selectableViewTypes, settingsWithLuaModule } from '@/presentation/viewTypeChoices.ts';
+import type { SaveBlocker } from '@/components/common/SaveBlocker.ts';
 
 // The preview takes the rest of the dialog, which is as wide as Views of any View Type need.
 const SETTINGS_PANE_SIZE: Omit<StartPaneOptions, 'resizeLabel'> = {
@@ -127,11 +133,14 @@ const displayRuleList = ref<DisplayRuleListExposes | null>( null );
 const displayRuleEditor = ref<DisplayRuleEditorExposes | null>( null );
 
 const componentRegistry = NeoWikiServices.getComponentRegistry();
+const viewTypeRegistry = NeoWikiServices.getViewTypeRegistry();
 
 const schemaRepo = NeoWikiServices.getSchemaRepository();
 const schemaStore = useSchemaStore();
 
 const description = ref( props.initialLayout.getDescription() );
+const viewType = ref( props.initialLayout.getType() );
+const luaModule = ref( luaModuleOf( props.initialLayout.getSettings() ) );
 const currentDisplayRules = shallowRef<DisplayRule[]>( [ ...props.initialLayout.getDisplayRules() ] );
 const schemaProperties = shallowRef<PropertyDefinition[]>( [] );
 const targetingDependentSubjects = shallowRef<PropertyName[]>( [] );
@@ -158,6 +167,8 @@ async function fetchSchemaProperties( schemaName: string ): Promise<void> {
 watch( () => props.initialLayout, ( layout ) => {
 	openedProperty.value = null;
 	description.value = layout.getDescription();
+	viewType.value = layout.getType();
+	luaModule.value = luaModuleOf( layout.getSettings() );
 	currentDisplayRules.value = [ ...layout.getDisplayRules() ];
 	fetchSchemaProperties( layout.getSchema() );
 }, { immediate: true } );
@@ -172,14 +183,38 @@ function onDisplayRulesChanged( rules: DisplayRule[] ): void {
 	emit( 'change' );
 }
 
+const viewTypes = computed( (): string[] => selectableViewTypes( viewTypeRegistry, props.initialLayout.getType() ) );
+
+const moduleError = computed( (): string => lacksLuaModule( viewType.value, luaModule.value ) ?
+	mw.msg( 'neowiki-layout-lua-module-required' ) :
+	'' );
+
+const saveBlocker = (): SaveBlocker | null => moduleError.value === '' ? null : { message: moduleError.value };
+
+function onViewTypeSelected( selected: string ): void {
+	viewType.value = selected;
+	emit( 'change' );
+}
+
+function onModuleInput( module: string ): void {
+	luaModule.value = module;
+	emit( 'change' );
+}
+
+const settings = computed( (): Record<string, unknown> => settingsWithLuaModule(
+	viewType.value,
+	luaModule.value,
+	props.initialLayout.getSettings()
+) );
+
 function layoutWith( rules: DisplayRule[] ): Layout {
 	return new Layout(
 		props.initialLayout.getName(),
 		props.initialLayout.getSchema(),
-		props.initialLayout.getType(),
+		viewType.value,
 		description.value,
 		rules,
-		props.initialLayout.getSettings()
+		settings.value
 	);
 }
 
@@ -187,6 +222,11 @@ const currentLayout = computed( (): Layout => layoutWith( currentDisplayRules.va
 
 // While a row is dragged, the preview shows the order dropping it there would give, before the drop commits it.
 const draggedOrder = shallowRef<DraggedOrder | null>( null );
+
+const luaModuleFound = ref( false );
+
+// A Lua View is rendered only through a module the lookup found, not for each name typed on the way to one.
+const showsView = computed( (): boolean => viewType.value !== LUA_VIEW_TYPE || luaModuleFound.value );
 
 const previewedLayout = computed( (): Layout =>
 	draggedOrder.value === null ? currentLayout.value : layoutWith( draggedOrder.value.rules ) );
@@ -303,10 +343,12 @@ function sameAttributes( some: Record<string, unknown>, others: Record<string, u
 
 export interface LayoutEditorExposes {
 	getLayout: () => Layout;
+	saveBlocker: () => SaveBlocker | null;
 }
 
 defineExpose( {
-	getLayout: (): Layout => currentLayout.value
+	getLayout: (): Layout => currentLayout.value,
+	saveBlocker
 } );
 </script>
 
@@ -334,18 +376,8 @@ defineExpose( {
 		margin-block-end: @spacing-100;
 	}
 
-	&__metadata {
-		display: flex;
+	&__view-type {
 		margin-block-end: @spacing-100;
-	}
-
-	&__metadata-item {
-		display: inline-flex;
-		gap: @spacing-50;
-	}
-
-	&__metadata-label {
-		color: @color-subtle;
 	}
 
 	&__display-rules {

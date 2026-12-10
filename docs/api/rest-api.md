@@ -96,6 +96,8 @@ A Layout defines how a Subject is displayed. To create, change, or delete one, u
 |---|---|
 | `GET /neowiki/v0/layouts` | List Layouts. [Cursor-paginated](#cursor-pagination) with `limit` and `cursor`. |
 | `GET /neowiki/v0/layout/{layoutName}` | Fetch a Layout by name. |
+| `GET /neowiki/v0/lua-view-modules` | List the Lua modules a Layout of the [`lua` View Type](../authoring/lua-api.md#lua-views) can name: those that export a `view` function, by name without the namespace, in title order. Query: `search` (start of the name), `limit` (1–50, default 10). Modules you may not read are left out; on a wiki without Lua the list is empty. |
+| `POST /neowiki/v0/layout/{layoutName}/preview` | Render a View of a Layout of the [`lua` View Type](../authoring/lua-api.md#lua-views) as sent, without saving it. Body `subjectId` and `layout`, the JSON a Layout page holds. Returns `{html, modules, moduleStyles}`: the View, and the ResourceLoader modules and style modules it needs. Reads as the caller, and renders on the page hosting the Subject where the caller may read it, otherwise on the Layout page. Answers `400` for a Layout of another View Type, or on a wiki without Lua. |
 
 ### Mappings
 

@@ -14,7 +14,7 @@ reading ([Permissions](../api/rest-api.md#permissions)).
 | Surface | Gate | A denied reader gets |
 |---|---|---|
 | Subject, subject-label search, Schema, Layout, Mapping and RDF reads over [REST](../api/rest-api.md#permissions) | The storing page's `read` | Absent data, never `403` |
-| `{{#view}}` | The storing page's `read`, per viewer over REST | Nothing rendered |
+| `{{#view}}` | The storing page's `read`, per viewer over REST; with a Layout of the [`lua` View Type](../authoring/lua-api.md#lua-views), as the parsing user | Nothing rendered |
 | Links in Recent changes and watchlists to a page titled by a Subject id, which show its Main Subject's label | The linked page's `read`, per viewer | The page title |
 | `{{#neowiki_value}}`, `{{#subject_label}}` and the `nw.` accessors | The storing page's `read`, as the parsing user | Empty output, `nil`, or an empty table |
 | `{{#cypher_raw}}`, `{{#sparql_raw}}`, `nw.query`, `nw.sparqlQuery` | The parsing user's [`neowiki-query`](../api/query-api.md#permissions), a whole-store read | An error box; in Lua, no results |
@@ -52,7 +52,8 @@ $wgNeoWikiEnableLua = false;
 
 `require('mw.neowiki')` then fails like any missing module, so a page whose module uses the library shows a script
 error and joins the pages-with-script-errors category. A module can still reach the parser functions through
-`frame:preprocess`, under the same gates as in wikitext.
+`frame:preprocess`, under the same gates as in wikitext. A `{{#view}}` with a Layout of the `lua` View Type shows an
+infobox instead, fetched per viewer.
 
 ## Where the protection stops
 
@@ -61,7 +62,8 @@ error and joins the pages-with-script-errors category. A module can still reach 
 - **Per-account `read` is unsupported.** Parse-time output is cached per the reader's groups and wiki-level rights:
   exact for private wikis, namespace lockdowns, `$wgWhitelistRead` and group-configured ACL extensions, wrong for a
   hook granting `read` per account, IP or session, where a cached page can show one reader's data to another.
-  Render Subjects through `{{#view}}` there; it fetches per viewer.
+  Render Subjects through `{{#view}}` there and [remove the Lua library](#removing-the-lua-library), so that every View
+  fetches per viewer.
 - **Stores and dumps hold restricted content in full.** Restricting a page removes nothing from a graph store, and a
   rebuild reprojects it; deleting the page does remove it. Do not expose a SPARQL store directly, and treat a
   [bulk dump](../api/rdf-export.md#bulk-dump) and any store backup as readable by whoever can reach it.

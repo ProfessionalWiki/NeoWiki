@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\RedHerb;
 
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
 use ProfessionalWiki\NeoWiki\Domain\Validation\Severity;
@@ -82,6 +83,20 @@ class ColorType implements PropertyType {
 
 	public function searchText( NeoValue $value, ?PropertyDefinition $definition ): array {
 		return $value instanceof StringValue ? $value->strings : [];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		if ( !$value instanceof StringValue || !$definition instanceof ColorProperty ) {
+			return $context->plainText( $value );
+		}
+
+		return array_map(
+			static fn ( string $color ): string => ColorCode::format( $color, $definition->getCodeNotation() ),
+			$value->strings
+		);
 	}
 
 }

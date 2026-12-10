@@ -17,6 +17,7 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\Permissions\UltimateAuthority;
+use MediaWiki\Registration\ExtensionRegistry;
 use MediaWiki\Rest\Response;
 use MediaWiki\Revision\RevisionRecord;
 use MediaWiki\Session\CsrfTokenSet;
@@ -103,11 +104,18 @@ use ProfessionalWiki\NeoWiki\Application\SubjectPermissionHints;
 use ProfessionalWiki\NeoWiki\Application\PageReadAuthorizer;
 use ProfessionalWiki\NeoWiki\Application\ReadAuthorizedSubjectLookup;
 use ProfessionalWiki\NeoWiki\Application\ControlledSubjectRules;
+use ProfessionalWiki\NeoWiki\Application\DependencyRecordingLayoutLookup;
+use ProfessionalWiki\NeoWiki\Application\PreviewedLayoutLookup;
 use ProfessionalWiki\NeoWiki\Application\DependentSubjectBuilder;
 use ProfessionalWiki\NeoWiki\Application\EditConflictCheck;
 use ProfessionalWiki\NeoWiki\Application\DependentSubjectGuard;
 use ProfessionalWiki\NeoWiki\Application\Validation\DependentSubjectValidator;
 use ProfessionalWiki\NeoWiki\Domain\Page\DependentSubjectRules;
+use ProfessionalWiki\NeoWiki\Application\ViewStatementsResolver;
+use ProfessionalWiki\NeoWiki\Domain\Relation\Relation;
+use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectId;
+use ProfessionalWiki\NeoWiki\EntryPoints\Scribunto\ViewStatementsLookup;
+use ProfessionalWiki\NeoWiki\Presentation\ValueTextFormatter;
 use ProfessionalWiki\NeoWiki\Application\SubjectWriteAuthorizer;
 use ProfessionalWiki\NeoWiki\Application\LastEditorPagesRebuilder;
 use ProfessionalWiki\NeoWiki\Application\PageRebuilder;
@@ -167,6 +175,10 @@ use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetPageSubjectsApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetSubjectEditNoticesApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetSchemaApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetLayoutApi;
+use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetLuaViewModulesApi;
+use ProfessionalWiki\NeoWiki\EntryPoints\REST\PreviewLayoutApi;
+use ProfessionalWiki\NeoWiki\EntryPoints\Scribunto\ScribuntoViewFunctionCheck;
+use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\DatabaseLuaViewModuleLookup;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetGraphStoresApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetLayoutSummariesApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\GetMappingSummariesApi;
@@ -196,6 +208,7 @@ use ProfessionalWiki\NeoWiki\EntryPoints\REST\SetSubjectsOrderingApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSubjectApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSubjectUpdateApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
+use ProfessionalWiki\NeoWiki\EntryPoints\PreviewedLayoutParserOption;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedPageReadAuthorizer;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedSubjectAuthorizer;
 use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
@@ -1537,6 +1550,10 @@ class NeoWikiExtension {
 		return MediaWikiServices::getInstance()->getMainConfig()->get( 'NeoWikiEnableLua' ) === true;
 	}
 
+	public function rendersLuaViews(): bool {
+		return ExtensionRegistry::getInstance()->isLoaded( 'Scribunto' ) && $this->isLuaEnabled();
+	}
+
 	public function getPageContentFetcher(): PageContentFetcher {
 		return $this->newPageContentFetcher( $this->getRevisionPolicy() );
 	}
@@ -1612,6 +1629,7 @@ class NeoWikiExtension {
 			subjectFirst: $this->isSubjectFirst(),
 			dataLanguages: $this->getDataLanguages(),
 			enabledPropertyTypes: $this->config->enabledPropertyTypes,
+			luaViews: $this->rendersLuaViews(),
 		);
 	}
 
@@ -2101,12 +2119,54 @@ class NeoWikiExtension {
 	}
 
 	public function getLayoutLookup(): LayoutLookup {
+		return $this->newLayoutLookup( $this->getRequestAuthority() );
+	}
+
+	/**
+	 * Reads Layouts as the user the page is parsed for, recording each Layout named as a template of the page. A
+	 * preview's parse reads the previewed Layout in place of the saved one.
+	 */
+	public function newParseTimeLayoutLookup( Parser $parser ): LayoutLookup {
+		$lookup = new DependencyRecordingLayoutLookup(
+			$this->newLayoutLookup( ParserAuthority::of( $parser ) ),
+			ParserPageDependencyRecorder::forParser( $parser ),
+		);
+		$previewedLayout = PreviewedLayoutParserOption::of( $parser );
+
+		return $previewedLayout === null ? $lookup : new PreviewedLayoutLookup( $previewedLayout, $lookup );
+	}
+
+	public function newViewStatementsLookup( Parser $parser, SubjectResolver $subjectResolver ): ViewStatementsLookup {
+		$authority = ParserAuthority::of( $parser );
+		$schemaResolver = $this->getSchemaResolverFor( $authority );
+		$hostSubjectBuilder = new HostSubjectBuilder( new DependentSubjectRules( $schemaResolver ), $schemaResolver );
+
+		return new ViewStatementsLookup(
+			subjectResolver: $subjectResolver,
+			schemaResolver: $schemaResolver,
+			layoutLookup: $this->newParseTimeLayoutLookup( $parser ),
+			pageDependencyRecorder: ParserPageDependencyRecorder::forParser( $parser ),
+			viewStatementsResolver: new ViewStatementsResolver(
+				$this->getPropertyTypeLookup(),
+				static fn ( SubjectId $id ): bool => $subjectResolver->isNamedAfterHostSubject( $id, $hostSubjectBuilder )
+			),
+			valueTextFormatter: new ValueTextFormatter(
+				propertyTypeLookup: $this->getPropertyTypeLookup(),
+				languageCode: $parser->getTargetLanguage()->getCode(),
+				trueText: $parser->msg( 'neowiki-boolean-true' )->text(),
+				falseText: $parser->msg( 'neowiki-boolean-false' )->text(),
+				relationLabel: static fn ( Relation $relation ): string => $subjectResolver->resolveRelationLabel( $relation ),
+			),
+		);
+	}
+
+	private function newLayoutLookup( Authority $authority ): LayoutLookup {
 		return new WikiPageLayoutLookup(
 			pageContentFetcher: $this->getPageContentFetcher(),
-			authority: $this->getRequestAuthority(),
+			authority: $authority,
 			layoutDeserializer: $this->getLayoutPersistenceDeserializer(),
 			titleFactory: MediaWikiServices::getInstance()->getTitleFactory(),
-			readAuthorizer: $this->newPageReadAuthorizer( $this->getRequestAuthority() ),
+			readAuthorizer: $this->newPageReadAuthorizer( $authority ),
 		);
 	}
 
@@ -2477,6 +2537,30 @@ class NeoWikiExtension {
 
 	public static function newGetLayoutApi(): GetLayoutApi {
 		return new GetLayoutApi();
+	}
+
+	public static function newGetLuaViewModulesApi(): GetLuaViewModulesApi {
+		$extension = self::getInstance();
+
+		return new GetLuaViewModulesApi(
+			$extension->rendersLuaViews() ? new DatabaseLuaViewModuleLookup(
+				connectionProvider: MediaWikiServices::getInstance()->getConnectionProvider(),
+				readAuthorizer: $extension->newPageReadAuthorizer( $extension->getRequestAuthority() ),
+				viewFunctionCheck: new ScribuntoViewFunctionCheck(
+					MediaWikiServices::getInstance()->getParserFactory(),
+					MediaWikiServices::getInstance()->getMainWANObjectCache(),
+					ScribuntoViewFunctionCheck::scribuntoEngineFactory(),
+				),
+			) : null
+		);
+	}
+
+	public static function newPreviewLayoutApi(): PreviewLayoutApi {
+		return new PreviewLayoutApi(
+			layoutDeserializer: self::getInstance()->getLayoutPersistenceDeserializer(),
+			pageIdentifiersLookup: self::getInstance()->getPageIdentifiersLookup(),
+			rendersLuaViews: self::getInstance()->rendersLuaViews(),
+		);
 	}
 
 	public static function newGetSchemaNamesApi(): GetSchemaNamesApi {

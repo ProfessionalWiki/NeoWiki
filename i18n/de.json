@@ -429,8 +429,6 @@
 	"neowiki-layout-creator-name-required": "Bitte gib einen Layoutnamen ein.",
 	"neowiki-layout-creator-name-taken": "Ein Layout mit diesem Namen ist bereits vorhanden.",
 	"neowiki-layout-creator-schema-field": "Schema",
-	"neowiki-layout-creator-view-type-field": "Ansichtstyp",
-	"neowiki-layout-creator-view-type-placeholder": "Ansichtstyp auswählen",
 	"neowiki-layout-creator-save": "Layout erstellen",
 	"neowiki-layout-creator-success": "Layout „$1“ erstellt",
 	"neowiki-layout-creator-error": "Das Layout „$1“ konnte nicht erstellt werden.",

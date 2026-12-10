@@ -56,6 +56,7 @@
 			>
 				<component
 					:is="viewComponent"
+					v-if="showsView"
 					:subject-id="previewedSubjectId"
 					:can-edit-subject="false"
 					:layout="props.layout"
@@ -89,6 +90,7 @@ const VIEW_CONTROLS = 'button, input, select, textarea, summary';
 
 const props = defineProps<{
 	layout: Layout;
+	showsView: boolean;
 	hoveredProperty: string | null;
 	selectedProperty: string | null;
 }>();

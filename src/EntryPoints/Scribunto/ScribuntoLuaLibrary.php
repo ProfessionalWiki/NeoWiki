@@ -8,6 +8,7 @@ use Exception;
 use InvalidArgumentException;
 use MediaWiki\Extension\Scribunto\Engines\LuaCommon\LibraryBase;
 use MediaWiki\Extension\Scribunto\Engines\LuaCommon\LuaError;
+use ProfessionalWiki\NeoWiki\Application\SubjectResolver;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaReference;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application\Exception\QueryException;
@@ -23,14 +24,15 @@ class ScribuntoLuaLibrary extends LibraryBase {
 
 	private ?SubjectDataLookup $subjectDataLookup = null;
 	private ?SchemaLuaSerializer $schemaLuaSerializer = null;
+	private ?SubjectResolver $subjectResolver = null;
+
+	private ?ViewStatementsLookup $viewStatementsLookup = null;
 	private ?CypherQueryRunner $cypherQueryRunner = null;
 	private ?SparqlQueryRunner $sparqlQueryRunner = null;
 
 	private function getSubjectDataLookup(): SubjectDataLookup {
 		if ( $this->subjectDataLookup === null ) {
-			$this->subjectDataLookup = new SubjectDataLookup(
-				NeoWikiExtension::getInstance()->newSubjectResolver( $this->getParser() ),
-			);
+			$this->subjectDataLookup = new SubjectDataLookup( $this->getSubjectResolver() );
 		}
 
 		return $this->subjectDataLookup;
@@ -41,6 +43,24 @@ class ScribuntoLuaLibrary extends LibraryBase {
 			$this->schemaLuaSerializer = new SchemaLuaSerializer();
 		}
 		return $this->schemaLuaSerializer;
+	}
+
+	/**
+	 * One per parse, shared by the functions reading Subjects, as it holds each page's Subjects once read.
+	 */
+	private function getSubjectResolver(): SubjectResolver {
+		$this->subjectResolver ??= NeoWikiExtension::getInstance()->newSubjectResolver( $this->getParser() );
+
+		return $this->subjectResolver;
+	}
+
+	private function getViewStatementsLookup(): ViewStatementsLookup {
+		$this->viewStatementsLookup ??= NeoWikiExtension::getInstance()->newViewStatementsLookup(
+			$this->getParser(),
+			$this->getSubjectResolver()
+		);
+
+		return $this->viewStatementsLookup;
 	}
 
 	private function getCypherQueryRunner(): CypherQueryRunner {
@@ -67,6 +87,7 @@ class ScribuntoLuaLibrary extends LibraryBase {
 			'getSubject' => [ $this, 'getSubject' ],
 			'getSubjects' => [ $this, 'getSubjects' ],
 			'getSchema' => [ $this, 'getSchema' ],
+			'getViewStatements' => [ $this, 'getViewStatements' ],
 		];
 
 		$neo4jFunctions = NeoWikiExtension::getInstance()->getNeo4jPlugin()?->getLuaLibraryFunctionNames() ?? [];
@@ -193,6 +214,15 @@ class ScribuntoLuaLibrary extends LibraryBase {
 		}
 
 		return [ $this->getSchemaLuaSerializer()->toLuaTable( $schema ) ];
+	}
+
+	public function getViewStatements( ?string $subjectId = null, ?string $layoutName = null ): array {
+		$this->checkType( 'mw.neowiki.getViewStatements', 1, $subjectId, 'string' );
+		$this->checkTypeOptional( 'mw.neowiki.getViewStatements', 2, $layoutName, 'string', null );
+
+		$this->incrementExpensiveFunctionCount();
+
+		return [ $this->getViewStatementsLookup()->getViewStatements( $subjectId, $layoutName ) ];
 	}
 
 }

@@ -8,6 +8,8 @@ import { SchemaRepository } from '@/application/SchemaRepository.ts';
 import { SubjectRepository } from '@/domain/SubjectRepository.ts';
 import { SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts';
+import type { LuaViewPreviewer } from '@/application/LuaViewPreviewer.ts';
+import type { LuaViewModuleSearch } from '@/application/LuaViewModuleSearch.ts';
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import { EdtfReadings } from '@/presentation/EdtfReadings.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
@@ -31,6 +33,8 @@ export enum Service { // TODO: make private
 	ViewTypeRegistry = 'ViewTypeRegistry',
 	LayoutPermissionHints = 'LayoutPermissionHints',
 	LayoutRepository = 'LayoutRepository',
+	LuaViewPreviewer = 'LuaViewPreviewer',
+	LuaViewModuleSearch = 'LuaViewModuleSearch',
 	MappingPermissionHints = 'MappingPermissionHints'
 }
 
@@ -60,6 +64,8 @@ export class NeoWikiServices {
 			[ Service.ViewTypeRegistry ]: neoWiki.getViewTypeRegistry(),
 			[ Service.LayoutPermissionHints ]: neoWiki.newLayoutPermissionHints(),
 			[ Service.LayoutRepository ]: neoWiki.getLayoutRepository(),
+			[ Service.LuaViewPreviewer ]: neoWiki.getLuaViewPreviewer(),
+			[ Service.LuaViewModuleSearch ]: neoWiki.getLuaViewModuleSearch(),
 			[ Service.MappingPermissionHints ]: neoWiki.newMappingPermissionHints(),
 		};
 	}
@@ -114,6 +120,14 @@ export class NeoWikiServices {
 
 	public static getLayoutPermissionHints(): LayoutPermissionHints {
 		return inject( Service.LayoutPermissionHints ) as LayoutPermissionHints;
+	}
+
+	public static getLuaViewModuleSearch(): LuaViewModuleSearch {
+		return inject( Service.LuaViewModuleSearch ) as LuaViewModuleSearch;
+	}
+
+	public static getLuaViewPreviewer(): LuaViewPreviewer {
+		return inject( Service.LuaViewPreviewer ) as LuaViewPreviewer;
 	}
 
 	public static getLayoutRepository(): LayoutRepository {

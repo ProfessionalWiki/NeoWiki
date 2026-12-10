@@ -3,7 +3,7 @@ import type { Schema } from '@/domain/Schema';
 import type { Subject } from '@/domain/Subject';
 import type { SubjectId } from '@/domain/SubjectId';
 import type { Layout } from '@/domain/Layout';
-import { RelationValue, type Value } from '@/domain/Value';
+import { isValueEmpty, RelationValue, type Value } from '@/domain/Value';
 import { isNamedAfterHostSubject } from '@/domain/dependentSubjects';
 
 export interface ResolvedProperty {
@@ -47,7 +47,7 @@ export function resolveAllNonEmptyProperties( schema: Schema, subject: Subject )
 		}
 
 		const value = subject.getStatementValue( propertyDefinition.name );
-		if ( value !== undefined ) {
+		if ( value !== undefined && !isValueEmpty( value ) ) {
 			result.push( { propertyDefinition, value } );
 		}
 	}
@@ -84,7 +84,7 @@ function resolveByDisplayRules(
 		}
 
 		const value = subject.getStatementValue( rule.property );
-		if ( value === undefined ) {
+		if ( value === undefined || isValueEmpty( value ) ) {
 			continue;
 		}
 

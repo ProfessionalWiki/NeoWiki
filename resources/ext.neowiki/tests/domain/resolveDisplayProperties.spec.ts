@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { resolveDisplayProperties } from '@/domain/resolveDisplayProperties';
-import { DEFAULT_SUBJECT_ID, newSubject, newSchema } from '@/TestHelpers';
+import { DEFAULT_SUBJECT_ID, DEFAULT_TEST_SCHEMA_NAME, newSubject, newSchema } from '@/TestHelpers';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList';
 import { StatementList } from '@/domain/StatementList';
 import { Statement } from '@/domain/Statement';
@@ -31,7 +33,92 @@ function findNoSubject(): Subject | undefined {
 	return undefined;
 }
 
+interface VectorStatement {
+	property: string;
+	type: 'text' | 'number' | 'relation';
+	value: string[] | number;
+}
+
+interface ViewStatementVector {
+	case: string;
+	statements: VectorStatement[];
+	layout: { forTheSubjectsSchema: boolean; displayRules: string[] } | null;
+	shown: string[];
+}
+
+/**
+ * The shared vectors in tests/vectors/view-statements.json, which the PHP suite runs against nw.getViewStatements, so
+ * a View shows the same properties in the browser and in Lua.
+ */
+const vectors = JSON.parse( readFileSync(
+	// Vitest runs from resources/ext.neowiki, so the extension root is two levels up.
+	resolve( process.cwd(), '../../tests/vectors/view-statements.json' ),
+	'utf8',
+) ) as {
+	properties: { name: string; type: VectorStatement[ 'type' ] }[];
+	namedAfterHostSubject: string[];
+	cases: ViewStatementVector[];
+};
+
+function vectorSchema(): ReturnType<typeof newSchema> {
+	return newSchema( {
+		properties: new PropertyDefinitionList( vectors.properties.map( ( { name, type } ) => {
+			switch ( type ) {
+				case 'number':
+					return newNumberProperty( { name } );
+				case 'relation':
+					return newRelationProperty( { name } );
+				default:
+					return newTextProperty( { name } );
+			}
+		} ) ),
+	} );
+}
+
+function vectorStatement( { property, type, value }: VectorStatement ): Statement {
+	switch ( type ) {
+		case 'number':
+			return new Statement( new PropertyName( property ), type, newNumberValue( value as number ) );
+		case 'relation':
+			return new Statement(
+				new PropertyName( property ),
+				type,
+				new RelationValue( ( value as string[] ).map( ( id ) => newRelation( undefined, id ) ) ),
+			);
+		default:
+			return new Statement( new PropertyName( property ), type, newStringValue( value as string[] ) );
+	}
+}
+
+function vectorLayout( layout: ViewStatementVector[ 'layout' ] ): Layout | undefined {
+	return layout === null ? undefined : new Layout(
+		'Card',
+		layout.forTheSubjectsSchema ? DEFAULT_TEST_SCHEMA_NAME : 'OtherSchema',
+		'infobox',
+		'',
+		layout.displayRules.map( ( property ) => ( { property: new PropertyName( property ) } ) ),
+		{},
+	);
+}
+
+/**
+ * A read names a Subject after its Host Subject by giving it one.
+ */
+function findVectorSubject( id: SubjectId ): Subject {
+	const host = { id: 's1host111111111', schemaName: 'Company', displayName: 'ACME', displayNameIsGenerated: false, hostSubject: null };
+
+	return newSubject( { id, label: null, hostSubject: vectors.namedAfterHostSubject.includes( id.text ) ? host : null } );
+}
+
 describe( 'resolveDisplayProperties', () => {
+
+	it.each( vectors.cases )( 'shows $case', ( vector: ViewStatementVector ) => {
+		const subject = newSubject( { statements: new StatementList( vector.statements.map( vectorStatement ) ) } );
+
+		const result = resolveDisplayProperties( vectorSchema(), subject, vectorLayout( vector.layout ), findVectorSubject );
+
+		expect( result.map( ( r ) => r.propertyDefinition.name.toString() ) ).toEqual( vector.shown );
+	} );
 
 	it( 'returns all non-empty properties in schema order when no view is given', () => {
 		const schema = newSchema( {

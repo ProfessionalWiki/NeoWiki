@@ -27,7 +27,7 @@ class WikiPageLayoutLookupTest extends MediaWikiIntegrationTestCase {
 		$fetcher = $this->createMock( PageContentFetcher::class );
 		$fetcher->expects( $this->never() )->method( 'getPageContent' );
 
-		$lookup = $this->newLookup( canRead: false, fetcher: $fetcher );
+		$lookup = $this->newLookup( canRead: false, fetcher: $fetcher, inLayoutNamespace: true );
 
 		$this->assertNull( $lookup->getLayout( new LayoutName( 'Person card' ) ) );
 	}
@@ -36,14 +36,26 @@ class WikiPageLayoutLookupTest extends MediaWikiIntegrationTestCase {
 		$fetcher = $this->createMock( PageContentFetcher::class );
 		$fetcher->expects( $this->once() )->method( 'getPageContent' )->willReturn( null );
 
-		$lookup = $this->newLookup( canRead: true, fetcher: $fetcher );
+		$lookup = $this->newLookup( canRead: true, fetcher: $fetcher, inLayoutNamespace: true );
 
 		$this->assertNull( $lookup->getLayout( new LayoutName( 'Person card' ) ) );
 	}
 
-	private function newLookup( bool $canRead, PageContentFetcher $fetcher ): WikiPageLayoutLookup {
+	public function testPageOfAnotherNamespaceIsNullAndContentIsNeverFetched(): void {
+		$fetcher = $this->createMock( PageContentFetcher::class );
+		$fetcher->expects( $this->never() )->method( 'getPageContent' );
+
+		$lookup = $this->newLookup( canRead: true, fetcher: $fetcher, inLayoutNamespace: false );
+
+		$this->assertNull( $lookup->getLayout( new LayoutName( 'Person card' ) ) );
+	}
+
+	private function newLookup( bool $canRead, PageContentFetcher $fetcher, bool $inLayoutNamespace ): WikiPageLayoutLookup {
 		$title = $this->createMock( Title::class );
 		$title->method( 'exists' )->willReturn( true );
+		$title->method( 'inNamespace' )->willReturnCallback(
+			static fn ( int $namespace ): bool => $inLayoutNamespace && $namespace === NeoWikiExtension::NS_LAYOUT
+		);
 		$title->method( 'getPrefixedDBkey' )->willReturn( 'Layout:Person_card' );
 
 		$titleFactory = $this->createStub( TitleFactory::class );

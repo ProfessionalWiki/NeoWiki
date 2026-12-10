@@ -6,13 +6,14 @@ namespace ProfessionalWiki\NeoWiki\Tests\TestDoubles;
 
 use LogicException;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
 use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\ValueType;
 
 /**
- * Indexes its values as the Property Definition it was handed, so a test can tell which definition
+ * Indexes and writes its values as the Property Definition it was handed, so a test can tell which definition
  * reached the Property Type.
  */
 class DefinitionReportingPropertyType implements PropertyType {
@@ -49,6 +50,13 @@ class DefinitionReportingPropertyType implements PropertyType {
 		return [
 			$definition === null ? 'no definition' : 'definition of type ' . $definition->getPropertyType()
 		];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		return [ 'definition of type ' . $definition->getPropertyType() ];
 	}
 
 }

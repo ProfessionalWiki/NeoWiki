@@ -57,6 +57,10 @@ class ColorProperty extends PropertyDefinition {
 		return ColorType::NAME;
 	}
 
+	public function getCodeNotation(): string {
+		return $this->codeNotation ?? 'hex';
+	}
+
 	/**
 	 * @return list<string>
 	 */

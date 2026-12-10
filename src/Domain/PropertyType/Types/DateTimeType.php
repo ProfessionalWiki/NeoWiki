@@ -6,6 +6,7 @@ namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 
 use DateTimeImmutable;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\DateTimeProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
@@ -18,6 +19,9 @@ use ProfessionalWiki\NeoWiki\Domain\Value\ValueType;
 class DateTimeType implements PropertyType {
 
 	public const NAME = 'dateTime';
+
+	// The skeleton the browser's Views format with.
+	private const string SKELETON = 'yMMMdjjmmssz';
 
 	public function getTypeName(): string {
 		return self::NAME;
@@ -87,6 +91,24 @@ class DateTimeType implements PropertyType {
 
 	public function searchText( NeoValue $value, ?PropertyDefinition $definition ): array {
 		return $value instanceof StringValue ? $value->strings : [];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		if ( !$value instanceof StringValue ) {
+			return $context->plainText( $value );
+		}
+
+		return array_map(
+			static function ( string $dateTime ) use ( $context ): string {
+				$parsed = DateTimeProperty::parseStrictDateTime( $dateTime );
+
+				return $parsed === null ? $dateTime : $context->dateText( $parsed, self::SKELETON ) ?? $dateTime;
+			},
+			$value->strings
+		);
 	}
 
 }
