@@ -315,7 +315,7 @@
 	"neowiki-layout-editor-view-type": "Label of the View Type select in the Layout creator and editor.",
 	"neowiki-layout-lua-module-field": "Label of the field in the Layout creator and editor that names the Lua module rendering a Layout of the <code>lua</code> View Type.",
 	"neowiki-layout-lua-module-required": "Error under {{msg-mw|neowiki-layout-lua-module-field}} when a Layout of the <code>lua</code> View Type names no module.",
-	"neowiki-layout-lua-module-no-results": "Shown under {{msg-mw|neowiki-layout-lua-module-field}} in place of suggestions when no Lua module of the wiki that exports a <code>view</code> function has a name starting with the text typed. Do not translate <code>view</code>.",
+	"neowiki-layout-lua-module-no-results": "Shown under {{msg-mw|neowiki-layout-lua-module-field}} in place of suggestions when no Lua module of the wiki that exports a <code>view</code> function has a name starting with the text typed.",
 	"neowiki-layout-editor-show-all": "Label for the button that reveals all hidden properties, keeping the existing order of the shown ones.",
 	"neowiki-layout-editor-shown": "Heading in the Layout editor over the properties the Layout shows, followed by how many there are.",
 	"neowiki-layout-editor-hidden": "Heading in the Layout editor over the properties the Layout leaves out, followed by how many there are.",

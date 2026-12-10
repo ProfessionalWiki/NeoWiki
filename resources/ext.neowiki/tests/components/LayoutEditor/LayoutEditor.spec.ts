@@ -68,6 +68,7 @@ describe( 'LayoutEditor', () => {
 
 	afterEach( () => {
 		vi.restoreAllMocks();
+		vi.useRealTimers();
 	} );
 
 	async function mountEditor( layout: Layout ): Promise<VueWrapper> {
@@ -81,7 +82,7 @@ describe( 'LayoutEditor', () => {
 					[ Service.SchemaRepository ]: schemaRepository,
 					[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
 					[ Service.ViewTypeRegistry ]: viewTypes,
-					[ Service.LuaViewModuleSearch ]: { searchLuaViewModules: async () => [] },
+					[ Service.LuaViewModuleSearch ]: { searchLuaViewModules: async ( search: string ) => [ 'MuseumCard' ].filter( ( name ) => name.startsWith( search ) ) },
 				},
 				// The preview reads the wiki's Subjects; what matters here is what the editor hands it and does with
 				// what it reports.
@@ -501,6 +502,24 @@ describe( 'LayoutEditor', () => {
 			await moduleInput( wrapper )!.setValue( 'MuseumTile' );
 
 			expect( editedLayout( wrapper ).getSettings() ).toEqual( { module: 'MuseumTile', columns: 2 } );
+		} );
+
+		it( 'previews the View of a Lua Layout once its module is one the lookup finds', async () => {
+			onAWikiWithLuaViews();
+			vi.useFakeTimers( { toFake: [ 'setTimeout', 'clearTimeout' ] } );
+			const wrapper = await mountEditor( MUSEUM_CARD );
+
+			expect( previewProp( wrapper, 'showsView' ) ).toBe( true );
+
+			await moduleInput( wrapper )!.setValue( 'MuseumTile' );
+			await vi.runAllTimersAsync();
+			await flushPromises();
+
+			expect( previewProp( wrapper, 'showsView' ) ).toBe( false );
+		} );
+
+		it( 'previews the View of a Layout of another View Type', async () => {
+			expect( previewProp( await mountEditor( MUSEUM_OVERVIEW ), 'showsView' ) ).toBe( true );
 		} );
 
 		it( 'blocks saving a Lua Layout while it names no module, saying why', async () => {

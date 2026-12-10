@@ -8,8 +8,11 @@ import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
 
 const MODULES = [ 'Cards', 'CompanyCard', 'Infobox' ];
 
+// As the wiki searches, which also takes the name with the Module namespace typed before it.
 const moduleSearch: LuaViewModuleSearch = {
-	searchLuaViewModules: async ( search, limit ) => MODULES.filter( ( name ) => name.startsWith( search ) ).slice( 0, limit ),
+	searchLuaViewModules: async ( search, limit ) => MODULES
+		.filter( ( name ) => name.startsWith( search.replace( /^Module:/, '' ) ) )
+		.slice( 0, limit ),
 };
 
 // Mounted with the real Codex Lookup, which decides when its menu opens and what a pick writes into the field.
@@ -50,6 +53,11 @@ describe( 'LuaModulePicker', () => {
 
 	function takenModule( wrapper: VueWrapper ): unknown {
 		return ( wrapper.props() as Record<string, unknown> ).modelValue;
+	}
+
+	function lastFound( wrapper: VueWrapper ): unknown {
+		const found = wrapper.emitted( 'update:moduleFound' ) ?? [];
+		return found[ found.length - 1 ]?.[ 0 ];
 	}
 
 	function suggestedModules( wrapper: VueWrapper ): string[] {
@@ -127,6 +135,21 @@ describe( 'LuaModulePicker', () => {
 		} } );
 
 		expect( field( wrapper ).element.value ).toBe( 'CompanyCard' );
+	} );
+
+	it( 'tells that a module it found has the name it is given', async () => {
+		setupMwMock( { config: { wgNamespaceIds: { module: 828 } } } );
+		const wrapper = await mountPicker( 'Module:CompanyCard' );
+
+		expect( lastFound( wrapper ) ).toBe( true );
+	} );
+
+	it( 'tells that no module it found has the name typed', async () => {
+		const wrapper = await mountPicker( 'CompanyCard' );
+
+		await type( wrapper, 'CompanyCar' );
+
+		expect( lastFound( wrapper ) ).toBe( false );
 	} );
 
 	it( 'shows the module it is given', async () => {

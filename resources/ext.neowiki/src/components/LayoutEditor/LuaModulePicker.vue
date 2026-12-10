@@ -14,10 +14,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { CdxLookup } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
+import { luaModulePageName } from '@/presentation/viewTypeChoices.ts';
 
 const SUGGESTION_LIMIT = 10;
 const SEARCH_DELAY_MS = 300;
@@ -29,6 +30,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
 	'update:modelValue': [ module: string ];
+	'update:moduleFound': [ found: boolean ];
 }>();
 
 const moduleSearch = NeoWikiServices.getLuaViewModuleSearch();
@@ -41,6 +43,13 @@ let searchTimer: ReturnType<typeof setTimeout> | undefined;
 
 const menuItems = computed( (): MenuItemData[] =>
 	modules.value.map( ( module ) => ( { label: module, value: module } ) ) );
+
+// The search for a name lists the module of that name first, if there is one.
+watch(
+	() => modules.value.includes( luaModulePageName( props.modelValue ) ),
+	( found ) => emit( 'update:moduleFound', found ),
+	{ immediate: true }
+);
 
 function onInput( text: string ): void {
 	clearTimeout( searchTimer );

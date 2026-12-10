@@ -496,7 +496,7 @@
 	"neowiki-layout-editor-view-type": "View type",
 	"neowiki-layout-lua-module-field": "Lua module",
 	"neowiki-layout-lua-module-required": "Enter the name of a Lua module.",
-	"neowiki-layout-lua-module-no-results": "No Lua module with a view function has this name.",
+	"neowiki-layout-lua-module-no-results": "No matching module found",
 	"neowiki-layout-editor-show-all": "Show all",
 	"neowiki-layout-editor-shown": "Shown",
 	"neowiki-layout-editor-hidden": "Hidden",

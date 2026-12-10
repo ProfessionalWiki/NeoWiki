@@ -19,6 +19,7 @@
 			<LuaModulePicker
 				:model-value="module"
 				@update:model-value="emit( 'update:module', $event )"
+				@update:module-found="emit( 'update:moduleFound', $event )"
 			/>
 			<template #label>
 				{{ $i18n( 'neowiki-layout-lua-module-field' ).text() }}
@@ -44,6 +45,7 @@ const props = defineProps<{
 const emit = defineEmits<{
 	'update:viewType': [ viewType: string ];
 	'update:module': [ module: string ];
+	'update:moduleFound': [ found: boolean ];
 }>();
 
 const menuItems = computed( (): MenuItemData[] =>

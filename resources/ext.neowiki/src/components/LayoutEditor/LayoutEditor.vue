@@ -36,6 +36,7 @@
 							:module-error="moduleError"
 							@update:view-type="onViewTypeSelected"
 							@update:module="onModuleInput"
+							@update:module-found="luaModuleFound = $event"
 						/>
 
 						<div class="ext-neowiki-layout-editor__description">
@@ -83,6 +84,7 @@
 
 		<LayoutPreview
 			:layout="previewedLayout"
+			:shows-view="showsView"
 			:hovered-property="draggedOrder?.property ?? hoveredProperty"
 			:selected-property="selectedProperty"
 			@hover="hoveredProperty = $event"
@@ -108,7 +110,7 @@ import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Rel
 import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
-import { lacksLuaModule, luaModuleOf, selectableViewTypes, settingsWithLuaModule } from '@/presentation/viewTypeChoices.ts';
+import { LUA_VIEW_TYPE, lacksLuaModule, luaModuleOf, selectableViewTypes, settingsWithLuaModule } from '@/presentation/viewTypeChoices.ts';
 import type { SaveBlocker } from '@/components/common/SaveBlocker.ts';
 
 // The preview takes the rest of the dialog, which is as wide as Views of any View Type need.
@@ -220,6 +222,11 @@ const currentLayout = computed( (): Layout => layoutWith( currentDisplayRules.va
 
 // While a row is dragged, the preview shows the order dropping it there would give, before the drop commits it.
 const draggedOrder = shallowRef<DraggedOrder | null>( null );
+
+const luaModuleFound = ref( false );
+
+// A Lua View is rendered only through a module the lookup found, not for each name typed on the way to one.
+const showsView = computed( (): boolean => viewType.value !== LUA_VIEW_TYPE || luaModuleFound.value );
 
 const previewedLayout = computed( (): Layout =>
 	draggedOrder.value === null ? currentLayout.value : layoutWith( draggedOrder.value.rules ) );
