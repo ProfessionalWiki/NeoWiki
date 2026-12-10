@@ -207,15 +207,16 @@ Turtle; Turtle wins when `Accept` names both, and another `format` value returns
 
 The description opens with an `owl:Ontology` named after the wiki (`$wgSitename`), under the licence `$wgRightsUrl`
 names, and versioned by when the newest Schema revision it describes was saved (`owl:versionInfo`,
-`dcterms:modified`). Descriptions are tagged with the wiki's content language.
+`dcterms:modified`). Descriptions, and the names of Schemas and properties without labels, are tagged with the wiki's
+content language.
 
 Each Schema's class (`neo-schema:Person`) is an `rdfs:Class`, with its description, when it has one, as `rdfs:comment`,
-and one language-tagged `rdfs:label` per label of the Schema, or the Schema's name, untagged, when it has none. Each of
-its properties (`Person:Birth_date`) is an `rdf:Property`, with:
+and one language-tagged `rdfs:label` per label of the Schema, or the Schema's name when it has none. Each of its
+properties (`Person:Birth_date`) is an `rdf:Property`, with:
 
 | Predicate | Value |
 |---|---|
-| `rdfs:label` | One language-tagged literal per label (`"Geburtsdatum"@de`), or the property's name, untagged, when it has none |
+| `rdfs:label` | One language-tagged literal per label (`"Geburtsdatum"@de`), or the property's name when it has none |
 | `rdfs:comment` | Its description, when it has one |
 | `rdfs:domain` | Its Schema's class |
 | `rdfs:range` | The datatype its values [project to](#iri-scheme), `xsd:decimal` for `number`, `rdfs:Resource` for `url`, and for a `relation` whose `targetSchemas` names one Schema of this wiki, that Schema's class |

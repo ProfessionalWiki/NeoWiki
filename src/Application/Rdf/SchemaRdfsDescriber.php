@@ -28,8 +28,8 @@ use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 
 /**
  * Describes Schemas in RDF Schema, in the vocabulary the native projection uses: each Schema as a class, and
- * each of its Property Definitions as a property with the Schema as domain. Descriptions are taken to be in the
- * wiki's content language.
+ * each of its Property Definitions as a property with the Schema as domain. Descriptions, and the names of Schemas and
+ * properties without labels, are taken to be in the wiki's content language.
  *
  * The vocabulary IRIs are built once and shared by every quad, which keeps a whole wiki's description small.
  */
@@ -45,7 +45,7 @@ class SchemaRdfsDescriber {
 	private readonly Iri $property;
 	private readonly Iri $string;
 	private readonly Iri $langString;
-	private readonly ?string $descriptionLanguage;
+	private readonly ?string $contentLanguageTag;
 
 	/**
 	 * @var array<string, Iri> Keyed by Property Type name, for the types whose values project to one datatype or class.
@@ -70,7 +70,7 @@ class SchemaRdfsDescriber {
 		$this->langString = $namespaces->rdf( 'langString' );
 		$this->ranges = $this->newRanges();
 		// Lowercase, as the Schemas' label tags are.
-		$this->descriptionLanguage = LanguageTag::isValid( $contentLanguage ) ? strtolower( $contentLanguage ) : null;
+		$this->contentLanguageTag = LanguageTag::isValid( $contentLanguage ) ? strtolower( $contentLanguage ) : null;
 	}
 
 	/**
@@ -159,7 +159,7 @@ class SchemaRdfsDescriber {
 
 		return array_map(
 			fn ( Literal $label ): Quad => $this->quad( $resource, $this->label, $label ),
-			$literals === [] ? [ new Literal( $name, $this->string ) ] : $literals
+			$literals === [] ? [ $this->contentLanguageLiteral( $name ) ] : $literals
 		);
 	}
 
@@ -171,13 +171,13 @@ class SchemaRdfsDescriber {
 			return [];
 		}
 
-		return [ $this->quad( $resource, $this->comment, $this->descriptionLiteral( $description ) ) ];
+		return [ $this->quad( $resource, $this->comment, $this->contentLanguageLiteral( $description ) ) ];
 	}
 
-	private function descriptionLiteral( string $description ): Literal {
-		return $this->descriptionLanguage === null
-			? new Literal( $description, $this->string )
-			: new Literal( $description, $this->langString, $this->descriptionLanguage );
+	private function contentLanguageLiteral( string $text ): Literal {
+		return $this->contentLanguageTag === null
+			? new Literal( $text, $this->string )
+			: new Literal( $text, $this->langString, $this->contentLanguageTag );
 	}
 
 	/**
