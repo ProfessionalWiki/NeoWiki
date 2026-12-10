@@ -4,6 +4,8 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\RedHerb;
 
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\NumberType;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfLiteralFactory;
 use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
 use ProfessionalWiki\NeoWiki\EntryPoints\NeoWikiRegistrar;
@@ -36,6 +38,12 @@ class RedHerbHooks {
 			}
 		);
 		$registrar->addPagePropertyProvider( new StaticPagePropertyProvider() );
+		$registrar->addPagePropertyDeclaration( new PagePropertyDeclaration(
+			key: 'redherb_testProperty',
+			propertyType: NumberType::NAME,
+			multiple: false,
+			labelMessageKey: 'redherb-page-property-testproperty'
+		) );
 		$registrar->addGraphDatabasePlugin( 'redherb', new RedHerbGraphDatabasePlugin() );
 	}
 

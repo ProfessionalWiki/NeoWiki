@@ -190,6 +190,13 @@
 	"neowiki-page-picker-no-results": "Message shown in the page picker dropdown when no pages match the search query.",
 	"neowiki-page-picker-create-hint": "Label of the unpickable option at the bottom of the page picker dropdown, shown while the user has typed nothing, telling them that typing a title offers a page that does not exist yet.",
 	"neowiki-page-picker-create-named": "Label of the option at the bottom of the page picker dropdown that picks a page which does not exist yet. Parameters:\n* $1 - the page title the user typed",
+	"neowiki-page-property-name": "Label of the page metadata holding the full page name, with its namespace, such as \"Help:Installation\". Extensions show it where they list page metadata, such as in a query editor.",
+	"neowiki-page-property-namespaceid": "Label of the page metadata holding the number of the page's namespace, such as 12 for Help. Extensions show it where they list page metadata, such as in a query editor.",
+	"neowiki-page-property-dbkey": "Label of the page metadata holding the page name without its namespace, with underscores for spaces, such as \"Installation_guide\" for \"Help:Installation guide\". Extensions show it where they list page metadata, such as in a query editor.",
+	"neowiki-page-property-creationtime": "Label of the page metadata holding when the page was created. Extensions show it where they list page metadata, such as in a query editor.",
+	"neowiki-page-property-lastupdated": "Label of the page metadata holding when the page was last edited. Extensions show it where they list page metadata, such as in a query editor.",
+	"neowiki-page-property-categories": "Label of the page metadata holding the categories the page is in. Extensions show it where they list page metadata, such as in a query editor.\n{{Identical|Categories}}",
+	"neowiki-page-property-lasteditor": "Label of the page metadata holding the username of whoever last edited the page. Extensions show it where they list page metadata, such as in a query editor.",
 
 	"neowiki-schema-creator-title": "Title of the dialog for creating a new schema while no name is entered. Once one is, {{msg-mw|neowiki-creating-schema}} takes its place.",
 	"neowiki-creating-schema": "Title of the dialog for creating a new schema once a name is entered, the counterpart of {{msg-mw|neowiki-editing-schema}}.\n\nParameters:\n* $1 - the name entered for the new schema",

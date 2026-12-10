@@ -21,8 +21,8 @@ Contribute to NeoWiki:
 - [Property Types](property-types.md) — a new kind of value: its validation, search text, projection, and editing
   and display components.
 - [View Types](view-types.md) — a new visual format for rendering a Subject.
-- [Page Property Providers](page-properties.md) — key/value metadata on the Page node in the graph, and refreshing
-  it without an edit.
+- [Page Property Providers](page-properties.md) — key/value metadata on the Page node in the graph, refreshing it
+  without an edit, and declaring each key's Property Type.
 - [Revision policy](revision-policy.md) — which revision of a page NeoWiki publishes, when your extension decides
   what readers see.
 - [Edit notices](edit-notices.md) — a message shown before a user edits a Subject.

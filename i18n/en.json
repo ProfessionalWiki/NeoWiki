@@ -385,6 +385,13 @@
 	"neowiki-page-picker-no-results": "No pages found",
 	"neowiki-page-picker-create-hint": "Type a title to use a new page",
 	"neowiki-page-picker-create-named": "Use \"$1\" as a new page",
+	"neowiki-page-property-name": "Page name",
+	"neowiki-page-property-namespaceid": "Namespace ID",
+	"neowiki-page-property-dbkey": "Page name without namespace",
+	"neowiki-page-property-creationtime": "Created",
+	"neowiki-page-property-lastupdated": "Last edited",
+	"neowiki-page-property-categories": "Categories",
+	"neowiki-page-property-lasteditor": "Last editor",
 
 	"neowiki-schema-creator-title": "Creating schema",
 	"neowiki-creating-schema": "Creating $1 schema",
