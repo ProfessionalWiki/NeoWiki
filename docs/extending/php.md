@@ -14,6 +14,7 @@ order: 9
 - `newFrontendModuleLoader()` — mount NeoWiki's UI on any page.
 - `newPageRebuilder()` —
   [refresh a page's data without an edit](page-properties.md#refreshing-a-pages-data-without-an-edit).
+- `getPagePropertyDeclarations()` — [the declared Page Properties](page-properties.md#declaring-a-page-property).
 
 Examples: [`src/RedHerbSidebarHook.php`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/src/RedHerbSidebarHook.php) and
 [`src/Specials/SpecialRedHerbSubjectFinder.php`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/src/Specials/SpecialRedHerbSubjectFinder.php).

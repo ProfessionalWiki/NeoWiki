@@ -12,6 +12,8 @@ use ProfessionalWiki\NeoWiki\Domain\EditNotice\SubjectEditNoticeProvider;
 use ProfessionalWiki\NeoWiki\Domain\EditNotice\SubjectEditNoticeProviderRegistry;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePlugin;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePluginRegistry;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclarationRegistry;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProvider;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderRegistry;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
@@ -29,6 +31,7 @@ readonly class NeoWikiRegistrar {
 		private PropertyTypeRegistry $propertyTypeRegistry,
 		private Neo4jValueBuilderRegistry $valueBuilderRegistry,
 		private PagePropertyProviderRegistry $pagePropertyProviderRegistry,
+		private PagePropertyDeclarationRegistry $pagePropertyDeclarationRegistry,
 		private GraphDatabasePluginRegistry $graphDatabasePluginRegistry,
 		private RdfValueMapperRegistry $rdfValueMapperRegistry,
 		private SubjectEditNoticeProviderRegistry $subjectEditNoticeProviderRegistry,
@@ -87,6 +90,13 @@ readonly class NeoWikiRegistrar {
 
 	public function addPagePropertyProvider( PagePropertyProvider $provider ): void {
 		$this->pagePropertyProviderRegistry->addProvider( $provider );
+	}
+
+	/**
+	 * Replaces an earlier declaration of the same key, a built-in Page Property's included.
+	 */
+	public function addPagePropertyDeclaration( PagePropertyDeclaration $declaration ): void {
+		$this->pagePropertyDeclarationRegistry->addDeclaration( $declaration );
 	}
 
 	/**

@@ -7,6 +7,7 @@ namespace ProfessionalWiki\NeoWiki\Tests\Persistence;
 use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageDateTime;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderContext;
 use ProfessionalWiki\NeoWiki\Persistence\CorePagePropertyProvider;
 
@@ -22,6 +23,15 @@ class CorePagePropertyProviderTest extends TestCase {
 			[ 'name', 'namespaceId', 'dbKey', 'creationTime', 'lastUpdated', 'categories', 'lastEditor' ],
 			array_keys( $properties )
 		);
+	}
+
+	public function testDeclaresExactlyThePagePropertiesItProvides(): void {
+		$declaredKeys = array_map(
+			static fn ( PagePropertyDeclaration $declaration ): string => $declaration->key,
+			( new CorePagePropertyProvider() )->getDeclarations()
+		);
+
+		$this->assertEqualsCanonicalizing( array_keys( $this->getPropertiesForContext() ), $declaredKeys );
 	}
 
 	public function testNameMatchesPageTitle(): void {

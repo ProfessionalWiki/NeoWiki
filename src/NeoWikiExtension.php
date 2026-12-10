@@ -83,6 +83,8 @@ use ProfessionalWiki\NeoWiki\Domain\EditNotice\SubjectEditNoticeProviderRegistry
 use ProfessionalWiki\NeoWiki\Infrastructure\MediaWikiEditNoticeMessageRenderer;
 use ProfessionalWiki\NeoWiki\Infrastructure\RequestContextSubjectEditNoticeEnvironment;
 use ProfessionalWiki\NeoWiki\Infrastructure\TitleBasedSubjectEditNoticeContextFactory;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclarationRegistry;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderRegistry;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\CompositeGraphDatabasePlugin;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\FailureIsolatingGraphDatabasePlugin;
@@ -313,6 +315,7 @@ class NeoWikiExtension {
 
 	private PropertyTypeRegistry $propertyTypeRegistry;
 	private PagePropertyProviderRegistry $pagePropertyProviderRegistry;
+	private PagePropertyDeclarationRegistry $pagePropertyDeclarationRegistry;
 	private SubjectEditNoticeProviderRegistry $subjectEditNoticeProviderRegistry;
 	private SourceRegistry $sourceRegistry;
 	private Neo4jValueBuilderRegistry $valueBuilderRegistry;
@@ -512,6 +515,7 @@ class NeoWikiExtension {
 			$this->getPropertyTypeRegistry(),
 			$this->getValueBuilderRegistry(),
 			$this->getPagePropertyProviderRegistry(),
+			$this->getPagePropertyDeclarationRegistry(),
 			$this->getGraphDatabasePluginRegistry(),
 			$this->getRdfValueMapperRegistry(),
 			$this->getSubjectEditNoticeProviderRegistry(),
@@ -683,6 +687,27 @@ class NeoWikiExtension {
 		$this->ensureExtensionsRegistered();
 
 		return $this->pagePropertyProviderRegistry;
+	}
+
+	private function getPagePropertyDeclarationRegistry(): PagePropertyDeclarationRegistry {
+		if ( !isset( $this->pagePropertyDeclarationRegistry ) ) {
+			$this->pagePropertyDeclarationRegistry = new PagePropertyDeclarationRegistry();
+
+			foreach ( ( new CorePagePropertyProvider() )->getDeclarations() as $declaration ) {
+				$this->pagePropertyDeclarationRegistry->addDeclaration( $declaration );
+			}
+		}
+
+		$this->ensureExtensionsRegistered();
+
+		return $this->pagePropertyDeclarationRegistry;
+	}
+
+	/**
+	 * @return array<string, PagePropertyDeclaration> Keys are Page Property keys
+	 */
+	public function getPagePropertyDeclarations(): array {
+		return $this->getPagePropertyDeclarationRegistry()->getDeclarations();
 	}
 
 	/**

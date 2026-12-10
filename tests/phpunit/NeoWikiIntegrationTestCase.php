@@ -25,6 +25,7 @@ use MediaWiki\Tests\User\TempUser\TempUserTestTrait;
 use MediaWiki\Title\Title;
 use MediaWikiIntegrationTestCase;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePlugin;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProvider;
 use ProfessionalWiki\NeoWiki\Domain\Page\Page;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageSubjects;
@@ -60,6 +61,9 @@ class NeoWikiIntegrationTestCase extends MediaWikiIntegrationTestCase {
 
 	/** @var PagePropertyProvider[] */
 	private array $registeredPagePropertyProviders = [];
+
+	/** @var PagePropertyDeclaration[] */
+	private array $registeredPagePropertyDeclarations = [];
 	private ?RevisionPolicy $registeredRevisionPolicy = null;
 
 	/**
@@ -573,6 +577,12 @@ class NeoWikiIntegrationTestCase extends MediaWikiIntegrationTestCase {
 		$this->registerWithNeoWiki();
 	}
 
+	protected function registerPagePropertyDeclarations( PagePropertyDeclaration ...$declarations ): void {
+		array_push( $this->registeredPagePropertyDeclarations, ...$declarations );
+
+		$this->registerWithNeoWiki();
+	}
+
 	/**
 	 * Registers the revision policy through the NeoWikiRegistration hook and rebuilds the singleton, so
 	 * the real wiring hands it to every path that publishes.
@@ -604,18 +614,23 @@ class NeoWikiIntegrationTestCase extends MediaWikiIntegrationTestCase {
 	private function registerWithNeoWiki(): void {
 		$plugins = $this->registeredGraphDatabasePlugins;
 		$providers = $this->registeredPagePropertyProviders;
+		$declarations = $this->registeredPagePropertyDeclarations;
 		$policy = $this->registeredRevisionPolicy;
 		$sources = $this->registeredSources;
 
 		$this->setTemporaryHook(
 			'NeoWikiRegistration',
-			static function ( NeoWikiRegistrar $registrar ) use ( $plugins, $providers, $policy, $sources ): void {
+			static function ( NeoWikiRegistrar $registrar ) use ( $plugins, $providers, $declarations, $policy, $sources ): void {
 				foreach ( $plugins as $name => $plugin ) {
 					$registrar->addGraphDatabasePlugin( $name, $plugin );
 				}
 
 				foreach ( $providers as $provider ) {
 					$registrar->addPagePropertyProvider( $provider );
+				}
+
+				foreach ( $declarations as $declaration ) {
+					$registrar->addPagePropertyDeclaration( $declaration );
 				}
 
 				foreach ( $sources as $key => $source ) {

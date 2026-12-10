@@ -7,6 +7,8 @@ namespace ProfessionalWiki\NeoWiki\Tests\EntryPoints;
 use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePluginRegistry;
 use ProfessionalWiki\NeoWiki\Domain\EditNotice\SubjectEditNoticeProviderRegistry;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclaration;
+use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyDeclarationRegistry;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderRegistry;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyTypeRegistry;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\Types\TextType;
@@ -68,6 +70,22 @@ class NeoWikiRegistrarTest extends TestCase {
 		$this->assertSame( [ $provider ], $providerRegistry->getProviders() );
 	}
 
+	public function testAddPagePropertyDeclarationRegistersInRegistry(): void {
+		$declarationRegistry = new PagePropertyDeclarationRegistry();
+		$registrar = $this->newRegistrar( pagePropertyDeclarationRegistry: $declarationRegistry );
+
+		$declaration = new PagePropertyDeclaration(
+			key: 'myext_reviewState',
+			propertyType: 'text',
+			multiple: true,
+			labelMessageKey: 'myext-page-property-reviewstate'
+		);
+
+		$registrar->addPagePropertyDeclaration( $declaration );
+
+		$this->assertSame( [ 'myext_reviewState' => $declaration ], $declarationRegistry->getDeclarations() );
+	}
+
 	public function testAddGraphDatabasePluginRegistersInRegistryUnderItsName(): void {
 		$pluginRegistry = new GraphDatabasePluginRegistry();
 		$registrar = $this->newRegistrar( graphDatabasePluginRegistry: $pluginRegistry );
@@ -120,6 +138,7 @@ class NeoWikiRegistrarTest extends TestCase {
 		?PropertyTypeRegistry $propertyTypeRegistry = null,
 		?Neo4jValueBuilderRegistry $valueBuilderRegistry = null,
 		?PagePropertyProviderRegistry $pagePropertyProviderRegistry = null,
+		?PagePropertyDeclarationRegistry $pagePropertyDeclarationRegistry = null,
 		?GraphDatabasePluginRegistry $graphDatabasePluginRegistry = null,
 		?RdfValueMapperRegistry $rdfValueMapperRegistry = null,
 		?SubjectEditNoticeProviderRegistry $subjectEditNoticeProviderRegistry = null,
@@ -130,6 +149,7 @@ class NeoWikiRegistrarTest extends TestCase {
 			propertyTypeRegistry: $propertyTypeRegistry ?? new PropertyTypeRegistry(),
 			valueBuilderRegistry: $valueBuilderRegistry ?? new Neo4jValueBuilderRegistry(),
 			pagePropertyProviderRegistry: $pagePropertyProviderRegistry ?? new PagePropertyProviderRegistry(),
+			pagePropertyDeclarationRegistry: $pagePropertyDeclarationRegistry ?? new PagePropertyDeclarationRegistry(),
 			graphDatabasePluginRegistry: $graphDatabasePluginRegistry ?? new GraphDatabasePluginRegistry(),
 			rdfValueMapperRegistry: $rdfValueMapperRegistry ?? new RdfValueMapperRegistry(),
 			subjectEditNoticeProviderRegistry: $subjectEditNoticeProviderRegistry ?? new SubjectEditNoticeProviderRegistry(),

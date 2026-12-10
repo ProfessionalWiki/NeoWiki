@@ -21,6 +21,46 @@ Register with `NeoWikiRegistrar::addPagePropertyProvider()`. Keys from all provi
 last-registered provider winning a collision, so prefix keys with your extension's name. Example:
 [`src/StaticPagePropertyProvider.php`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/src/StaticPagePropertyProvider.php).
 
+## Declaring a Page Property
+
+In your `NeoWikiRegistration` handler, you can declare each Page Property your provider returns, so other extensions
+can show its label and pick an input for its Property Type:
+
+```php
+$registrar->addPagePropertyDeclaration( new PagePropertyDeclaration(
+	key: 'myext_reviewState',
+	propertyType: 'text',
+	multiple: false,
+	labelMessageKey: 'myext-page-property-reviewstate'
+) );
+```
+
+Example: [`src/RedHerbHooks.php`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/src/RedHerbHooks.php).
+`propertyType` names any Property Type a Schema can use. Set `multiple: true` when your provider returns a list of
+values for the key, and return a `dateTime` value as a `PageDateTime`, such as `new PageDateTime( '20250615143000' )`.
+NeoWiki checks neither that the wiki has the declared Property Type nor that your values match it.
+
+NeoWiki declares its built-in Page Properties:
+
+| `key`          | `propertyType` | `multiple` |
+|----------------|----------------|------------|
+| `name`         | `text`         | `false`    |
+| `namespaceId`  | `number`       | `false`    |
+| `dbKey`        | `text`         | `false`    |
+| `creationTime` | `dateTime`     | `false`    |
+| `lastUpdated`  | `dateTime`     | `false`    |
+| `categories`   | `text`         | `true`     |
+| `lastEditor`   | `text`         | `false`    |
+
+Declaring a key again replaces its declaration, a built-in one included: if your extension registers a Property Type for
+users, you can declare `lastEditor` with it.
+
+Read all declarations, keyed by Page Property key:
+
+```php
+$declarations = NeoWikiExtension::getInstance()->getPagePropertyDeclarations();
+```
+
 ## Context
 
 [`PagePropertyProviderContext`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/src/Domain/Page/PagePropertyProviderContext.php) exposes the page id, title,
