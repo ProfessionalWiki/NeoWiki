@@ -49,4 +49,12 @@ interface PropertyType {
 	 */
 	public function searchText( NeoValue $value, ?PropertyDefinition $definition ): array;
 
+	/**
+	 * Each part of the Value as plain text, the way a View shows it under the Property Definition, which holds the
+	 * Display Attributes the View applies. The Value is whatever a Statement of the property holds, of any shape.
+	 *
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array;
+
 }

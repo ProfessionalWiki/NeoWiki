@@ -7,6 +7,8 @@ namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 use EDTF\EdtfFactory;
 use EDTF\EdtfValue;
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\Schema\Property\EdtfShowAs;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\EdtfProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
@@ -76,6 +78,33 @@ class EdtfType implements PropertyType {
 
 	public function searchText( NeoValue $value, ?PropertyDefinition $definition ): array {
 		return $value instanceof StringValue ? $value->strings : [];
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		if ( !$value instanceof StringValue || !$definition instanceof EdtfProperty ) {
+			return $context->plainText( $value );
+		}
+
+		$showAs = $definition->getShowAs() ?? EdtfShowAs::Words;
+
+		return array_map( static fn ( string $edtf ): string => self::edtfText( $edtf, $showAs, $context ), $value->strings );
+	}
+
+	private static function edtfText( string $edtf, EdtfShowAs $showAs, ValueTextContext $context ): string {
+		if ( $showAs === EdtfShowAs::Edtf ) {
+			return $edtf;
+		}
+
+		$words = $context->edtfWords( $edtf );
+
+		if ( $words === null ) {
+			return $edtf;
+		}
+
+		return $showAs === EdtfShowAs::EdtfAndWords ? "$edtf ($words)" : $words;
 	}
 
 }

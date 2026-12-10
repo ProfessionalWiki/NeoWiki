@@ -6,6 +6,7 @@ namespace ProfessionalWiki\NeoWiki\Tests\TestDoubles;
 
 use MediaWiki\Title\Title;
 use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
+use ProfessionalWiki\NeoWiki\Domain\Layout\LayoutName;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaReference;
 
 class NullPageDependencyRecorder implements PageDependencyRecorder {
@@ -14,6 +15,9 @@ class NullPageDependencyRecorder implements PageDependencyRecorder {
 	}
 
 	public function recordDependencyOnSchema( SchemaReference $schema ): void {
+	}
+
+	public function recordDependencyOnLayout( LayoutName $layout ): void {
 	}
 
 }

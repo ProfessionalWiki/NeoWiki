@@ -122,6 +122,22 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 		$this->assertFalse( $this->addedJsConfigVars['wgNeoWikiEnforceValidation'] ?? null );
 	}
 
+	public function testTellsTheFrontendWhetherTheWikiRendersLuaViews(): void {
+		$this->clearHook( 'NeoWikiGetFrontendModules' );
+
+		$this->newLoader( luaViews: true )->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
+
+		$this->assertTrue( $this->addedJsConfigVars['wgNeoWikiLuaViews'] ?? null );
+	}
+
+	public function testTellsTheFrontendWhenTheWikiRendersNoLuaViews(): void {
+		$this->clearHook( 'NeoWikiGetFrontendModules' );
+
+		$this->newLoader( luaViews: false )->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
+
+		$this->assertFalse( $this->addedJsConfigVars['wgNeoWikiLuaViews'] ?? null );
+	}
+
 	public function testEmitsThatSubjectCountsAreAvailableToAViewerWhoMayQuery(): void {
 		$this->clearHook( 'NeoWikiGetFrontendModules' );
 
@@ -288,7 +304,8 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 		int $validationDebounceMs = 300,
 		bool $validationEnforced = false,
 		bool $subjectFirst = false,
-		array $enabledPropertyTypes = []
+		array $enabledPropertyTypes = [],
+		bool $luaViews = false
 	): FrontendModuleLoader {
 		return new FrontendModuleLoader(
 			$this->getServiceContainer()->getHookContainer(),
@@ -298,6 +315,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 			$subjectFirst,
 			[],
 			$enabledPropertyTypes,
+			$luaViews,
 		);
 	}
 

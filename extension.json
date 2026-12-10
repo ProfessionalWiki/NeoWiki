@@ -260,7 +260,7 @@
 			"value": true
 		},
 		"NeoWikiEnableLua": {
-			"description": "Whether NeoWiki registers its Lua library (mw.neowiki) with Scribunto. When false, requiring the library fails like any missing module. The parser functions are unaffected.",
+			"description": "Whether NeoWiki registers its Lua library (mw.neowiki) with Scribunto. When false, requiring the library fails like any missing module, and a {{#view}} with a Layout of the lua View Type shows an infobox instead. The other parser functions are unaffected.",
 			"value": true
 		},
 		"NeoWikiEnableExperimentalFeatures": {
@@ -439,6 +439,16 @@
 			"path": "/neowiki/v0/layout/{layoutName}",
 			"method": [ "GET" ],
 			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newGetLayoutApi"
+		},
+		{
+			"path": "/neowiki/v0/lua-view-modules",
+			"method": [ "GET" ],
+			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newGetLuaViewModulesApi"
+		},
+		{
+			"path": "/neowiki/v0/layout/{layoutName}/preview",
+			"method": [ "POST" ],
+			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newPreviewLayoutApi"
 		},
 		{
 			"path": "/neowiki/v0/layouts",
@@ -1042,6 +1052,9 @@
 				"neowiki-layout-editor-description",
 				"neowiki-layout-editor-description-placeholder",
 				"neowiki-layout-editor-view-type",
+				"neowiki-layout-lua-module-field",
+				"neowiki-layout-lua-module-required",
+				"neowiki-layout-lua-module-no-results",
 				"neowiki-layout-editor-show-all",
 				"neowiki-layout-editor-shown",
 				"neowiki-layout-editor-hidden",
@@ -1066,6 +1079,7 @@
 				"neowiki-layout-preview-no-subjects",
 				"neowiki-layout-preview-loading",
 				"neowiki-layout-preview-load-error",
+				"neowiki-lua-view-render-error",
 				"neowiki-layout-editor-summary-default",
 				"neowiki-layout-editor-success",
 				"neowiki-layout-editor-error",
@@ -1101,8 +1115,6 @@
 				"neowiki-layout-creator-name-required",
 				"neowiki-layout-creator-name-taken",
 				"neowiki-layout-creator-schema-field",
-				"neowiki-layout-creator-view-type-field",
-				"neowiki-layout-creator-view-type-placeholder",
 				"neowiki-layout-creator-save",
 				"neowiki-layout-creator-success",
 				"neowiki-layout-creator-error",

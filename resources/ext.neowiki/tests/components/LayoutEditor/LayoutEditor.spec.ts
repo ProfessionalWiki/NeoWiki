@@ -7,6 +7,7 @@ import LayoutEditor, { type LayoutEditorExposes } from '@/components/LayoutEdito
 import LayoutPreview from '@/components/LayoutEditor/LayoutPreview.vue';
 import DisplayRuleList from '@/components/LayoutEditor/DisplayRuleList.vue';
 import DisplayRuleEditor from '@/components/LayoutEditor/DisplayRuleEditor.vue';
+import ViewTypeFields from '@/components/LayoutEditor/ViewTypeFields.vue';
 import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
 import { Layout } from '@/domain/Layout.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
@@ -17,7 +18,16 @@ import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newDisplayRules, newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, installEscapeLayers, listenForDialogKeys, openMenuAndPressEscape, pressKey, setupMwMock } from '../../VueTestHelpers.ts';
+import {
+	createI18nMock,
+	installEscapeLayers,
+	listenForDialogKeys,
+	openMenuAndPressEscape,
+	pressKey,
+	setupMwMock,
+	viewTypeRegistryOf,
+} from '../../VueTestHelpers.ts';
+import type { ViewTypeRegistry } from '@/ViewTypeRegistry.ts';
 
 // Attached, because where the focus goes is part of what is asserted.
 enableAutoUnmount( afterEach );
@@ -35,13 +45,17 @@ const museum = newSchema( {
 const attendance = newSchema( { title: 'Attendance', subjectsAreDependent: true } );
 
 const MUSEUM_OVERVIEW = new Layout( 'Museum overview', 'Museum', 'infobox', '', [], {} );
+const MUSEUM_CARD = new Layout( 'Museum card', 'Museum', 'lua', '', [], { module: 'MuseumCard', columns: 2 } );
+const MODULE_FIELD = 'neowiki-layout-lua-module-field';
 
 describe( 'LayoutEditor', () => {
 	let pinia: ReturnType<typeof createPinia>;
 	let schemaRepository: InMemorySchemaRepository;
+	let viewTypes: ViewTypeRegistry;
 
 	beforeEach( () => {
 		setupMwMock();
+		viewTypes = viewTypeRegistryOf( 'infobox' );
 		installEscapeLayers();
 		pinia = createPinia();
 		setActivePinia( pinia );
@@ -66,6 +80,8 @@ describe( 'LayoutEditor', () => {
 				provide: {
 					[ Service.SchemaRepository ]: schemaRepository,
 					[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
+					[ Service.ViewTypeRegistry ]: viewTypes,
+					[ Service.LuaViewModuleSearch ]: { searchLuaViewModules: async () => [] },
 				},
 				// The preview reads the wiki's Subjects; what matters here is what the editor hands it and does with
 				// what it reports.
@@ -106,6 +122,35 @@ describe( 'LayoutEditor', () => {
 
 	function previewedRuleNames( wrapper: VueWrapper ): string[] {
 		return ( previewProp( wrapper, 'layout' ) as Layout ).getDisplayRules().map( ( rule ) => rule.property.toString() );
+	}
+
+	function viewTypeSelect( wrapper: VueWrapper ): VueWrapper {
+		return wrapper.findComponent( ViewTypeFields ).findComponent( CdxSelect );
+	}
+
+	function offeredViewTypes( wrapper: VueWrapper ): string[] {
+		const menuItems = ( viewTypeSelect( wrapper ).props() as Record<string, unknown> ).menuItems as { value: string }[];
+
+		return menuItems.map( ( item ) => item.value );
+	}
+
+	async function pickViewType( wrapper: VueWrapper, viewType: string ): Promise<void> {
+		viewTypeSelect( wrapper ).vm.$emit( 'update:selected', viewType );
+		await flushPromises();
+	}
+
+	function moduleInput( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> | undefined {
+		return wrapper.findAll( '.cdx-field' )
+			.find( ( field ) => field.find( '.cdx-label__label__text' ).text() === MODULE_FIELD )
+			?.find<HTMLInputElement>( 'input' );
+	}
+
+	function editedLayout( wrapper: VueWrapper ): Layout {
+		return ( wrapper.vm as unknown as LayoutEditorExposes ).getLayout();
+	}
+
+	function onAWikiWithLuaViews(): void {
+		viewTypes = viewTypeRegistryOf( 'infobox', 'lua' );
 	}
 
 	async function hide( wrapper: VueWrapper, name: string ): Promise<void> {
@@ -409,4 +454,65 @@ describe( 'LayoutEditor', () => {
 		expect( previewProp( wrapper, 'hoveredProperty' ) ).toBe( 'Website' );
 	} );
 
+	describe( 'the View Type', () => {
+		it( 'changes to the one picked', async () => {
+			onAWikiWithLuaViews();
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+
+			await pickViewType( wrapper, 'lua' );
+			await moduleInput( wrapper )!.setValue( 'MuseumCard' );
+
+			expect( editedLayout( wrapper ).getType() ).toBe( 'lua' );
+			expect( editedLayout( wrapper ).getSettings() ).toEqual( { module: 'MuseumCard' } );
+		} );
+
+		it( 'offers each View Type once', async () => {
+			onAWikiWithLuaViews();
+
+			expect( offeredViewTypes( await mountEditor( MUSEUM_CARD ) ) ).toEqual( [ 'infobox', 'lua' ] );
+		} );
+
+		it( 'marks the Layout changed once a View Type is picked', async () => {
+			onAWikiWithLuaViews();
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+
+			await pickViewType( wrapper, 'lua' );
+
+			expect( wrapper.emitted( 'change' ) ).toBeDefined();
+		} );
+
+		it( 'offers the one the Layout has, also where the wiki offers it no more', async () => {
+			const wrapper = await mountEditor( MUSEUM_CARD );
+
+			expect( offeredViewTypes( wrapper ) ).toEqual( [ 'infobox', 'lua' ] );
+		} );
+
+		it( 'asks for a Lua module only for the lua View Type', async () => {
+			onAWikiWithLuaViews();
+
+			expect( moduleInput( await mountEditor( MUSEUM_OVERVIEW ) ) ).toBeUndefined();
+			expect( moduleInput( await mountEditor( MUSEUM_CARD ) )!.element.value ).toBe( 'MuseumCard' );
+		} );
+
+		it( 'changes the module and keeps the other settings', async () => {
+			onAWikiWithLuaViews();
+			const wrapper = await mountEditor( MUSEUM_CARD );
+
+			await moduleInput( wrapper )!.setValue( 'MuseumTile' );
+
+			expect( editedLayout( wrapper ).getSettings() ).toEqual( { module: 'MuseumTile', columns: 2 } );
+		} );
+
+		it( 'blocks saving a Lua Layout while it names no module, saying why', async () => {
+			onAWikiWithLuaViews();
+			const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+			const editor = wrapper.vm as unknown as LayoutEditorExposes;
+
+			await pickViewType( wrapper, 'lua' );
+			expect( editor.saveBlocker() ).toEqual( { message: 'neowiki-layout-lua-module-required' } );
+
+			await moduleInput( wrapper )!.setValue( 'MuseumCard' );
+			expect( editor.saveBlocker() ).toBeNull();
+		} );
+	} );
 } );

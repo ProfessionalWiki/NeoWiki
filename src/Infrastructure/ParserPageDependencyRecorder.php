@@ -10,6 +10,7 @@ use MediaWiki\Parser\Parser;
 use MediaWiki\Parser\ParserOutput;
 use MediaWiki\Title\Title;
 use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
+use ProfessionalWiki\NeoWiki\Domain\Layout\LayoutName;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaReference;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 
@@ -55,6 +56,14 @@ class ParserPageDependencyRecorder implements PageDependencyRecorder {
 
 	public function recordDependencyOnSchema( SchemaReference $schema ): void {
 		$page = $schema->isLocal() ? Title::makeTitleSafe( NeoWikiExtension::NS_SCHEMA, $schema->name->getText() ) : null;
+
+		if ( $page !== null ) {
+			$this->recordDependencyOn( $page );
+		}
+	}
+
+	public function recordDependencyOnLayout( LayoutName $layout ): void {
+		$page = LayoutPageTitle::of( $layout->getText() );
 
 		if ( $page !== null ) {
 			$this->recordDependencyOn( $page );

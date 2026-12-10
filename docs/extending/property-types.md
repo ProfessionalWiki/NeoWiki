@@ -56,6 +56,15 @@ whatever a Statement holds. RedHerb's
 [`ColorType.php`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/src/ColorType.php) indexes
 its color by every string part.
 
+## Text
+
+`PropertyType::valueText()` returns each part of a value as plain text, as your display component shows it, for
+[`nw.getViewStatements`](../authoring/lua-api.md#nwgetviewstatementssubjectid-layoutname). It receives the
+Statement's `NeoValue`, the `PropertyDefinition` holding the Display Attributes the View applies, and a
+`ValueTextContext`: `plainText()` writes any value without your type's knowledge, `dateText()` and `edtfWords()` write
+dates in the reader's language. Guard the value shape: the method receives whatever a Statement holds. RedHerb's
+`ColorType.php` writes its color in the `codeNotation` Display Attribute.
+
 ## Frontend components
 
 Register the type's components through the `neowiki.registration` JS hook from your

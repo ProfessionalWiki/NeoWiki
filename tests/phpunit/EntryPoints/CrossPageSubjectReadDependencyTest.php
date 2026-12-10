@@ -20,7 +20,7 @@ use ProfessionalWiki\NeoWiki\Tests\ParseTimePermissionFixtures;
  * A parse that reads the Subjects of another page depends on that page, the way a page depends on a
  * template it uses, so that MediaWiki refreshes the parsed page when the read one changes. So does a
  * parse showing a select value, on the Schema that gives its options their labels, and a parse reading
- * a Schema, on that Schema.
+ * a Schema, on that Schema, and a parse reading a Layout, on that Layout.
  *
  * Needs the integration base and the database for the real parser, the Lua library, and the pages
  * and subject-to-page index the reads go through.
@@ -29,6 +29,7 @@ use ProfessionalWiki\NeoWiki\Tests\ParseTimePermissionFixtures;
  * @covers \ProfessionalWiki\NeoWiki\Application\SubjectResolver
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\NeoWikiValueParserFunction
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\SubjectLabelParserFunction
+ * @covers \ProfessionalWiki\NeoWiki\EntryPoints\ViewParserFunction
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\Scribunto\ScribuntoLuaLibrary
  * @group Database
  */
@@ -43,6 +44,8 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 	private const string SELECT_PAGE = 'CrossPageSubjectReadDependencyTestSelectPage';
 	private const string SELECT_SCHEMA = 'CrossPageSubjectReadDependencyTestSchema';
 	private const string READ_SCHEMA = 'CrossPageSubjectReadDependencyTestReadSchema';
+	private const string READ_LAYOUT = 'CrossPageSubjectReadDependencyTestReadLayout';
+	private const string TARGET_SCHEMA = 'CrossPageSubjectReadDependencyTestTargetSchema';
 	private const string MODULE = 'CrossPageSubjectReadDependencyTest';
 
 	private const string READ_SUBJECT_ID = 'sreadsubject111';
@@ -57,6 +60,7 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 		. "function p.getSubjects( frame ) nw.getSubjects( frame.args[1] ) end\n"
 		. "function p.getRelationLabel( frame ) nw.getValue( 'Owner', { page = frame.args[1] } ) end\n"
 		. "function p.getSchema( frame ) nw.getSchema( frame.args[1] ) end\n"
+		. "function p.getViewStatements( frame ) nw.getViewStatements( '" . self::READ_SUBJECT_ID . "', frame.args[1] ) end\n"
 		. 'return p';
 
 	/**
@@ -68,7 +72,7 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 
 		$this->createPageWithSubjects(
 			self::TARGET_PAGE,
-			TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Target' )
+			TestSubject::build( id: self::TARGET_SUBJECT_ID, label: 'Target', schemaName: new SchemaName( self::TARGET_SCHEMA ) )
 		);
 
 		$this->createPageWithSubjects(
@@ -149,6 +153,33 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 		);
 	}
 
+	public function testAViewNamingALayoutDependsOnThatLayout(): void {
+		$this->markTestSkippedIfExtensionNotLoaded( 'Scribunto' );
+
+		$this->assertContains(
+			'Layout:' . self::READ_LAYOUT,
+			$this->pagesTheParseDependsOn( '{{#view: layout=' . self::READ_LAYOUT . ' }}', self::READ_PAGE )
+		);
+	}
+
+	public function testAViewNamingALayoutWithItsNamespaceDependsOnThatLayout(): void {
+		$this->markTestSkippedIfExtensionNotLoaded( 'Scribunto' );
+
+		$dependencies = $this->pagesTheParseDependsOn( '{{#view: layout=Layout:' . self::READ_LAYOUT . ' }}', self::READ_PAGE );
+
+		$this->assertContains( 'Layout:' . self::READ_LAYOUT, $dependencies );
+		$this->assertNotContains( 'Layout:Layout:' . self::READ_LAYOUT, $dependencies );
+	}
+
+	public function testReadingTheStatementsAViewShowsDependsOnTheLayoutNotCreatedYet(): void {
+		$this->createSchema( TestSubject::DEFAULT_SCHEMA_ID );
+
+		$this->assertContains(
+			'Layout:' . self::READ_LAYOUT,
+			$this->pagesTheInvocationDependsOn( 'getViewStatements', self::READ_LAYOUT )
+		);
+	}
+
 	public function testReadingItsOwnSubjectsDoesNotMakeThePageDependOnItself(): void {
 		$this->assertNotContains(
 			self::READ_PAGE,
@@ -183,6 +214,17 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 		$this->assertContains( $readPage, $this->pagesTheInvocationDependsOn( $function, $argument ) );
 	}
 
+	public function testReadingTheStatementsAViewShowsDependsOnTheSchemaOfARelationTarget(): void {
+		$this->createSchema( TestSubject::DEFAULT_SCHEMA_ID, json_encode( [ 'propertyDefinitions' => [
+			'Owner' => [ 'type' => 'relation', 'targetSchemas' => [ self::TARGET_SCHEMA ] ],
+		] ] ) );
+
+		$this->assertContains(
+			'Schema:' . self::TARGET_SCHEMA,
+			$this->pagesTheInvocationDependsOn( 'getViewStatements', self::READ_LAYOUT )
+		);
+	}
+
 	public static function luaReadProvider(): iterable {
 		yield 'getValue by page name' => [ 'getValue', self::READ_PAGE, self::READ_PAGE ];
 		yield 'getAll by Subject ID' => [ 'getAll', self::READ_SUBJECT_ID, self::READ_PAGE ];
@@ -191,6 +233,8 @@ class CrossPageSubjectReadDependencyTest extends NeoWikiIntegrationTestCase {
 		yield 'getSubjects' => [ 'getSubjects', self::READ_PAGE, self::READ_PAGE ];
 		yield 'a relation label, off the page hosting its target' => [ 'getRelationLabel', self::READ_PAGE, self::TARGET_PAGE ];
 		yield 'getSchema, of a Schema not created yet' => [ 'getSchema', self::READ_SCHEMA, 'Schema:' . self::READ_SCHEMA ];
+		yield 'getViewStatements, of the page hosting the Subject' => [ 'getViewStatements', self::READ_LAYOUT, self::READ_PAGE ];
+		yield 'getViewStatements, of the Subject\'s Schema' => [ 'getViewStatements', self::READ_LAYOUT, 'Schema:' . TestSubject::DEFAULT_SCHEMA_ID ];
 	}
 
 }

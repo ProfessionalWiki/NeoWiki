@@ -7,6 +7,7 @@ import { NeoWikiTestServices } from './NeoWikiTestServices.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import LabelsInput from '@/components/SchemaEditor/LabelsInput.vue';
+import { ViewTypeRegistry } from '@/ViewTypeRegistry.ts';
 import { useSortable, type UseSortableOptions } from '@/composables/useSortable.ts';
 
 export interface FieldProps {
@@ -679,4 +680,13 @@ export function setupMwMock(
 	} );
 
 	vi.stubGlobal( 'mw', mwMock );
+}
+
+/**
+ * A View Type registry offering the given View Types, each rendering nothing.
+ */
+export function viewTypeRegistryOf( ...typeNames: string[] ): ViewTypeRegistry {
+	const registry = new ViewTypeRegistry();
+	typeNames.forEach( ( typeName ) => registry.registerType( typeName, { render: () => null } ) );
+	return registry;
 }

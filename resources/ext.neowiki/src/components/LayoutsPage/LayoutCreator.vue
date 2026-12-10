@@ -25,17 +25,14 @@
 			</template>
 		</CdxField>
 
-		<CdxField>
-			<CdxSelect
-				v-model:selected="selectedViewType"
-				:menu-items="viewTypeMenuItems"
-				:default-label="$i18n( 'neowiki-layout-creator-view-type-placeholder' ).text()"
-				@update:selected="onChange"
-			/>
-			<template #label>
-				{{ $i18n( 'neowiki-layout-creator-view-type-field' ).text() }}
-			</template>
-		</CdxField>
+		<ViewTypeFields
+			:view-type="selectedViewType"
+			:view-types="viewTypes"
+			:module="luaModule"
+			:module-error="moduleError"
+			@update:view-type="onViewTypeSelected"
+			@update:module="onModuleInput"
+		/>
 
 		<div
 			v-if="selectedSchema"
@@ -60,13 +57,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef } from 'vue';
-import { CdxField, CdxMessage, CdxSelect, CdxTextInput } from '@wikimedia/codex';
-import type { MenuItemData, ValidationStatusType } from '@wikimedia/codex';
+import { ref, shallowRef } from 'vue';
+import { CdxField, CdxMessage, CdxTextInput } from '@wikimedia/codex';
+import type { ValidationStatusType } from '@wikimedia/codex';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { Layout, type DisplayRule } from '@/domain/Layout.ts';
 import type { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts';
 import DisplayRuleList from '@/components/LayoutEditor/DisplayRuleList.vue';
+import ViewTypeFields from '@/components/LayoutEditor/ViewTypeFields.vue';
+import { lacksLuaModule, selectableViewTypes, settingsWithLuaModule } from '@/presentation/viewTypeChoices.ts';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
 import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
@@ -88,7 +87,9 @@ const nameError = ref( '' );
 const nameStatus = ref<ValidationStatusType>( 'default' );
 const nameInputRef = ref<InstanceType<typeof CdxTextInput> | null>( null );
 const selectedSchema = ref<string | null>( null );
-const selectedViewType = ref<string | null>( DEFAULT_VIEW_TYPE );
+const selectedViewType = ref( DEFAULT_VIEW_TYPE );
+const luaModule = ref( '' );
+const moduleError = ref( '' );
 const schemaProperties = shallowRef<PropertyDefinition[]>( [] );
 const targetingDependentSubjects = shallowRef<PropertyName[]>( [] );
 const schemaFetchFailed = ref( false );
@@ -96,13 +97,17 @@ const currentDisplayRules = shallowRef<DisplayRule[]>( [] );
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 let requestSequence = 0;
 
-const viewTypeMenuItems = computed<MenuItemData[]>( () =>
-	NeoWikiServices.getViewTypeRegistry().getTypeNames().map(
-		( name ) => ( { label: name, value: name } )
-	)
-);
+const viewTypeRegistry = NeoWikiServices.getViewTypeRegistry();
+const viewTypes = selectableViewTypes( viewTypeRegistry );
 
-function onChange(): void {
+function onViewTypeSelected( viewType: string ): void {
+	selectedViewType.value = viewType;
+	emit( 'change' );
+}
+
+function onModuleInput( module: string ): void {
+	luaModule.value = module;
+	moduleError.value = '';
 	emit( 'change' );
 }
 
@@ -210,7 +215,8 @@ async function validate(): Promise<boolean> {
 		return false;
 	}
 
-	if ( !selectedViewType.value ) {
+	if ( lacksLuaModule( selectedViewType.value, luaModule.value ) ) {
+		moduleError.value = mw.msg( 'neowiki-layout-lua-module-required' );
 		return false;
 	}
 
@@ -220,12 +226,13 @@ async function validate(): Promise<boolean> {
 function getLayout(): Layout | null {
 	const name = layoutName.value.trim();
 
-	if ( !name || !selectedSchema.value || !selectedViewType.value ) {
+	if ( !name || !selectedSchema.value ) {
 		return null;
 	}
 
 	const displayRules = [ ...currentDisplayRules.value ];
-	return new Layout( name, selectedSchema.value, selectedViewType.value, '', displayRules, {} );
+	const settings = settingsWithLuaModule( selectedViewType.value, luaModule.value, {} );
+	return new Layout( name, selectedSchema.value, selectedViewType.value, '', displayRules, settings );
 }
 
 function reset(): void {
@@ -236,6 +243,8 @@ function reset(): void {
 	nameStatus.value = 'default';
 	selectedSchema.value = null;
 	selectedViewType.value = DEFAULT_VIEW_TYPE;
+	luaModule.value = '';
+	moduleError.value = '';
 	schemaProperties.value = [];
 	targetingDependentSubjects.value = [];
 	schemaFetchFailed.value = false;

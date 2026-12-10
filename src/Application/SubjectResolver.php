@@ -92,6 +92,29 @@ class SubjectResolver {
 		}
 	}
 
+	/**
+	 * Whether reads name the Subject after its Host Subject, as a Dependent Subject without a name of its own that a
+	 * Subject on its page points at. False for one no page the reader may read hosts.
+	 */
+	public function isNamedAfterHostSubject( SubjectId $subjectId, HostSubjectBuilder $hostSubjectBuilder ): bool {
+		try {
+			$page = $subjectId->isLocal() ? $this->pageIdentifiersLookup->getPageIdOfSubject( $subjectId ) : null;
+			$pageSubjects = $page === null ? null : $this->getPageSubjects( $page );
+			$subject = $pageSubjects?->getAllSubjects()->getSubject( $subjectId );
+
+			if ( $page === null || $pageSubjects === null || $subject === null ) {
+				return false;
+			}
+
+			$this->pageDependencyRecorder->recordDependencyOnSchema( $subject->getSchemaReference() );
+
+			return SubjectDisplayName::labelOrPageName( $subject, $pageSubjects, $page->getTitle() ) === null
+				&& $hostSubjectBuilder->build( $subject, $pageSubjects, $page->getTitle() ) !== null;
+		} catch ( Exception ) {
+			return false;
+		}
+	}
+
 	public function resolveMainByPageName( string $pageName ): ?Subject {
 		$title = Title::newFromText( $pageName );
 

@@ -25,16 +25,17 @@ For definitions of terms like Subject, Schema, and Layout, see the [Glossary](..
 Every parser function reads as the user the page is parsed for. Subjects that user cannot read are
 treated as absent. `{{#cypher_raw}}` and `{{#sparql_raw}}` need the `neowiki-query` right.
 `{{#view}}` and `{{#main_subject}}` only place a marker at parse time; the Subject they show is fetched
-per viewer over the REST API, under that viewer's permissions. Output of the other functions is
-cached separately for readers with different groups or rights, so it tracks page access only where
+per viewer over the REST API, under that viewer's permissions. The exception is a `{{#view}}` whose Layout has the
+`lua` View Type, which renders at parse time. Output of the other functions, and on a wiki with Lua of any `{{#view}}`
+naming a Layout, is cached separately for readers with different groups or rights, so it tracks page access only where
 page access follows those; where a hook grants it per account, per IP or per session, see
 [Restricted content](../operations/restricted-content.md).
 
 ## `{{#view}}`
 
-Renders a Subject as HTML on the page using a [View Type](../glossary.md#view-type) (currently
-`infobox`). Optionally uses a [Layout](../glossary.md#layout) to control which properties are shown
-and how.
+Renders a Subject as HTML on the page using a [View Type](../glossary.md#view-type): `infobox`, or a Lua
+module through [`lua`](lua-api.md#lua-views). Optionally uses a [Layout](../glossary.md#layout) to control which
+properties are shown and how.
 
 ### Syntax
 
@@ -59,7 +60,8 @@ and how.
 
 - Renders nothing when the Subject does not exist, or when no Subject is given and the page has no
   Main Subject.
-- Rendering happens client-side, so the Subject view appears once the page's JavaScript has loaded.
+- Rendering happens client-side, so the Subject view appears once the page's JavaScript has loaded. A Layout of
+  the `lua` View Type is the exception: its module renders the View when the page is parsed.
 
 ### Examples
 
@@ -71,8 +73,9 @@ and how.
 {{#view: subject=s1abc5def6ghi78 | layout=CompanyOverview}}
 ```
 
-Unknown named arguments, more than one positional argument, or specifying the
-Subject both positionally and as `subject=` produce a visible parser error.
+Unknown named arguments, more than one positional argument, specifying the Subject both positionally and as
+`subject=`, or a `lua` Layout whose `module` setting names no page in the Module namespace produce a visible parser
+error.
 
 ## `{{#main_subject}}`
 

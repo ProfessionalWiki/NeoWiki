@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\SelectProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
@@ -93,6 +94,20 @@ class SelectType implements PropertyType {
 		}
 
 		return $labels;
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		if ( !$value instanceof StringValue || !$definition instanceof SelectProperty ) {
+			return $context->plainText( $value );
+		}
+
+		return array_map(
+			static fn ( string $optionId ): string => $definition->getOption( $optionId )?->getLabel() ?? $optionId,
+			$value->strings
+		);
 	}
 
 }

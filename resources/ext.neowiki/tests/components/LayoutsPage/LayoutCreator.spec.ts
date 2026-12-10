@@ -1,6 +1,7 @@
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { CdxSelect } from '@wikimedia/codex';
 import LayoutCreator from '@/components/LayoutsPage/LayoutCreator.vue';
 import type { LayoutCreatorExposes } from '@/components/LayoutsPage/LayoutCreator.vue';
 import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
@@ -13,10 +14,12 @@ import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema } from '@/TestHelpers.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
-import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, setupMwMock, viewTypeRegistryOf } from '../../VueTestHelpers.ts';
+import type { ViewTypeRegistry } from '@/ViewTypeRegistry.ts';
 
 const NAME_FIELD = 'neowiki-layout-creator-name-field';
 const SCHEMA_FIELD = 'neowiki-layout-creator-schema-field';
+const MODULE_FIELD = 'neowiki-layout-lua-module-field';
 
 /**
  * Refuses to search Schema names for nothing, as the wiki's REST API does.
@@ -51,9 +54,11 @@ function newSchemaRepository(): RestApiLikeSchemaRepository {
 describe( 'LayoutCreator', () => {
 	let pinia: ReturnType<typeof createPinia>;
 	let schemaRepository: RestApiLikeSchemaRepository;
+	let viewTypes: ViewTypeRegistry;
 
 	beforeEach( () => {
-		setupMwMock( { functions: [ 'msg', 'message' ] } );
+		setupMwMock( { functions: [ 'msg', 'message', 'config' ] } );
+		viewTypes = viewTypeRegistryOf( 'infobox' );
 		pinia = createPinia();
 		setActivePinia( pinia );
 
@@ -75,6 +80,7 @@ describe( 'LayoutCreator', () => {
 				provide: {
 					...NeoWikiTestServices.getServices(),
 					[ Service.SchemaRepository ]: schemaRepository,
+					[ Service.ViewTypeRegistry ]: viewTypes,
 				},
 			},
 		} );
@@ -141,6 +147,23 @@ describe( 'LayoutCreator', () => {
 
 	function hiddenProperties( wrapper: VueWrapper ): string[] {
 		return wrapper.findAll( '.ext-neowiki-display-rule-list__item--hidden .ext-neowiki-display-rule-list__item__name' ).map( ( name ) => name.text() );
+	}
+
+	function offeredViewTypes( wrapper: VueWrapper ): string[] {
+		return ( wrapper.findComponent( CdxSelect ).props( 'menuItems' ) as { value: string }[] ).map( ( item ) => item.value );
+	}
+
+	async function pickViewType( wrapper: VueWrapper, viewType: string ): Promise<void> {
+		wrapper.findComponent( CdxSelect ).vm.$emit( 'update:selected', viewType );
+		await flushPromises();
+	}
+
+	async function enterModule( wrapper: VueWrapper, module: string ): Promise<void> {
+		await field( wrapper, MODULE_FIELD ).find( 'input' ).setValue( module );
+	}
+
+	function onAWikiWithLuaViews(): void {
+		viewTypes = viewTypeRegistryOf( 'infobox', 'lua' );
 	}
 
 	// As the dialog's "Create layout" does.
@@ -236,5 +259,44 @@ describe( 'LayoutCreator', () => {
 		await pickSchema( wrapper, 'Person' );
 
 		expect( await createLayout( wrapper ) ).toEqual( new Layout( 'Staff card', 'Person', 'infobox', '', [], {} ) );
+	} );
+
+	it( 'offers the lua View Type on a wiki with Lua Views', async () => {
+		onAWikiWithLuaViews();
+		const wrapper = await mountCreator();
+
+		expect( offeredViewTypes( wrapper ) ).toEqual( [ 'infobox', 'lua' ] );
+	} );
+
+	it( 'offers no lua View Type on a wiki without Lua Views', async () => {
+		const wrapper = await mountCreator();
+
+		expect( offeredViewTypes( wrapper ) ).toEqual( [ 'infobox' ] );
+	} );
+
+	it( 'makes a Lua Layout from a name, a Schema and a module', async () => {
+		onAWikiWithLuaViews();
+		const wrapper = await mountCreator();
+
+		await enterName( wrapper, 'Staff card' );
+		await pickSchema( wrapper, 'Person' );
+		await pickViewType( wrapper, 'lua' );
+		await enterModule( wrapper, ' StaffCard ' );
+
+		expect( await createLayout( wrapper ) ).toEqual(
+			new Layout( 'Staff card', 'Person', 'lua', '', [], { module: 'StaffCard' } ),
+		);
+	} );
+
+	it( 'makes no Lua Layout without a module, and says the module is missing', async () => {
+		onAWikiWithLuaViews();
+		const wrapper = await mountCreator();
+
+		await enterName( wrapper, 'Staff card' );
+		await pickSchema( wrapper, 'Person' );
+		await pickViewType( wrapper, 'lua' );
+
+		expect( await createLayout( wrapper ) ).toBeNull();
+		expect( field( wrapper, MODULE_FIELD ).text() ).toContain( 'neowiki-layout-lua-module-required' );
 	} );
 } );

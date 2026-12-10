@@ -8,6 +8,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import { Layout } from '@/domain/Layout.ts';
+import type { SaveBlocker } from '@/components/common/SaveBlocker.ts';
 import { createI18nMock, pressHeaderClose, setupMwMock } from '../../VueTestHelpers.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 
@@ -19,6 +20,7 @@ const LayoutEditorStub = {
 	emits: [ 'change' ],
 	methods: {
 		getLayout: (): Layout => LAYOUT,
+		saveBlocker: (): SaveBlocker | null => null,
 	},
 };
 
@@ -35,7 +37,7 @@ describe( 'LayoutEditorDialog', () => {
 		useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [] );
 	} );
 
-	function mountComponent(): VueWrapper {
+	function mountComponent( layoutEditor: object = LayoutEditorStub ): VueWrapper {
 		return mount( LayoutEditorDialog, {
 			props: {
 				initialLayout: LAYOUT,
@@ -46,7 +48,7 @@ describe( 'LayoutEditorDialog', () => {
 				plugins: [ pinia ],
 				mocks: { $i18n: createI18nMock() },
 				stubs: {
-					LayoutEditor: LayoutEditorStub,
+					LayoutEditor: layoutEditor,
 					SummaryAction: true,
 					CloseConfirmationDialog: true,
 				},
@@ -75,6 +77,23 @@ describe( 'LayoutEditorDialog', () => {
 		await flushPromises();
 
 		expect( wrapper.findComponent( SummaryAction ).props( 'saveDisabled' ) ).toBe( true );
+	} );
+
+	it( 'disables save while the editor blocks saving the Layout', async () => {
+		const wrapper = mountComponent( {
+			...LayoutEditorStub,
+			methods: { ...LayoutEditorStub.methods, saveBlocker: (): SaveBlocker => ( { message: 'Name a module' } ) },
+		} );
+		await wrapper.findComponent( LayoutEditor ).vm.$emit( 'change' );
+
+		expect( wrapper.findComponent( SummaryAction ).props( 'saveDisabled' ) ).toBe( true );
+	} );
+
+	it( 'enables save for a change the editor does not block', async () => {
+		const wrapper = mountComponent();
+		await wrapper.findComponent( LayoutEditor ).vm.$emit( 'change' );
+
+		expect( wrapper.findComponent( SummaryAction ).props( 'saveDisabled' ) ).toBe( false );
 	} );
 
 	it( 'shows the Layout\'s Schema in the header', () => {

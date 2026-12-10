@@ -40,6 +40,10 @@ class EdtfProperty extends PropertyDefinition {
 			?? throw InvalidFieldException::mustBe( 'showAs', self::EXPECTED_SHOW_AS, $showAs );
 	}
 
+	public function getShowAs(): ?EdtfShowAs {
+		return $this->showAs;
+	}
+
 	public function nonCoreToJson(): array {
 		return [
 			'showAs' => $this->showAs?->value,

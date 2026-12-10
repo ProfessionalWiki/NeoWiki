@@ -5,6 +5,7 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Domain\PropertyType\Types;
 
 use ProfessionalWiki\NeoWiki\Domain\PropertyType\PropertyType;
+use ProfessionalWiki\NeoWiki\Domain\PropertyType\ValueTextContext;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\MonolingualTextProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyCore;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
@@ -134,6 +135,13 @@ class MonolingualTextType implements PropertyType {
 		}
 
 		return $value->getTexts();
+	}
+
+	/**
+	 * @return string[]
+	 */
+	public function valueText( NeoValue $value, PropertyDefinition $definition, ValueTextContext $context ): array {
+		return $context->plainText( $value );
 	}
 
 }

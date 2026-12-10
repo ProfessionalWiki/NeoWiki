@@ -176,7 +176,8 @@ properties are shown in Schema-defined order, except those whose values are Depe
 
 #### View Type
 
-The visual format used to render a View. Examples: "infobox", "card", "table". View Types can be defined by extensions.
+The visual format used to render a View. Examples: "infobox", "card", "table". View Types can be defined by extensions,
+and the "lua" View Type renders through a Lua module of the wiki.
 
 ### Layout
 

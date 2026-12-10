@@ -31,6 +31,7 @@ class FrontendModuleLoader {
 		private readonly bool $subjectFirst,
 		private readonly array $dataLanguages,
 		private readonly array $enabledPropertyTypes,
+		private readonly bool $luaViews,
 	) {
 	}
 
@@ -45,6 +46,7 @@ class FrontendModuleLoader {
 			'wgNeoWikiSubjectFirst' => $this->subjectFirst,
 			'wgNeoWikiDataLanguages' => $this->dataLanguages,
 			'wgNeoWikiEnabledPropertyTypes' => $this->enabledPropertyTypes,
+			'wgNeoWikiLuaViews' => $this->luaViews,
 			// The counts include Subjects on pages the viewer may not read, so only a viewer who may run queries
 			// gets them.
 			'wgNeoWikiSubjectCountsAvailable' => $out->getAuthority()->isAllowed( AuthorityBasedRawQueryAuthorizer::RIGHT ),

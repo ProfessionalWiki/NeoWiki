@@ -5,6 +5,8 @@ import { InMemoryLayoutLookup } from '@/application/LayoutLookup.ts';
 import { StubSubjectRepository } from '@/domain/SubjectRepository.ts';
 import type { SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts';
+import type { LuaViewPreviewer } from '@/application/LuaViewPreviewer.ts';
+import type { LuaViewModuleSearch } from '@/application/LuaViewModuleSearch.ts';
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
 
@@ -32,6 +34,10 @@ export class NeoWikiTestServices extends NeoWikiServices {
 			[ Service.ViewTypeRegistry ]: neoWiki.getViewTypeRegistry(),
 			[ Service.LayoutPermissionHints ]: neoWiki.newLayoutPermissionHints(),
 			[ Service.LayoutRepository ]: new InMemoryLayoutLookup( [] ),
+			[ Service.LuaViewPreviewer ]: {
+				preview: () => Promise.resolve( { html: '', modules: [], moduleStyles: [] } ),
+			} as LuaViewPreviewer,
+			[ Service.LuaViewModuleSearch ]: { searchLuaViewModules: () => Promise.resolve( [] ) } as LuaViewModuleSearch,
 			[ Service.MappingPermissionHints ]: neoWiki.newMappingPermissionHints(),
 		};
 	}
