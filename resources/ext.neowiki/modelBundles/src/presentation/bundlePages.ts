@@ -10,11 +10,3 @@ export function bundlePageUrl( name: string ): string {
 export function sourceText( source: string ): string {
 	return isUrlSource( source ) ? mw.msg( 'neowiki-bundle-page-from', new URL( source ).host ) : mw.msg( 'neowiki-bundle-page-from-file' );
 }
-
-/**
- * The last part of the URL's path, which names the file there; the whole URL when its path ends in a slash.
- */
-export function fileNameOf( url: string ): string {
-	const path = new URL( url ).pathname;
-	return decodeURIComponent( path.slice( path.lastIndexOf( '/' ) + 1 ) ) || url;
-}

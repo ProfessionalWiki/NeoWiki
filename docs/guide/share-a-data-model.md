@@ -64,10 +64,10 @@ deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.
 ## Update a bundle
 
 The Installed tab lists the bundles that have another version at the URL they were installed from under Updates
-available, with **Update**, which reads the file there. Every bundle offers **Update from file**, in its ⋯ menu for a
-bundle installed from a URL. For users who may install bundles, Special:NeoWiki counts the installed bundles that have another
-version at their URL. An update compares each item three ways: the version the bundle installed, the wiki's version and
-the file's, whatever the two version numbers.
+available, with **Update**, which reads the file there. Every bundle offers **Update from file** in its ⋯ menu. For
+users who may install bundles, Special:NeoWiki counts the installed bundles that have another version at their URL. An
+update compares each item three ways: the version the bundle installed, the wiki's version and the file's, whatever the
+two version numbers.
 
 | Case | The update |
 |---|---|
@@ -91,8 +91,8 @@ and Schemas last.
 ## See what the wiki changed
 
 Each bundle on Special:DataModel links to its page, which compares each item the bundle owns with the version installed
-and marks those the wiki changed or deleted, listing them first. For users who may install
-bundles, it also shows any other version at the bundle's source URL. The page links to the bundle's
+and marks those the wiki changed or deleted, listing them first. For users who may install bundles, it also shows any
+other version at the bundle's source URL, and its menu's Installation details opens the bundle's
 [install record](../api/model-bundles.md#install-record); deleting that page detaches the bundle.
 
 ## Export

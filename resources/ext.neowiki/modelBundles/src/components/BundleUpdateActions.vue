@@ -1,29 +1,21 @@
 <template>
 	<div class="ext-neowiki-bundle-update-actions">
-		<template v-if="isUrlSource( record.source )">
-			<CdxButton
-				v-if="availableVersion !== null"
-				action="progressive"
-				:weight="primary ? 'primary' : 'normal'"
-				@click="emit( 'update', true )"
-			>
-				{{ $i18n( 'neowiki-bundle-update-from-source' ).text() }}
-			</CdxButton>
-			<CdxMenuButton
-				:selected="null"
-				:menu-items="menuItems"
-				:aria-label="$i18n( 'neowiki-bundle-more-actions', record.name ).text()"
-				@update:selected="emit( 'update', false )"
-			>
-				<CdxIcon :icon="cdxIconEllipsis" />
-			</CdxMenuButton>
-		</template>
 		<CdxButton
-			v-else
-			@click="emit( 'update', false )"
+			v-if="isUrlSource( record.source ) && availableVersion !== null"
+			action="progressive"
+			:weight="primary ? 'primary' : 'normal'"
+			@click="emit( 'update', true )"
 		>
-			{{ $i18n( 'neowiki-bundle-update-from-file' ).text() }}
+			{{ $i18n( 'neowiki-bundle-update-from-source' ).text() }}
 		</CdxButton>
+		<CdxMenuButton
+			:selected="null"
+			:menu-items="menuItems"
+			:aria-label="$i18n( 'neowiki-bundle-more-actions', record.name ).text()"
+			@update:selected="onSelected"
+		>
+			<CdxIcon :icon="cdxIconEllipsis" />
+		</CdxMenuButton>
 	</div>
 </template>
 
@@ -31,8 +23,9 @@
 import { CdxButton, CdxIcon, CdxMenuButton } from '@wikimedia/codex';
 import { cdxIconEllipsis } from '@wikimedia/codex-icons';
 import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
+import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
 
-defineProps<{
+const props = defineProps<{
 	record: InstallRecord;
 	/** The version at the URL the bundle was installed from, when it is another; null otherwise. */
 	availableVersion: string | null;
@@ -45,7 +38,19 @@ const emit = defineEmits<{
 	update: [ fromSource: boolean ];
 }>();
 
-const menuItems = [ { value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) } ];
+// Without a url: Codex follows an item's url on a click, but not on Enter.
+const menuItems = [
+	{ value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) },
+	{ value: 'record', label: mw.msg( 'neowiki-bundle-install-details' ) }
+];
+
+function onSelected( value: string | number | null ): void {
+	if ( value === 'file' ) {
+		emit( 'update', false );
+	} else if ( value === 'record' ) {
+		window.location.href = mw.util.getUrl( installRecordTitle( props.record.name ) );
+	}
+}
 </script>
 
 <style lang="less">

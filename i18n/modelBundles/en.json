@@ -176,7 +176,7 @@
 	"neowiki-bundle-export-unreadable-page": "Failed to read $1.",
 	"neowiki-bundle-export-unreadable-subjects": "Failed to read the subjects of the $1 schema.",
 	"neowiki-bundle-group-empty": "Empty.",
-	"neowiki-bundle-record-link": "Install record",
+	"neowiki-bundle-install-details": "Installation details",
 	"neowiki-bundle-not-installed": "This wiki has no model bundle named $1.",
 	"neowiki-bundle-page-version": "Version $1",
 	"neowiki-bundle-page-version-update": "Version $1 → $2",

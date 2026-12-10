@@ -14,13 +14,9 @@
 				>
 					{{ record.description }}
 				</p>
-				<ul class="ext-neowiki-bundle-page__source">
-					<li>{{ sourceText( record.source ) }}</li>
-					<li v-if="isUrlSource( record.source )">
-						<a :href="record.source">{{ fileNameOf( record.source ) }}</a>
-					</li>
-					<li><a :href="recordUrl">{{ $i18n( 'neowiki-bundle-record-link' ).text() }}</a></li>
-				</ul>
+				<p class="ext-neowiki-bundle-page__source">
+					{{ sourceText( record.source ) }}
+				</p>
 			</div>
 
 			<BundleUpdateActions
@@ -84,12 +80,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, shallowRef } from 'vue';
 import { CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/codex';
-import { isUrlSource, type InstallRecord } from '../application/InstallRecord.ts';
+import type { InstallRecord } from '../application/InstallRecord.ts';
 import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
-import { installRecordTitle } from '../persistence/MediaWikiInstallRecordRepository.ts';
+
 import ItemList from './ItemList.vue';
 import BundleUpdateActions from './BundleUpdateActions.vue';
-import { fileNameOf, sourceText } from '../presentation/bundlePages.ts';
+import { sourceText } from '../presentation/bundlePages.ts';
 
 interface Props {
 	record: InstallRecord;
@@ -127,8 +123,6 @@ const filters = [
 
 // What this wiki changed of the bundle, and what could not be read, which the page opens on.
 const changed = computed( () => ( items.value ?? [] ).filter( changedSinceInstall ) );
-
-const recordUrl = computed( () => mw.util.getUrl( installRecordTitle( props.record.name ) ) );
 
 const versionText = computed( (): string | null => {
 	const version = props.record.version;
@@ -168,28 +162,15 @@ onMounted( async () => {
 		p {
 			margin: 0 0 @spacing-50;
 		}
+
+		p:last-child {
+			margin-bottom: 0;
+		}
 	}
 
 	&__version,
 	&__source {
 		color: @color-subtle;
-	}
-
-	&__source {
-		display: flex;
-		flex-wrap: wrap;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-
-		li {
-			margin: 0;
-		}
-
-		li + li::before {
-			content: '·';
-			padding: 0 @spacing-50;
-		}
 	}
 
 	&__actions {

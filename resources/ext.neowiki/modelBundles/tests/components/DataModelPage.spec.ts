@@ -5,7 +5,7 @@ import DataModelPage from '../../src/components/DataModelPage.vue';
 import { ModelBundleService } from '../../src/ModelBundleServices.ts';
 import type { InstallRecord } from '../../src/application/InstallRecord.ts';
 import { newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, setupMwMock } from '../../../tests/VueTestHelpers.ts';
+import { chooseFromMenu, createI18nMock, setupMwMock } from '../../../tests/VueTestHelpers.ts';
 import { InMemoryDataModel } from '../application/InMemoryDataModel.ts';
 import { installed, subjectEntry } from '../application/builders.ts';
 
@@ -154,6 +154,11 @@ async function click( wrapper: VueWrapper, label: string ): Promise<void> {
 	await flushPromises();
 }
 
+async function updateFromFile( wrapper: VueWrapper ): Promise<void> {
+	await chooseFromMenu( wrapper, 'neowiki-bundle-more-actionsVocabularies', 'neowiki-bundle-update-from-file' );
+	await flushPromises();
+}
+
 /**
  * Each installed bundle's row: its name, version and source.
  */
@@ -239,12 +244,13 @@ describe( 'DataModelPage', () => {
 				.toEqual( [ 'neowiki-bundle-page-version1.0', 'Controlled lists' ] );
 		} );
 
-		it( 'links to the bundle\'s install record page', async () => {
+		it( 'opens the bundle\'s install record from its menu', async () => {
 			const wrapper = await mountBundlePage();
+			vi.stubGlobal( 'location', { href: '' } );
 
-			const link = wrapper.findAll( '.ext-neowiki-bundle-page a' ).find( ( candidate ) => candidate.text() === 'neowiki-bundle-record-link' );
+			await chooseFromMenu( wrapper, 'neowiki-bundle-more-actionsVocabularies', 'neowiki-bundle-install-details' );
 
-			expect( link?.attributes( 'href' ) ).toBe( '/wiki/MediaWiki:NeoWiki/Model bundles/Vocabularies.json' );
+			expect( location.href ).toBe( '/wiki/MediaWiki:NeoWiki/Model bundles/Vocabularies.json' );
 		} );
 
 		it( 'opens on what this wiki changed of the bundle', async () => {
@@ -499,7 +505,7 @@ describe( 'DataModelPage', () => {
 		const wrapper = await mountPage( false );
 
 		expect( hasButton( wrapper, 'neowiki-bundle-install-button' ) ).toBe( false );
-		expect( hasButton( wrapper, 'neowiki-bundle-update-from-file' ) ).toBe( false );
+		expect( wrapper.find( '.ext-neowiki-bundle-update-actions' ).exists() ).toBe( false );
 		expect( exportLink( wrapper ) ).toBeDefined();
 	} );
 
@@ -618,7 +624,7 @@ describe( 'DataModelPage', () => {
 		it( 'offers no update to the version the wiki has when it would change nothing, saying so', async () => {
 			const wrapper = await mountPage();
 
-			await click( wrapper, 'neowiki-bundle-update-from-file' );
+			await updateFromFile( wrapper );
 			await chooseFile( wrapper, SAME_VERSION );
 
 			expect( [ hasButton( wrapper, 'neowiki-bundle-update-button' ), wrapper.find( '.ext-neowiki-bundle-plans .cdx-message' ).text() ] )
@@ -639,7 +645,7 @@ describe( 'DataModelPage', () => {
 	it( 'heads an update from a file without a version by the bundle alone', async () => {
 		const wrapper = await mountPage();
 
-		await click( wrapper, 'neowiki-bundle-update-from-file' );
+		await updateFromFile( wrapper );
 		await chooseFile( wrapper, PLAIN_FILE );
 
 		expect( wrapper.find( '.ext-neowiki-bundle-install__title' ).text() ).toBe( 'neowiki-bundle-update-titleVocabularies' );
@@ -655,7 +661,7 @@ describe( 'DataModelPage', () => {
 
 		async function chooseUpdate(): Promise<VueWrapper> {
 			const wrapper = await mountPage();
-			await click( wrapper, 'neowiki-bundle-update-from-file' );
+			await updateFromFile( wrapper );
 			await chooseFile( wrapper, UPDATE );
 			return wrapper;
 		}
@@ -728,7 +734,7 @@ describe( 'DataModelPage', () => {
 	it( 'updates the bundle from a file that names none', async () => {
 		const wrapper = await mountPage();
 
-		await click( wrapper, 'neowiki-bundle-update-from-file' );
+		await updateFromFile( wrapper );
 		await chooseFile( wrapper, PLAIN_FILE );
 
 		expect( hasButton( wrapper, 'neowiki-bundle-update-button' ) ).toBe( true );
@@ -1682,7 +1688,7 @@ describe( 'DataModelPage', () => {
 	it( 'refuses to update a bundle from a file that holds another', async () => {
 		const wrapper = await mountPage();
 
-		await click( wrapper, 'neowiki-bundle-update-from-file' );
+		await updateFromFile( wrapper );
 		await chooseFile( wrapper, JSON.stringify( { bundle: { name: 'Agents' }, schemas: { Agent: { propertyDefinitions: {} } } } ) );
 
 		expect( wrapper.find( '.cdx-message--error' ).text() ).toBe( 'neowiki-bundle-other-bundleAgentsVocabularies' );

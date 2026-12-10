@@ -176,7 +176,7 @@
 	"neowiki-bundle-export-unreadable-page": "Error shown when an export cannot read something it is to hold. Parameters:\n* $1 - the page title, such as \"Layout:Card\"",
 	"neowiki-bundle-export-unreadable-subjects": "Error shown when an export cannot read the subjects of a schema. Parameters:\n* $1 - the schema name",
 	"neowiki-bundle-group-empty": "Shown in an unfolded group on [[Special:DataModel]] that lists nothing.",
-	"neowiki-bundle-record-link": "Link, beside an installed model bundle on [[Special:DataModel]], to its install record page. Deleting that page detaches the bundle from its items.",
+	"neowiki-bundle-install-details": "Item in the menu on an installed model bundle's page on [[Special:DataModel]] that opens its install record page: what was installed, from where and at which versions, with each install in the page's history. Deleting that page detaches the bundle from its items.",
 	"neowiki-bundle-not-installed": "Shown on the page of a model bundle, at Special:DataModel/bundle/<name>, when no installed model bundle has that name.\n\nParameters:\n* $1 – the name in the address",
 	"neowiki-bundle-page-version": "The version of an installed model bundle, on its page.\n\nParameters:\n* $1 – the version",
 	"neowiki-bundle-page-version-update": "The version of an installed model bundle, on its page, when another version is at the URL it was installed from.\n\nParameters:\n* $1 – the installed version, which can be empty\n* $2 – the other version",
