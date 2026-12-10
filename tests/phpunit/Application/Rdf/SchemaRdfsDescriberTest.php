@@ -47,7 +47,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 		$this->assertSame(
 			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
 				neo-schema:Person a rdfs:Class ;
-					rdfs:label "Person" ;
+					rdfs:label "Person"@en ;
 					rdfs:comment "A human being"@en .
 				TURTLE ),
 			$this->triplesOf( $this->personSchema( 'A human being', [] ) )
@@ -56,7 +56,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 
 	public function testClassIsLabelledWithTheSchemaNameAsWritten(): void {
 		$this->assertContains(
-			"https://wiki.example/schema/Annual_attendance\t" . RdfNamespaces::RDFS . "label\t\"Annual attendance\"\t",
+			"https://wiki.example/schema/Annual_attendance\t" . RdfNamespaces::RDFS . "label\t\"Annual attendance\"@en\t",
 			$this->triplesOf( TestSchema::build( 'Annual attendance', '' ) )
 		);
 	}
@@ -74,8 +74,8 @@ class SchemaRdfsDescriberTest extends TestCase {
 	public function testSchemaAndPropertyWithoutADescriptionHaveNoComment(): void {
 		$this->assertSame(
 			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
-				neo-schema:Person a rdfs:Class ; rdfs:label "Person" .
-				Person:Name a rdf:Property ; rdfs:label "Name" ; rdfs:domain neo-schema:Person ; rdfs:range xsd:string .
+				neo-schema:Person a rdfs:Class ; rdfs:label "Person"@en .
+				Person:Name a rdf:Property ; rdfs:label "Name"@en ; rdfs:domain neo-schema:Person ; rdfs:range xsd:string .
 				TURTLE ),
 			$this->triplesOf( $this->personSchema( '', [ 'Name' => TestProperty::buildText() ] ) )
 		);
@@ -85,10 +85,10 @@ class SchemaRdfsDescriberTest extends TestCase {
 		$this->assertSame(
 			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
 				neo-schema:Person a rdfs:Class ;
-					rdfs:label "Person" .
+					rdfs:label "Person"@en .
 
 				Person:Birth_date a rdf:Property ;
-					rdfs:label "Birth date" ;
+					rdfs:label "Birth date"@en ;
 					rdfs:comment "Date of birth"@en ;
 					rdfs:domain neo-schema:Person .
 				TURTLE ),
@@ -99,27 +99,29 @@ class SchemaRdfsDescriberTest extends TestCase {
 	public function testDescriptionIsUntaggedWhenTheContentLanguageIsNoLanguageTag(): void {
 		$this->assertContains(
 			"https://wiki.example/schema/Person\t" . RdfNamespaces::RDFS . "comment\t\"A human being\"\t",
-			$this->turtleTriplesOf(
-				$this->newDescriber( licenceUrl: null, contentLanguage: 'not a tag' )->describe( $this->personSchema( 'A human being', [] ) )
-			)
+			$this->turtleTriplesOf( $this->describeIn( 'not a tag', $this->personSchema( 'A human being', [] ) ) )
+		);
+	}
+
+	public function testSchemaNameIsUntaggedWhenTheContentLanguageIsNoLanguageTag(): void {
+		$this->assertContains(
+			"https://wiki.example/schema/Person\t" . RdfNamespaces::RDFS . "label\t\"Person\"\t",
+			$this->turtleTriplesOf( $this->describeIn( 'not a tag', $this->personSchema( '', [] ) ) )
 		);
 	}
 
 	public function testDescriptionTagIsLowercaseAsTheLabelTagsAre(): void {
-		$turtle = HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize(
-			$this->newDescriber( licenceUrl: null, contentLanguage: 'sr-Cyrl' )->describe( $this->personSchema( 'A human being', [] ) ),
-			RdfFormat::Turtle
+		$this->assertStringContainsString(
+			'"A human being"@sr-cyrl',
+			$this->turtleOf( $this->describeIn( 'sr-Cyrl', $this->personSchema( 'A human being', [] ) ) )
 		);
-
-		// The parser behind turtleTriplesOf() lowercases every tag, so this reads the document itself.
-		$this->assertStringContainsString( '"A human being"@sr-cyrl', $turtle );
 	}
 
 	public function testEverySchemaGivenIsProjected(): void {
 		$this->assertSame(
 			ParsedRdf::canonicalQuads( self::PREFIXES . <<<TURTLE
-				neo-schema:Person a rdfs:Class ; rdfs:label "Person" .
-				neo-schema:City a rdfs:Class ; rdfs:label "City" .
+				neo-schema:Person a rdfs:Class ; rdfs:label "Person"@en .
+				neo-schema:City a rdfs:Class ; rdfs:label "City"@en .
 				TURTLE ),
 			$this->triplesOf( $this->personSchema( '', [] ), TestSchema::build( 'City', '' ) )
 		);
@@ -141,7 +143,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 
 	public function testPropertyWhoseLabelsAllHaveInvalidLanguageTagsIsLabelledWithItsName(): void {
 		$this->assertSame(
-			[ '"Birth date"' ],
+			[ '"Birth date"@en' ],
 			$this->objectsOf( $this->textPropertyWithLabels( [ 'not a tag' => 'Date of birth' ] ), 'label' )
 		);
 	}
@@ -252,6 +254,10 @@ class SchemaRdfsDescriberTest extends TestCase {
 		return new TextProperty( self::core( $labels ), multiple: false, uniqueItems: false, minLength: null, maxLength: null );
 	}
 
+	private function describeIn( string $contentLanguage, Schema ...$schemas ): QuadList {
+		return $this->newDescriber( licenceUrl: null, contentLanguage: $contentLanguage )->describe( ...$schemas );
+	}
+
 	private function newDescriber( ?string $licenceUrl, string $contentLanguage ): SchemaRdfsDescriber {
 		return new SchemaRdfsDescriber(
 			new RdfNamespaces( 'https://wiki.example' ),
@@ -265,7 +271,7 @@ class SchemaRdfsDescriberTest extends TestCase {
 	 * @return list<string>
 	 */
 	private function triplesOf( Schema ...$schemas ): array {
-		return $this->turtleTriplesOf( $this->newDescriber( licenceUrl: null, contentLanguage: 'en' )->describe( ...$schemas ) );
+		return $this->turtleTriplesOf( $this->describeIn( 'en', ...$schemas ) );
 	}
 
 	/**
@@ -281,9 +287,14 @@ class SchemaRdfsDescriberTest extends TestCase {
 	 * @return list<string>
 	 */
 	private function turtleTriplesOf( QuadList $quads ): array {
-		return ParsedRdf::canonicalQuads(
-			HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize( $quads, RdfFormat::Turtle )
-		);
+		return ParsedRdf::canonicalQuads( $this->turtleOf( $quads ) );
+	}
+
+	/**
+	 * The parser behind turtleTriplesOf() lowercases every language tag, so a test of tag case reads this instead.
+	 */
+	private function turtleOf( QuadList $quads ): string {
+		return HardfRdfSerializer::withPrefixes( [], new NullLogger() )->serialize( $quads, RdfFormat::Turtle );
 	}
 
 	/**
