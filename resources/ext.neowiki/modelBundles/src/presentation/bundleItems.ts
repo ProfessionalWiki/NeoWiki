@@ -33,6 +33,36 @@ export function itemName( item: GroupedItem ): string {
 	return item.name ?? generatedSubjectName( item.key );
 }
 
+const KINDS = {
+	schema: 'neowiki-bundle-kind-schema',
+	layout: 'neowiki-bundle-kind-layout',
+	mapping: 'neowiki-bundle-kind-mapping',
+	subject: 'neowiki-bundle-kind-subject',
+} as const;
+
+/**
+ * What the item is: a Subject's Schema, or the type of anything else.
+ */
+export function itemKind( item: GroupedItem ): string {
+	if ( item.type === 'subject' && item.schema !== null && item.schema !== '' ) {
+		return item.schema;
+	}
+
+	// Messages used here:
+	// * neowiki-bundle-kind-schema
+	// * neowiki-bundle-kind-layout
+	// * neowiki-bundle-kind-mapping
+	// * neowiki-bundle-kind-subject
+	return mw.msg( KINDS[ item.type ] );
+}
+
+/**
+ * The items in one list, in the order of {@link itemSections}.
+ */
+export function inListOrder<T extends GroupedItem>( items: readonly T[] ): T[] {
+	return itemSections( items ).flatMap( ( section ) => section.groups.flatMap( ( group ) => [ ...group.items ] ) );
+}
+
 /**
  * The items by type, in the order they are written, and Subjects by Schema, each group by name.
  */
@@ -63,87 +93,91 @@ function byText( a: string, b: string ): number {
 }
 
 /**
- * What installing does not settle, which a preview shows without being expanded: what an item would change
- * left unticked, what cannot be installed, and what the bundle no longer has.
+ * Whether installing leaves the item to the user: it asks a choice, or it cannot be installed.
  */
 export function needsDecision( item: InstallItem ): boolean {
 	return item.status === 'conflict' || item.status === 'removed-upstream' || ( item.action !== null && !selectedByDefault( item ) );
 }
 
-const SUMMARY_TYPES = {
-	schema: 'neowiki-bundle-summary-schemas',
-	layout: 'neowiki-bundle-summary-layouts',
-	mapping: 'neowiki-bundle-summary-mappings',
-	subject: 'neowiki-bundle-summary-subjects',
-} as const;
-
 /**
- * The file's items by type, then what installing it does, as "8 schemas, 30 subjects, all new".
+ * The status every item has, which their rows then leave out: new when all are, unchanged when installing changes
+ * none. Null otherwise.
  */
-export function planSummary( plan: InstallPlan ): string {
-	const fileItems = plan.items.filter( ( item ) => item.upstreamRecord !== null );
-	const counts = ITEM_TYPES
-		.map( ( type ) => [ type, fileItems.filter( ( item ) => item.type === type ).length ] as const )
-		.filter( ( [ , count ] ) => count > 0 )
-		.map( ( [ type, count ] ) => mw.msg( SUMMARY_TYPES[ type ], count ) );
-
-	return [ ...counts, ...actionSummary( plan.items ) ].join( mw.msg( 'comma-separator' ) );
-}
-
-interface ActionCounts {
-	readonly created: number;
-	readonly updated: number;
-	readonly decided: number;
-	readonly left: number;
-}
-
-function actionCounts( items: readonly InstallItem[] ): ActionCounts {
-	const created = items.filter( ( item ) => item.status === 'new' ).length;
-	const updated = items.filter( ( item ) => item.status === 'changed-upstream' ).length;
-	const decided = items.filter( needsDecision ).length;
-
-	return { created, updated, decided, left: items.length - created - updated - decided };
-}
-
-/**
- * The status the summary line gives every item, as "all new", which their rows then leave out: new when all are,
- * unchanged when installing changes none. Null when the line counts the items apart.
- */
-export function statusSaidBySummary( items: readonly InstallItem[] ): InstallStatus | null {
-	const { created, left } = actionCounts( items );
-
-	if ( created === items.length ) {
+export function commonStatus( items: readonly InstallItem[] ): InstallStatus | null {
+	if ( items.every( ( item ) => item.status === 'new' ) ) {
 		return 'new';
 	}
 
-	return left === items.length ? 'unchanged' : null;
+	return items.every( leftAsItIs ) ? 'unchanged' : null;
 }
 
-function actionSummary( items: readonly InstallItem[] ): string[] {
-	const said = statusSaidBySummary( items );
+function leftAsItIs( item: InstallItem ): boolean {
+	return item.status !== 'new' && item.status !== 'changed-upstream' && !needsDecision( item );
+}
 
-	if ( said === 'new' ) {
-		return [ mw.msg( 'neowiki-bundle-summary-all-new' ) ];
+/**
+ * Whether the preview asks what to do with the item: leave it as it is, or write it.
+ */
+export function asksChoice( item: InstallItem ): boolean {
+	return item.action !== null && needsDecision( item );
+}
+
+/**
+ * Whether an item that asks a choice is chosen between this wiki's version and the bundle's.
+ */
+export function choosesVersion( item: InstallItem ): boolean {
+	return item.status === 'changed-both' || item.status === 'differs';
+}
+
+export interface ChoiceOption {
+	/** Whether choosing it writes the item. */
+	readonly write: boolean;
+	/** Above the text: the version it keeps. */
+	readonly caption: string | null;
+	readonly text: string;
+	/** Below the text. */
+	readonly note: string | null;
+}
+
+/**
+ * The two choices of an item that asks one: leaving it, then writing it.
+ */
+export function choiceOptions( item: InstallItem, plan: InstallPlan ): [ ChoiceOption, ChoiceOption ] {
+	if ( choosesVersion( item ) ) {
+		const name = itemName( item );
+
+		return [
+			{ write: false, caption: mw.msg( 'neowiki-bundle-choice-here' ), text: mw.msg( 'neowiki-bundle-choice-keep', name ), note: null },
+			{ write: true, caption: upstreamCaption( plan ), text: mw.msg( 'neowiki-bundle-choice-replace', name ), note: null },
+		];
 	}
 
-	if ( said === 'unchanged' ) {
-		return [ mw.msg( 'neowiki-bundle-summary-all-unchanged' ) ];
+	if ( item.action === 'remove' ) {
+		return [
+			{ write: false, caption: null, text: mw.msg( 'neowiki-bundle-choice-own' ), note: mw.msg( 'neowiki-bundle-choice-own-note' ) },
+			{ write: true, caption: null, text: mw.msg( 'neowiki-bundle-choice-remove' ), note: mw.msg( 'neowiki-bundle-choice-remove-note' ) },
+		];
 	}
 
-	const { created, updated, decided, left } = actionCounts( items );
-	const parts: [ string, number ][] = [
-		[ 'neowiki-bundle-summary-new', created ],
-		[ 'neowiki-bundle-summary-update', updated ],
-		[ 'neowiki-bundle-summary-decide', decided ],
-		[ 'neowiki-bundle-summary-unchanged', left ],
+	if ( item.status === 'deleted-here' ) {
+		return [
+			{ write: false, caption: null, text: mw.msg( 'neowiki-bundle-choice-keep-deleted' ), note: null },
+			{ write: true, caption: null, text: mw.msg( 'neowiki-bundle-choice-restore' ), note: null },
+		];
+	}
+
+	return [
+		{ write: false, caption: null, text: mw.msg( 'neowiki-bundle-choice-leave-out' ), note: null },
+		{ write: true, caption: null, text: mw.msg( 'neowiki-bundle-choice-install' ), note: null },
 	];
+}
 
-	// Messages used here:
-	// * neowiki-bundle-summary-new
-	// * neowiki-bundle-summary-update
-	// * neowiki-bundle-summary-decide
-	// * neowiki-bundle-summary-unchanged
-	return parts.filter( ( [ , count ] ) => count > 0 ).map( ( [ key, count ] ) => mw.msg( key, count ) );
+/**
+ * The bundle's side of a choice: its version, or the bundle when it has none.
+ */
+export function upstreamCaption( plan: InstallPlan ): string {
+	const version = plan.bundle.metadata?.version ?? '';
+	return version === '' ? mw.msg( 'neowiki-bundle-choice-bundle' ) : mw.msg( 'neowiki-bundle-choice-version', version );
 }
 
 export function installStatusText( item: InstallItem ): string {
@@ -176,6 +210,14 @@ export function installStatusText( item: InstallItem ): string {
  */
 export function installNotes( item: InstallItem ): string[] {
 	return item.pageTitleTaken ? [ mw.msg( 'neowiki-bundle-page-title-taken', item.pageTitle ?? '' ) ] : [];
+}
+
+/**
+ * Names the bundles that require the one named, which they install it with; null when none does.
+ */
+export function requiredByText( requiredBy: ReadonlyMap<string, readonly string[]>, bundleName: string ): string | null {
+	const requirers = requiredBy.get( bundleName ) ?? [];
+	return requirers.length === 0 ? null : mw.msg( 'neowiki-bundle-required-by', mw.language.listToText( [ ...requirers ] ) );
 }
 
 interface ResultLine {

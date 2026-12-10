@@ -23,9 +23,7 @@
 		class="ext-neowiki-bundle-install"
 	>
 		<h2 class="ext-neowiki-bundle-install__title">
-			{{ updated === null ?
-				$i18n( 'neowiki-bundle-install-title' ).text() :
-				$i18n( 'neowiki-bundle-update-title', updated.name ).text() }}
+			{{ title }}
 		</h2>
 
 		<CdxMessage
@@ -42,38 +40,7 @@
 			<p v-if="reading">
 				<CdxProgressBar :inline="true" />
 			</p>
-			<template v-else>
-				<CdxField
-					v-if="catalogUrls.length > 0 && updating === null"
-					:is-fieldset="true"
-				>
-					<template #label>
-						{{ $i18n( 'neowiki-bundle-source-catalog' ).text() }}
-					</template>
-					<CdxProgressBar
-						v-if="catalogs === null"
-						:inline="true"
-					/>
-					<template v-else>
-						<CdxMessage
-							v-for="unreadable in catalogs.unreadable"
-							:key="unreadable.url"
-							type="warning"
-							:inline="true"
-						>
-							{{ unreadable.reason }}
-						</CdxMessage>
-						<p v-if="catalogs.entries.length === 0 && catalogs.unreadable.length === 0">
-							{{ $i18n( 'neowiki-bundle-catalog-empty' ).text() }}
-						</p>
-						<CatalogEntryPicker
-							:entries="catalogs.entries"
-							:records="records"
-							:disabled="reading"
-							@choose="readEntry"
-						/>
-					</template>
-				</CdxField>
+			<template v-else-if="entry === null">
 				<CdxField>
 					<template #label>
 						{{ $i18n( 'neowiki-bundle-source-file' ).text() }}
@@ -119,9 +86,13 @@
 			>
 				{{ settingsLine( settings ) }}
 			</p>
-			<div class="ext-neowiki-bundle-install__summary">
+			<!-- An update is headed by the version it updates to. -->
+			<div
+				v-if="asksName || updated === null"
+				class="ext-neowiki-bundle-install__summary"
+			>
 				<CdxField
-					v-if="bundle.metadata === null && updating === null"
+					v-if="asksName"
 					:status="nameIsUsable ? 'default' : 'error'"
 					:messages="nameIsUsable ? {} : { error: $i18n( 'neowiki-bundle-name-unusable' ).text() }"
 				>
@@ -146,22 +117,17 @@
 						{{ $i18n( 'neowiki-bundle-version', bundle.metadata.version ).text() }}
 					</span>
 				</p>
-				<CdxMessage
-					v-if="( bundle.metadata !== null || updating !== null ) && !nameIsUsable"
-					type="error"
-					:inline="true"
-				>
-					{{ $i18n( 'neowiki-bundle-name-unusable' ).text() }}
-				</CdxMessage>
 				<p v-if="bundle.metadata?.description">
 					{{ bundle.metadata.description }}
 				</p>
-				<p v-if="mainPlan?.record">
-					{{ mainPlan.record.version === '' ?
-						$i18n( 'neowiki-bundle-updates-unversioned' ).text() :
-						$i18n( 'neowiki-bundle-updates', mainPlan.record.version ).text() }}
-				</p>
 			</div>
+			<CdxMessage
+				v-if="!asksName && !nameIsUsable"
+				type="error"
+				:inline="true"
+			>
+				{{ $i18n( 'neowiki-bundle-name-unusable' ).text() }}
+			</CdxMessage>
 
 			<p v-if="installer.planning.value">
 				<CdxProgressBar :inline="true" />
@@ -176,6 +142,7 @@
 			<BundlePlans
 				v-if="installer.plans.value !== null && !installer.planning.value"
 				v-model="installer.chosen.value"
+				v-model:decided="installer.decided.value"
 				:plans="installer.plans.value"
 				:outcomes="installer.outcomes.value"
 				:required-by="requiredBy"
@@ -184,8 +151,21 @@
 		</template>
 
 		<div class="ext-neowiki-bundle-install__actions">
+			<span
+				v-if="offersRun && installer.undecided.value > 0"
+				class="ext-neowiki-bundle-install__to-choose"
+			>
+				{{ $i18n( 'neowiki-bundle-to-choose', installer.undecided.value ).text() }}
+			</span>
 			<CdxButton
-				v-if="bundle !== null && installer.outcomes.value === null"
+				:weight="installer.outcomes.value === null ? 'quiet' : 'normal'"
+				:disabled="installer.running.value"
+				@click="emit( 'close', installer.outcomes.value !== null )"
+			>
+				{{ installer.outcomes.value === null ? $i18n( 'cancel' ).text() : backText }}
+			</CdxButton>
+			<CdxButton
+				v-if="offersRun"
 				action="progressive"
 				weight="primary"
 				:disabled="!canRun"
@@ -195,32 +175,23 @@
 					$i18n( 'neowiki-bundle-update-button' ).text() :
 					$i18n( 'neowiki-bundle-install-button' ).text() }}
 			</CdxButton>
-			<CdxButton
-				:disabled="installer.running.value"
-				@click="emit( 'close', installer.outcomes.value !== null )"
-			>
-				{{ installer.outcomes.value === null ?
-					$i18n( 'cancel' ).text() :
-					$i18n( 'neowiki-bundle-back' ).text() }}
-			</CdxButton>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { CdxButton, CdxField, CdxIcon, CdxMessage, CdxProgressBar, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconUpload } from '@wikimedia/codex-icons';
 import { parseBundleFile } from '../persistence/bundleFile.ts';
 import type { BundleToInstall } from '../application/ModelBundle.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
-import { type Catalogs, readCatalogs, readEntryBundles } from '../persistence/catalogFile.ts';
+import { readEntryBundles } from '../persistence/catalogFile.ts';
 import { FILE_SOURCE, type InstallRecord } from '../application/InstallRecord.ts';
 import { isUsableBundleName, sameBundleName } from '../application/bundleName.ts';
 import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
 import BundlePlans from './BundlePlans.vue';
-import CatalogEntryPicker from './CatalogEntryPicker.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 import type { PageValues } from 'ext.neowiki';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
@@ -233,6 +204,14 @@ const props = defineProps<{
 	updating: InstallRecord | null;
 	/** Whether to read the bundle from the URL it was installed from, at once. */
 	fromSource: boolean;
+	/** The catalog entry to install, with what it requires; null to choose a file or URL. */
+	entry: CatalogEntry | null;
+	/** Every entry of the catalogs, which name what the entry requires. */
+	catalogEntries: readonly CatalogEntry[];
+	/** Whether to install the entry without a review when nothing in it asks for one. */
+	installAtOnce: boolean;
+	/** Whether the page's title names the bundle to update, which the heading then leaves out. */
+	named: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -249,6 +228,12 @@ const settings = ref<PageValues>( { ...setupConfig().settings.pageValues } );
 const saving = ref( false );
 const fileInput = ref<HTMLInputElement | null>( null );
 const url = ref( '' );
+// Once closed, a read or a save still under way installs nothing.
+let closed = false;
+
+onBeforeUnmount( () => {
+	closed = true;
+} );
 const reading = ref( false );
 const readError = ref<string | null>( null );
 // The bundle chosen, last, after what it requires from a catalog that the wiki has not installed.
@@ -256,10 +241,11 @@ const toInstall = shallowRef<BundleToInstall[]>( [] );
 const bundle = computed( () => toInstall.value[ toInstall.value.length - 1 ]?.bundle ?? null );
 const requiredBy = shallowRef<ReadonlyMap<string, string[]>>( new Map() );
 const name = ref( '' );
-const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as string[];
-const catalogs = shallowRef<Catalogs | null>( null );
 
 const nameIsUsable = computed( () => isUsableBundleName( name.value ) );
+
+// A file that names no bundle installs under the name given, which may be that of a bundle to update.
+const asksName = computed( () => bundle.value?.metadata === null && props.updating === null );
 
 // The bundle chosen, after those it requires.
 const mainPlan = computed( () => installer.plans.value?.[ installer.plans.value.length - 1 ] ?? null );
@@ -267,9 +253,30 @@ const mainPlan = computed( () => installer.plans.value?.[ installer.plans.value.
 // Installing a file whose bundle the wiki has installed updates that bundle.
 const updated = computed( () => props.updating ?? mainPlan.value?.record ?? null );
 
-// A bundle install writes its record even when no item changes, as for a wiki that already has the items.
-const canRun = computed( () => installer.plans.value !== null && !installer.planning.value && !installer.running.value &&
-	!saving.value && nameIsUsable.value );
+const title = computed( (): string => {
+	if ( updated.value === null ) {
+		return mw.msg( 'neowiki-bundle-install-title' );
+	}
+
+	const version = bundle.value?.metadata?.version ?? '';
+
+	if ( version === '' ) {
+		return mw.msg( 'neowiki-bundle-update-title', updated.value.name );
+	}
+
+	return props.named ?
+		mw.msg( 'neowiki-bundle-update-to-version', version ) :
+		mw.msg( 'neowiki-bundle-update-title-version', updated.value.name, version );
+} );
+
+const canRun = computed( () => installer.ready.value && !saving.value && nameIsUsable.value );
+
+const offersRun = computed( () => bundle.value !== null && installer.outcomes.value === null && !installer.pointless.value );
+
+// The view closes back to the bundle's own page when the page is titled by it.
+const backText = computed( () => props.named && updated.value !== null ?
+	mw.msg( 'neowiki-bundle-back-to-bundle', updated.value.name ) :
+	mw.msg( 'neowiki-bundle-back' ) );
 
 async function onFileChosen( event: Event ): Promise<void> {
 	const input = event.target as HTMLInputElement;
@@ -291,11 +298,15 @@ async function readUrl(): Promise<void> {
 	}
 }
 
-function readEntry( entry: CatalogEntry ): Promise<void> {
-	return read( async () => {
-		const order = installOrder( [ entry ], catalogs.value?.entries ?? [], props.records.map( ( record ) => record.name ) );
+async function readEntry( entry: CatalogEntry ): Promise<void> {
+	await read( async () => {
+		const order = installOrder( [ entry ], props.catalogEntries, props.records.map( ( record ) => record.name ) );
 		return { bundles: await readEntryBundles( order ), requiredBy: requirersIn( order, [ entry ] ) };
 	} );
+
+	if ( props.installAtOnce && canRun.value && !installer.decisionsNeeded.value ) {
+		await install();
+	}
 }
 
 async function readFile( text: () => Promise<string>, source: string, fileName: string ): Promise<Read> {
@@ -344,33 +355,42 @@ async function replan(): Promise<void> {
 }
 
 async function install(): Promise<void> {
+	if ( closed ) {
+		return;
+	}
+
 	saving.value = true;
 	readError.value = await saveSettings( settings.value, pageSaver );
 	saving.value = false;
 
-	if ( readError.value === null ) {
+	if ( readError.value === null && !closed ) {
 		await installer.run();
 	}
 }
 
-onMounted( async () => {
+// The entry is read once the wiki's settings are settled, as they decide the pages its Subjects get.
+watch( settingsDone, ( done ) => {
+	if ( done && props.entry !== null ) {
+		readEntry( props.entry );
+	}
+}, { immediate: true } );
+
+onMounted( () => {
 	if ( props.updating !== null && props.fromSource ) {
 		url.value = props.updating.source;
 		readUrl();
-	}
-
-	if ( props.updating === null && catalogUrls.length > 0 ) {
-		catalogs.value = await readCatalogs( catalogUrls );
 	}
 } );
 </script>
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-install {
-	&__title {
-		margin-top: 0;
+	& &__title {
+		.ext-neowiki-interface-heading( @font-size-large );
+		margin-bottom: @spacing-100;
 	}
 
 	&__url {
@@ -394,8 +414,16 @@ onMounted( async () => {
 
 	&__actions {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-top: @spacing-150;
+	}
+
+	&__to-choose {
+		margin-inline-end: auto;
+		color: @color-subtle;
 	}
 }
 </style>

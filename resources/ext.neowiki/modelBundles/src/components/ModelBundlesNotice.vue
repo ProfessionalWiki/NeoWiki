@@ -9,7 +9,13 @@
 			:icon="cdxIconPuzzle"
 		>
 			<template #title>
-				{{ $i18n( 'neowiki-bundle-setup-title' ).text() }}
+				<span class="ext-neowiki-model-bundles-notice__setup-title">
+					{{ $i18n( 'neowiki-bundle-setup-title' ).text() }}
+					<CdxIcon
+						:icon="cdxIconNext"
+						size="small"
+					/>
+				</span>
 			</template>
 			<template #description>
 				{{ $i18n( 'neowiki-bundle-setup-card-description' ).text() }}
@@ -24,8 +30,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { CdxCard, CdxMessage } from '@wikimedia/codex';
-import { cdxIconPuzzle } from '@wikimedia/codex-icons';
+import { CdxCard, CdxIcon, CdxMessage } from '@wikimedia/codex';
+import { cdxIconNext, cdxIconPuzzle } from '@wikimedia/codex-icons';
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import { otherVersionAtSource } from '../persistence/sourceVersion.ts';
 
@@ -56,5 +62,13 @@ onMounted( async () => {
 	flex-direction: column;
 	gap: @spacing-75;
 	margin-bottom: @spacing-150;
+
+	// The chevron at the far end tells the card leads into the setup.
+	&__setup-title {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: @spacing-50;
+	}
 }
 </style>

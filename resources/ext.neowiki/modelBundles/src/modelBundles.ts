@@ -30,7 +30,10 @@ onUiStart( () => {
 	const dataModelPage = document.getElementById( 'ext-neowiki-data-model' );
 
 	if ( dataModelPage !== null ) {
-		const app = createMwApp( DataModelPage, { view: dataModelPage.dataset.mwNeowikiView ?? null } );
+		const app = createMwApp( DataModelPage, {
+			view: dataModelPage.dataset.mwNeowikiView ?? null,
+			bundle: dataModelPage.dataset.mwNeowikiBundle ?? null,
+		} );
 		app.use( NeoWikiExtension.getInstance().getPinia() );
 		NeoWikiServices.registerServices( app );
 		ModelBundleServices.registerServices( app );

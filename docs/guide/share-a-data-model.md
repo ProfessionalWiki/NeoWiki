@@ -23,24 +23,26 @@ Special:DataModel/setup gives a wiki its first Data Model, in steps:
    finish after starting empty.
 2. A model from the catalogs, or none.
 3. The destinations whose requirements the model and the installed bundles meet.
-4. One preview of the chosen bundles and those they require, then the install.
+4. The chosen bundles and those they require, then the install. Choose items… lets you untick some of their items.
 
 Special:NeoWiki, Special:Schemas and Special:DataModel offer the setup to users who may install bundles while the wiki
 names a catalog and has no Schemas and no installed bundle.
 
 ## Install a bundle
 
-Special:DataModel installs a bundle from a file on your computer, from a URL, or from a catalog the wiki names. It
-installs any file as a Model Bundle, under the name you give it when the file has none.
+On Special:DataModel, the Browse tab lists the bundles of the catalogs the wiki names. Install installs one with the
+bundles it requires, without a preview unless an item asks for a choice or cannot be installed; the bundle's name shows
+the preview first. Install, above the tabs, takes a file on your computer or a URL, and installs any file as a Model
+Bundle, under the name you give it when the file has none.
 
 The preview compares each item of the file with the wiki:
 
-| Status | Meaning | Ticked by default |
-|---|---|---|
-| New | The wiki does not have it. Ticked, it is created. | Yes |
-| Unchanged | The wiki has it as the file does. | Nothing to do |
-| Differs | The wiki has it with other content. Ticked, the file's version replaces it. | No |
-| Conflict | It cannot be written; the preview says why. | Cannot be ticked |
+| Status | Meaning |
+|---|---|
+| New | The wiki does not have it. It is created, unless you untick it under Choose items…. |
+| Unchanged | The wiki has it as the file does. |
+| Differs | The wiki has it with other content. You choose to keep the wiki's version or take the file's. |
+| Conflict | It cannot be written; the preview says why. |
 
 An item is in conflict when it is:
 
@@ -52,30 +54,35 @@ An item is in conflict when it is:
 - owned by another installed bundle;
 - on the wiki in a version that cannot be read.
 
-The ticked items are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is
-reported with its reason, and the others go on. A Schema, Layout or Mapping page edited since the preview is not
-overwritten: unless MediaWiki can merge that edit into the write, the write fails. A relation to a Subject that
-neither the file nor the wiki has, or a standalone Subject whose Schema the wiki lacks, does not stop a write.
-Installing deletes nothing. Each new Subject gets [a page of its own](../api/model-bundles.md#subjects).
+Install waits until every item that asks has a choice, and is not offered when no item of the file can be written. Items
+are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is reported with its reason,
+and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not overwritten: unless the wiki
+can merge that edit into the write, the write fails. A relation to a Subject that neither the file nor the wiki has, or
+a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing deletes nothing. Each new Subject
+gets [a page of its own](../api/model-bundles.md#subjects).
 
 ## Update a bundle
 
-A bundle installed from a URL offers **Update**, which reads its file there again, and every bundle offers
-**Update from file**. For users who may install bundles, Special:NeoWiki counts the installed bundles that have another
-version at their URL. An update compares each item three ways: the version the bundle installed, the wiki's version and
-the file's, whatever the two version numbers.
+The Installed tab lists the bundles that have another version at the URL they were installed from under Updates
+available, with **Update**, which reads the file there. Every bundle offers **Update from file** in its ⋯ menu. For
+users who may install bundles, Special:NeoWiki counts the installed bundles that have another version at their URL. An
+update compares each item three ways: the version the bundle installed, the wiki's version and the file's, whatever the
+two version numbers.
 
-| Case | Ticked, the update | Ticked by default |
-|---|---|---|
-| Changed in the bundle only | replaces it | Yes |
-| Changed in the bundle and on the wiki | replaces the wiki's changes; the preview shows both versions | No |
-| Changed alike in both, or in neither | | Nothing to do |
-| Changed on the wiki only | | Nothing to do |
-| New in the bundle | as on install | As on install |
-| Left unticked before, and not on the wiki, shown as Left out earlier | creates it | No |
-| No longer in the bundle | removes it from the wiki | No |
-| Deleted on the wiki and changed in the bundle | creates it again | No |
-| Deleted on the wiki and not changed in the bundle | | Nothing to do |
+| Case | The update |
+|---|---|
+| Changed in the bundle only | replaces it |
+| Changed in the bundle and on the wiki | asks whether to keep the wiki's version or take the bundle's; Show changes shows both |
+| Changed alike in both, or in neither | leaves it |
+| Changed on the wiki only | leaves it |
+| New in the bundle | creates it |
+| Left out before, and not on the wiki | asks whether to leave it out or install it |
+| No longer in the bundle | asks whether to keep it as the wiki's own or remove it |
+| Deleted on the wiki and changed in the bundle | asks whether to keep it deleted or restore it |
+| Deleted on the wiki and not changed in the bundle | leaves it |
+
+Update waits until every question has an answer. It is not offered for a file of the installed version that would
+change nothing.
 
 Removal is offered whether or not the wiki changed the item, except for a Subject that Subjects outside the bundle
 point to, and for a Schema whose Subjects are not all being removed. Removals come after the writes, Subjects first
@@ -83,14 +90,14 @@ and Schemas last.
 
 ## See what the wiki changed
 
-Once you expand a bundle, Special:DataModel compares each item it owns with the version installed, and shows it as
-unchanged, changed here or deleted here. For users who may install bundles, it also shows any other version at a
-bundle's source URL. Each bundle links to its [install record](../api/model-bundles.md#install-record); deleting that
-page detaches the bundle.
+Each bundle on Special:DataModel links to its page, which compares each item the bundle owns with the version installed
+and opens on those the wiki changed or deleted. For users who may install bundles, it also shows any other version at
+the bundle's source URL, and its menu's Installation details opens the bundle's
+[install record](../api/model-bundles.md#install-record); deleting that page detaches the bundle.
 
 ## Export
 
-Special:DataModel exports the Schemas and Mappings you choose, all of them unless you untick some: each Schema with
-its Subjects if you switch that on, and each Mapping as it is. The Layouts of the chosen Schemas come too, unless you
-untick them. An export can hold Mappings alone. Dependent Subjects come with their Host Subjects, and their Schemas
-with them. Naming the export makes it a Model Bundle.
+Special:DataModel first asks whether you export a Model Bundle, which takes a name, or a plain export. It exports the
+Schemas and Mappings you choose, all of them unless you untick some: each Schema with its Subjects if you switch that
+on, and each Mapping as it is. The Layouts of the chosen Schemas come too, unless you untick them. An export can hold
+Mappings alone. Dependent Subjects come with their Host Subjects, and their Schemas with them.

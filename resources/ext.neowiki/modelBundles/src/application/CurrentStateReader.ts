@@ -13,7 +13,7 @@ export interface CurrentState {
 	readonly label: string | null;
 	/** For a Dependent Subject, the standalone Subject its chain of Host Subjects starts at. */
 	readonly hostRootId: string | null;
-	/** Of a Schema, Layout or Mapping page the wiki has. */
+	/** Of the page that holds the item, when the wiki has it. */
 	readonly revisionId: number | null;
 }
 
@@ -88,6 +88,7 @@ export class CurrentStateReader {
 			schema: subject.entry.schema,
 			label: subject.entry.label,
 			hostRootId: subject.hostRootId,
+			revisionId: subject.revisionId,
 		};
 	}
 

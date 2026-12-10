@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { needsDecision, planSummary, resultLine } from '../../src/presentation/bundleItems';
+import { choiceOptions, commonStatus, inListOrder, itemKind, needsDecision, resultLine } from '../../src/presentation/bundleItems';
 import type { InstallItem, InstallPlan } from '../../src/application/installPlan';
 import type { InstallOutcome, ItemResult } from '../../src/application/installRun';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
@@ -128,42 +128,115 @@ describe( 'needsDecision', () => {
 
 } );
 
-describe( 'planSummary', () => {
-
-	const ID_2 = 's1demo1aaaaaaa2';
-	const ID_3 = 's1demo1aaaaaaa3';
+describe( 'commonStatus', () => {
 
 	beforeEach( () => {
-		setupMwMock( { messages: { 'comma-separator': ', ' } } );
+		setupMwMock();
 		wiki = new InMemoryDataModel();
 	} );
 
-	it( 'sums up a first install as its items by type, all new', async () => {
+	it( 'is new for a first install', async () => {
 		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, FEMALE ] ], [ newSchema( { title: 'Gender Types' } ) ] ) );
 
-		expect( planSummary( installPlan ) ).toBe( 'neowiki-bundle-summary-schemas1, neowiki-bundle-summary-subjects2, neowiki-bundle-summary-all-new' );
+		expect( commonStatus( installPlan.items ) ).toBe( 'new' );
 	} );
 
-	it( 'counts what an update creates, updates, leaves to a decision and leaves as it is', async () => {
-		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, FEMALE ], [ ID_3, FEMALE ] ] ) ];
-		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, subjectEntry( { label: 'female (edited)' } ) ).withSubject( ID_3, FEMALE );
+	it( 'is none for an update that creates, updates and leaves items', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_3, FEMALE ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_3, FEMALE );
 
 		const installPlan = await planOn( wiki, bundleOf( [
 			[ ID_1, subjectEntry( { label: 'woman' } ) ],
-			[ ID_2, subjectEntry( { label: 'woman' } ) ],
 			[ ID_3, FEMALE ],
 			[ 's1demo1aaaaaaa4', FEMALE ],
 		] ) );
 
-		expect( planSummary( installPlan ) ).toBe( 'neowiki-bundle-summary-subjects4, neowiki-bundle-summary-new1, ' +
-			'neowiki-bundle-summary-update1, neowiki-bundle-summary-decide1, neowiki-bundle-summary-unchanged1' );
+		expect( commonStatus( installPlan.items ) ).toBeNull();
 	} );
 
-	it( 'sums up a bundle the wiki has as it is as all unchanged', async () => {
+	it( 'is unchanged for a bundle the wiki has as it is', async () => {
 		wiki.withSubject( ID_1, FEMALE );
 
-		expect( planSummary( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ) )
-			.toBe( 'neowiki-bundle-summary-subjects1, neowiki-bundle-summary-all-unchanged' );
+		expect( commonStatus( ( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ).items ) ).toBe( 'unchanged' );
+	} );
+
+} );
+
+describe( 'choiceOptions', () => {
+
+	beforeEach( () => {
+		setupMwMock();
+		wiki = new InMemoryDataModel();
+	} );
+
+	it( 'offers to keep an item the bundle no longer has as this wiki\'s own, or to remove it', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE );
+		const installPlan = await planOn( wiki, bundleOf( [] ) );
+
+		expect( choiceOptions( installPlan.items[ 0 ], installPlan ).map( ( option ) => [ option.write, option.text ] ) )
+			.toEqual( [ [ false, 'neowiki-bundle-choice-own' ], [ true, 'neowiki-bundle-choice-remove' ] ] );
+	} );
+
+	it( 'offers to keep an item deleted on this wiki deleted, or to restore it', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ] ) ];
+		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, subjectEntry( { label: 'woman' } ) ] ] ) );
+
+		expect( choiceOptions( installPlan.items[ 0 ], installPlan ).map( ( option ) => [ option.write, option.text ] ) )
+			.toEqual( [ [ false, 'neowiki-bundle-choice-keep-deleted' ], [ true, 'neowiki-bundle-choice-restore' ] ] );
+	} );
+
+	it( 'offers to leave out again an item an earlier install left out, or to install it', async () => {
+		wiki.records = [ installed( [], [], { declined: [ { type: 'subject', key: ID_1 } ] } ) ];
+		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) );
+
+		expect( choiceOptions( installPlan.items[ 0 ], installPlan ).map( ( option ) => [ option.write, option.text ] ) )
+			.toEqual( [ [ false, 'neowiki-bundle-choice-leave-out' ], [ true, 'neowiki-bundle-choice-install' ] ] );
+	} );
+
+	it( 'names the bundle\'s side by the bundle when it has no version', async () => {
+		wiki.withSubject( ID_1, subjectEntry( { label: 'female (edited)' } ) );
+		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ], [], { metadata: null } ) );
+
+		expect( choiceOptions( installPlan.items[ 0 ], installPlan )[ 1 ].caption ).toBe( 'neowiki-bundle-choice-bundle' );
+	} );
+
+} );
+
+describe( 'itemKind', () => {
+
+	beforeEach( () => {
+		setupMwMock();
+	} );
+
+	it( 'gives a Subject\'s Schema', () => {
+		expect( itemKind( { type: 'subject', key: ID_1, name: 'female', schema: 'Gender Types' } ) ).toBe( 'Gender Types' );
+	} );
+
+	it( 'calls a Subject of no known Schema a Subject', () => {
+		expect( itemKind( { type: 'subject', key: ID_1, name: 'female', schema: null } ) ).toBe( 'neowiki-bundle-kind-subject' );
+	} );
+
+	it( 'gives the type of anything else', () => {
+		expect( itemKind( { type: 'layout', key: 'Person card', name: 'Person card', schema: null } ) ).toBe( 'neowiki-bundle-kind-layout' );
+	} );
+
+} );
+
+describe( 'inListOrder', () => {
+
+	it( 'lists the items by type, Subjects by Schema, each by name', () => {
+		const items = [
+			{ type: 'subject', key: ID_1, name: 'male', schema: 'Gender Types' },
+			{ type: 'subject', key: ID_2, name: 'Bronze', schema: 'Material' },
+			{ type: 'mapping', key: 'EDM', name: 'EDM', schema: null },
+			{ type: 'subject', key: ID_3, name: 'female', schema: 'Gender Types' },
+			{ type: 'schema', key: 'Material', name: 'Material', schema: null },
+			{ type: 'schema', key: 'Gender Types', name: 'Gender Types', schema: null },
+		] as const;
+
+		expect( inListOrder( items ).map( ( item ) => item.name ) )
+			.toEqual( [ 'Gender Types', 'Material', 'EDM', 'female', 'male', 'Bronze' ] );
 	} );
 
 } );

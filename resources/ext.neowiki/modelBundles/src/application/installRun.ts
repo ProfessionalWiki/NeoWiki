@@ -1,8 +1,8 @@
 import { PageTitleTakenError } from 'ext.neowiki';
 import { ITEM_TYPES, type ItemType, type SubjectEntry } from './ModelBundle';
 import type { DataModelRepository, InstallRecordRepository } from './DataModelRepository';
-import { type DeclinedItem, FILE_SOURCE, type InstallRecord, isUrlSource, type RecordedItem } from './InstallRecord';
-import type { InstallItem, InstallPlan } from './installPlan';
+import { type DeclinedItem, FILE_SOURCE, type InstallRecord, isUrlSource, type RecordedItem, recordedHash } from './InstallRecord';
+import { type InstallItem, type InstallPlan, installsNothing } from './installPlan';
 
 export type ItemResult = 'created' | 'replaced' | 'removed' | 'failed';
 
@@ -126,7 +126,7 @@ async function write( item: InstallItem, context: RunContext ): Promise<void> {
 		case 'subject':
 			return item.action === 'create' ?
 				createSubject( item, content.entry, context ) :
-				repository.replaceSubject( item.key, content.entry, comment );
+				repository.replaceSubject( item.key, content.entry, comment, item.revisionId );
 	}
 }
 
@@ -214,6 +214,42 @@ function nextRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[] ): Inst
 			isAbsent( item ) && !results.has( item.id ) ? [ { type: item.type, key: item.key } ] : [] ),
 		revisionId: plan.record?.revisionId ?? null,
 	};
+}
+
+/**
+ * Whether updating to the file would write nothing: no item, and the install record as it is.
+ */
+export function changesNothing( plan: InstallPlan ): boolean {
+	return plan.record !== null && plan.items.every( ( item ) => item.action === null ) &&
+		sameRecord( nextRecord( plan, [] ), plan.record );
+}
+
+/**
+ * Whether there is nothing to run: a bundle would hold nothing, or none would change.
+ */
+export function nothingToRun( plans: readonly InstallPlan[] ): boolean {
+	return plans.some( installsNothing ) || plans.every( changesNothing );
+}
+
+function sameRecord( a: InstallRecord, b: InstallRecord ): boolean {
+	return a.version === b.version && a.description === b.description && a.source === b.source &&
+		sameEntries( a.items.map( recordedEntry ), b.items.map( recordedEntry ) ) &&
+		sameEntries( a.declined.map( declinedEntry ), b.declined.map( declinedEntry ) );
+}
+
+// An item as the record keeps it, whatever form a Schema, Layout or Mapping was stored in.
+function recordedEntry( recorded: RecordedItem ): string {
+	return JSON.stringify( recorded.type === 'subject' ?
+		[ recorded.type, recorded.key, recorded.hash, recorded.label, recorded.schema ] :
+		[ recorded.type, recorded.key, recordedHash( recorded ) ] );
+}
+
+function declinedEntry( declined: DeclinedItem ): string {
+	return JSON.stringify( [ declined.type, declined.key ] );
+}
+
+function sameEntries( a: readonly string[], b: readonly string[] ): boolean {
+	return JSON.stringify( [ ...a ].sort() ) === JSON.stringify( [ ...b ].sort() );
 }
 
 /**

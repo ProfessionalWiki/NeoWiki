@@ -19,6 +19,87 @@
 	font-size: inherit;
 	line-height: inherit;
 	cursor: pointer;
+
+	&:disabled {
+		color: @color-disabled;
+		text-decoration: none;
+		cursor: default;
+	}
+}
+
+/**
+ * A heading of an interface rather than of an article: without the skin's serif face and rule. Called under a
+ * class of the component, so it outranks the skin's content-heading rules.
+ */
+.ext-neowiki-interface-heading( @font-size: @font-size-medium ) {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	font-family: inherit;
+	font-size: @font-size;
+	font-weight: @font-weight-bold;
+	line-height: @line-height-small;
+}
+
+/**
+ * A card around a Codex radio or checkbox, its label as the card's title. The `--selected` modifier marks the card
+ * whose input is checked.
+ */
+.ext-neowiki-control-card() {
+	border: @border-subtle;
+	border-radius: @border-radius-base;
+	padding: @spacing-75 @spacing-100;
+
+	.cdx-radio__label.cdx-label .cdx-label__label__text,
+	.cdx-checkbox__label.cdx-label .cdx-label__label__text {
+		font-weight: @font-weight-bold;
+	}
+
+	&--selected {
+		border-color: @border-color-progressive;
+	}
+}
+
+/**
+ * A card that is itself a choice, its radio visually hidden, as in the Subject editor's edit conflict list. The
+ * `--selected` modifier marks the chosen card.
+ */
+.ext-neowiki-option-card() {
+	display: flex;
+	justify-content: space-between;
+	align-items: flex-start;
+	gap: @spacing-50;
+	padding: @spacing-50 @spacing-75;
+	border: @border-width-base solid @border-color-base;
+	border-radius: @border-radius-base;
+	background-color: @background-color-base;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+	transition-property: @transition-property-base;
+	transition-duration: @transition-duration-base;
+
+	&:hover {
+		border-color: @border-color-input-binary--hover;
+		background-color: @background-color-button-quiet--hover;
+	}
+
+	&:active {
+		border-color: @border-color-input-binary--active;
+		background-color: @background-color-button-quiet--active;
+	}
+
+	&--selected,
+	&--selected:hover,
+	&--selected:active {
+		border-color: @border-color-progressive;
+		background-color: @background-color-progressive-subtle;
+		box-shadow: @box-shadow-inset-small @border-color-progressive;
+	}
+
+	&:has( :focus-visible ) {
+		border-color: @border-color-progressive--focus;
+		box-shadow: @box-shadow-inset-small @box-shadow-color-progressive--focus;
+	}
 }
 
 /**

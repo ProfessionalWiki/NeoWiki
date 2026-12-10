@@ -1,5 +1,8 @@
 <template>
-	<div class="ext-neowiki-data-model-setup">
+	<div
+		ref="root"
+		class="ext-neowiki-data-model-setup"
+	>
 		<SetupSteps
 			v-if="step !== 'done'"
 			:steps="barSteps"
@@ -8,7 +11,10 @@
 			@go="returnTo"
 		/>
 
-		<h2 class="ext-neowiki-data-model-setup__title">
+		<h2
+			v-if="step !== 'done'"
+			class="ext-neowiki-data-model-setup__title"
+		>
 			{{ $i18n( headings[ step ] ).text() }}
 		</h2>
 
@@ -19,7 +25,7 @@
 		>
 			<template #actions>
 				<a
-					class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled"
+					class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--weight-quiet"
 					:href="dataModelUrl"
 				>
 					{{ $i18n( 'cancel' ).text() }}
@@ -56,6 +62,7 @@
 					v-for="entry in models"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': modelName === entry.name }"
 				>
 					<CdxRadio
 						v-model="modelName"
@@ -77,7 +84,10 @@
 						{{ $i18n( 'neowiki-bundle-setup-recommended' ).text() }}
 					</CdxInfoChip>
 				</div>
-				<div class="ext-neowiki-data-model-setup__option">
+				<div
+					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': modelName === START_EMPTY }"
+				>
 					<CdxRadio
 						v-model="modelName"
 						:input-value="START_EMPTY"
@@ -96,6 +106,7 @@
 					v-for="entry in destinations"
 					:key="entry.name"
 					class="ext-neowiki-data-model-setup__option"
+					:class="{ 'ext-neowiki-data-model-setup__option--selected': destinationNames.includes( entry.name ) }"
 				>
 					<CdxCheckbox
 						v-model="destinationNames"
@@ -118,58 +129,105 @@
 				</div>
 			</template>
 
-			<template v-else-if="plans !== null">
-				<p
-					v-if="asksSettings"
-					class="ext-neowiki-data-model-setup__settings"
+			<template v-else-if="step === 'done'">
+				<CdxMessage
+					v-if="installedAll"
+					type="success"
+					class="ext-neowiki-data-model-setup__done"
 				>
-					{{ settingsLine( settings ) }}
-				</p>
+					<strong>{{ $i18n( 'neowiki-bundle-setup-done' ).text() }}</strong>
+					{{ modelName === START_EMPTY || plans === null ?
+						$i18n( 'neowiki-bundle-setup-nothing-installed' ).text() :
+						$i18n( 'neowiki-bundle-setup-installed', bundleList( plans ), plans.length ).text() }}
+				</CdxMessage>
+				<template v-else-if="plans !== null && installer.outcomes.value !== null">
+					<InstallResults
+						v-for="( planned, index ) in plans"
+						:key="planned.bundleName"
+						:plan="planned"
+						:outcome="installer.outcomes.value[ index ]"
+					/>
+				</template>
+			</template>
+
+			<template v-else-if="plans !== null">
+				<ul class="ext-neowiki-data-model-setup__summary">
+					<li
+						v-for="planned in plans"
+						:key="planned.bundleName"
+						class="ext-neowiki-data-model-setup__row ext-neowiki-data-model-setup__planned"
+					>
+						<span>
+							<span class="ext-neowiki-data-model-setup__planned-name">{{ planned.bundleName }}</span>
+							<span
+								v-if="requiredByText( requirers, planned.bundleName ) !== null"
+								class="ext-neowiki-data-model-setup__required"
+							>{{ requiredByText( requirers, planned.bundleName ) }}</span>
+						</span>
+						<button
+							v-if="stepOf( planned ) !== null"
+							type="button"
+							class="ext-neowiki-data-model-setup__change"
+							:aria-label="$i18n( 'neowiki-bundle-setup-change-label', planned.bundleName ).text()"
+							:disabled="installer.running.value"
+							@click="returnTo( stepOf( planned ) as BarStep )"
+						>
+							{{ $i18n( 'neowiki-bundle-setup-change' ).text() }}
+						</button>
+					</li>
+					<li
+						v-if="asksSettings"
+						class="ext-neowiki-data-model-setup__row ext-neowiki-data-model-setup__settings"
+					>
+						<span>{{ settingsLine( settings ) }}</span>
+						<button
+							type="button"
+							class="ext-neowiki-data-model-setup__change"
+							:aria-label="$i18n( 'neowiki-bundle-setup-change-label', $i18n( 'neowiki-bundle-setup-settings' ).text() ).text()"
+							:disabled="installer.running.value"
+							@click="returnTo( 'settings' )"
+						>
+							{{ $i18n( 'neowiki-bundle-setup-change' ).text() }}
+						</button>
+					</li>
+				</ul>
+
+				<template v-if="showsItems">
+					<div
+						v-for="( planned, index ) in plans"
+						:key="planned.bundleName"
+						class="ext-neowiki-data-model-setup__items"
+					>
+						<h3 class="ext-neowiki-data-model-setup__bundle">
+							{{ planned.bundleName }}
+						</h3>
+						<BundlePreview
+							:model-value="installer.chosen.value[ index ]"
+							:decided="installer.decided.value[ index ]"
+							:plan="planned"
+							:disabled="installer.running.value"
+							:expanded="true"
+							@update:model-value="setChosen( index, $event )"
+							@update:decided="setDecided( index, $event )"
+						/>
+					</div>
+				</template>
+				<button
+					v-else
+					type="button"
+					class="ext-neowiki-data-model-setup__choose"
+					@click="chooseItems"
+				>
+					{{ $i18n( 'neowiki-bundle-choose-items' ).text() }}
+				</button>
+
 				<p v-if="installer.running.value">
 					<CdxProgressBar :inline="true" />
 					{{ $i18n( 'neowiki-bundle-progress', installer.progress.value.done, installer.progress.value.total ).text() }}
 				</p>
-				<BundlePlans
-					v-model="installer.chosen.value"
-					:plans="plans"
-					:outcomes="installer.outcomes.value"
-					:required-by="requirers"
-					:disabled="installer.running.value"
-				/>
 			</template>
 
-			<p v-if="step === 'done' && modelName === START_EMPTY">
-				{{ $i18n( 'neowiki-bundle-setup-nothing-installed' ).text() }}
-			</p>
-
 			<div class="ext-neowiki-data-model-setup__actions">
-				<CdxButton
-					v-if="step === 'review'"
-					action="progressive"
-					weight="primary"
-					:disabled="plans === null || installer.planning.value || installer.running.value || saving"
-					@click="install"
-				>
-					{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
-				</CdxButton>
-				<CdxButton
-					v-else-if="step !== 'done'"
-					action="progressive"
-					weight="primary"
-					:disabled="catalogs === null || reading || saving || ( step === 'model' && modelName === undefined )"
-					@click="next"
-				>
-					{{ step === 'model' && modelName === START_EMPTY ?
-						$i18n( 'neowiki-bundle-setup-finish' ).text() :
-						$i18n( 'neowiki-bundle-setup-continue' ).text() }}
-				</CdxButton>
-				<CdxButton
-					v-if="previousStep !== null"
-					:disabled="installer.running.value"
-					@click="back"
-				>
-					{{ $i18n( 'neowiki-bundle-setup-back' ).text() }}
-				</CdxButton>
 				<template v-if="step === 'done'">
 					<a
 						class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--action-progressive cdx-button--weight-primary"
@@ -186,22 +244,51 @@
 						{{ $i18n( 'neowiki-bundle-setup-open-data-model' ).text() }}
 					</a>
 				</template>
-				<a
-					v-else
-					class="cdx-button cdx-button--fake-button"
-					:class="installer.running.value ? 'cdx-button--fake-button--disabled' : 'cdx-button--fake-button--enabled'"
-					:href="installer.running.value ? undefined : dataModelUrl"
-					:aria-disabled="installer.running.value ? 'true' : undefined"
-				>
-					{{ $i18n( 'cancel' ).text() }}
-				</a>
+				<template v-else>
+					<CdxButton
+						v-if="previousStep !== null"
+						class="ext-neowiki-data-model-setup__back"
+						:disabled="installer.running.value"
+						@click="back"
+					>
+						{{ $i18n( 'neowiki-bundle-setup-back' ).text() }}
+					</CdxButton>
+					<a
+						class="cdx-button cdx-button--fake-button cdx-button--weight-quiet"
+						:class="installer.running.value ? 'cdx-button--fake-button--disabled' : 'cdx-button--fake-button--enabled'"
+						:href="installer.running.value ? undefined : dataModelUrl"
+						:aria-disabled="installer.running.value ? 'true' : undefined"
+					>
+						{{ $i18n( 'cancel' ).text() }}
+					</a>
+					<CdxButton
+						v-if="step === 'review'"
+						action="progressive"
+						weight="primary"
+						:disabled="plans === null || saving || !installer.ready.value"
+						@click="install"
+					>
+						{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
+					</CdxButton>
+					<CdxButton
+						v-else
+						action="progressive"
+						weight="primary"
+						:disabled="catalogs === null || reading || saving || ( step === 'model' && modelName === undefined )"
+						@click="next"
+					>
+						{{ step === 'model' && modelName === START_EMPTY ?
+							$i18n( 'neowiki-bundle-setup-finish' ).text() :
+							$i18n( 'neowiki-bundle-setup-continue' ).text() }}
+					</CdxButton>
+				</template>
 			</div>
 		</template>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import { CdxButton, CdxCheckbox, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRadio } from '@wikimedia/codex';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
@@ -213,7 +300,10 @@ import { saveSettings, settingsLine, valueInEffect } from '../presentation/wikiS
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import { cameFrom, enterStep, reloadPage, saveChoices, savedChoices, stepInUrl } from '../presentation/setupHistory.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
-import BundlePlans from './BundlePlans.vue';
+import { requiredByText } from '../presentation/bundleItems.ts';
+import type { InstallPlan } from '../application/installPlan.ts';
+import BundlePreview from './BundlePreview.vue';
+import InstallResults from './InstallResults.vue';
 import SetupSteps from './SetupSteps.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 
@@ -224,12 +314,11 @@ const STEPS: readonly Step[] = [ 'settings', 'model', 'destinations', 'review', 
 
 const START_EMPTY = '';
 
-const headings = {
+const headings: Record<BarStep, string> = {
 	settings: 'neowiki-bundle-setup-settings',
 	model: 'neowiki-bundle-setup-model',
 	destinations: 'neowiki-bundle-setup-destinations',
-	review: 'neowiki-bundle-setup-review',
-	done: 'neowiki-bundle-setup-done'
+	review: 'neowiki-bundle-setup-review-heading'
 } as const;
 
 // Messages used here:
@@ -281,6 +370,23 @@ const chosenEntries = computed( () => chosenModel.value === null ? [] :
 	[ chosenModel.value, ...destinations.value.filter( ( entry ) => destinationNames.value.includes( entry.name ) ) ] );
 const subjectFirst = computed( () => valueInEffect( settings.value, 'subjectFirst' ) );
 const plans = computed( () => plannedFor.value === planKey( chosenEntries.value ) ? installer.plans.value : null );
+const choosingItems = ref( false );
+// The items to install are chosen behind a button, unless one of them needs a decision.
+const showsItems = computed( () => choosingItems.value || installer.decisionsNeeded.value );
+const root = ref<HTMLElement | null>( null );
+
+/**
+ * Shows the items to choose, moving the focus from the button, which goes, to the first of them.
+ */
+async function chooseItems(): Promise<void> {
+	choosingItems.value = true;
+	await nextTick();
+	root.value?.querySelector<HTMLElement>( '.ext-neowiki-data-model-setup__items input' )?.focus();
+}
+// Whether the install wrote every item and record, or there was nothing to install.
+const installedAll = computed( () => installer.outcomes.value === null || installer.outcomes.value.every(
+	( outcome ) => outcome.record.saved && outcome.items.every( ( item ) => item.result !== 'failed' )
+) );
 
 /**
  * The steps the choices made so far lead through.
@@ -322,6 +428,29 @@ function requiredBy( entry: CatalogEntry ): string[] {
 	} catch ( _error ) {
 		return [ entry.name ];
 	}
+}
+
+/**
+ * The step where a planned bundle was chosen, to change it; null for one that a chosen bundle requires.
+ */
+function stepOf( plan: InstallPlan ): BarStep | null {
+	if ( modelName.value !== undefined && sameBundleName( plan.bundleName, modelName.value ) ) {
+		return 'model';
+	}
+
+	return destinationNames.value.some( ( name ) => sameBundleName( plan.bundleName, name ) ) ? 'destinations' : null;
+}
+
+function bundleList( planned: readonly InstallPlan[] ): string {
+	return mw.language.listToText( planned.map( ( plan ) => plan.bundleName ) );
+}
+
+function setChosen( index: number, chosen: Set<string> ): void {
+	installer.chosen.value = installer.chosen.value.map( ( set, at ) => at === index ? chosen : set );
+}
+
+function setDecided( index: number, decided: Set<string> ): void {
+	installer.decided.value = installer.decided.value.map( ( set, at ) => at === index ? decided : set );
 }
 
 function isPreselected( entry: CatalogEntry ): boolean {
@@ -490,26 +619,28 @@ onUnmounted( () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-data-model-setup {
 	max-width: @size-5600;
 
-	&__title {
-		margin-top: 0;
+	& &__title {
+		.ext-neowiki-interface-heading( @font-size-large );
+		margin-bottom: @spacing-75;
 	}
 
 	&__option {
+		.ext-neowiki-control-card();
 		display: flex;
 		align-items: flex-start;
 		gap: @spacing-50;
 		margin-top: @spacing-75;
-		border: @border-subtle;
-		border-radius: @border-radius-base;
-		padding: @spacing-75;
 
 		> .cdx-radio,
 		> .cdx-checkbox {
 			flex-grow: 1;
+			// Codex spaces stacked controls apart, which would pad the card below its control.
+			margin-bottom: 0;
 		}
 	}
 
@@ -517,11 +648,60 @@ onUnmounted( () => {
 		flex-shrink: 0;
 	}
 
+	&__summary {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: @spacing-100;
+		margin: 0;
+		border-bottom: @border-subtle;
+		padding: @spacing-50 0;
+	}
+
+	&__planned-name {
+		font-weight: @font-weight-bold;
+	}
+
+	&__required {
+		margin-inline-start: @spacing-50;
+		color: @color-subtle;
+	}
+
+	&__change,
+	&__choose {
+		.ext-neowiki-link-button();
+	}
+
+	&__choose {
+		margin-top: @spacing-75;
+	}
+
+	&__items {
+		margin-top: @spacing-150;
+	}
+
+	& &__bundle {
+		.ext-neowiki-interface-heading();
+		margin-bottom: @spacing-75;
+	}
+
 	&__actions {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-top: @spacing-150;
+	}
+
+	// Codex buttons reset their margins, so this takes the container's specificity too.
+	&__actions &__back {
+		margin-inline-end: auto;
 	}
 }
 </style>

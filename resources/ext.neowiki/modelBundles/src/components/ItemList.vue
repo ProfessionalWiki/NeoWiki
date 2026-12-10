@@ -1,64 +1,70 @@
 <template>
-	<div class="ext-neowiki-item-list">
-		<section
-			v-for="section in sections"
-			:key="section.type"
-			class="ext-neowiki-item-list__section"
-		>
-			<h4 class="ext-neowiki-item-list__heading">
-				{{ $i18n( TYPE_HEADINGS[ section.type ] ).text() }}
-			</h4>
-			<div
-				v-for="group in section.groups"
-				:key="group.schema ?? ''"
-				class="ext-neowiki-item-list__group"
-			>
-				<p
-					v-if="group.schema !== null"
-					class="ext-neowiki-item-list__schema"
+	<table class="ext-neowiki-item-list">
+		<thead>
+			<tr>
+				<th
+					scope="col"
+					class="ext-neowiki-item-list__name"
 				>
-					{{ group.schema }}
-				</p>
-				<ul class="ext-neowiki-item-list__items">
-					<li
-						v-for="item in group.items"
-						:key="item.key"
+					{{ $i18n( 'neowiki-bundle-column-name' ).text() }}
+				</th>
+				<th scope="col">
+					{{ $i18n( 'neowiki-bundle-column-kind' ).text() }}
+				</th>
+				<th
+					v-if="showsState"
+					scope="col"
+				>
+					{{ $i18n( 'neowiki-bundle-column-state' ).text() }}
+				</th>
+			</tr>
+		</thead>
+		<tbody>
+			<tr
+				v-for="item in rows"
+				:key="`${ item.type }:${ item.key }`"
+			>
+				<td class="ext-neowiki-item-list__name">
+					<span v-if="item.status === 'deleted-here'">{{ itemName( item ) }}</span>
+					<a
+						v-else
+						:href="urlOf( item )"
+					>{{ itemName( item ) }}</a>
+				</td>
+				<td class="ext-neowiki-item-list__kind">
+					{{ itemKind( item ) }}
+				</td>
+				<td v-if="showsState">
+					<CdxInfoChip
+						v-if="changedSinceInstall( item )"
+						:status="STATES[ item.status ].status"
+						:icon="STATES[ item.status ].icon"
 					>
-						<span v-if="item.status === 'deleted-here'">{{ itemName( item ) }}</span>
-						<a
-							v-else
-							:href="urlOf( item )"
-						>{{ itemName( item ) }}</a>
-						<span
-							v-if="item.status !== undefined"
-							class="ext-neowiki-item-list__status"
-							:class="`ext-neowiki-item-list__status--${ item.status }`"
-						>
-							{{ $i18n( STATUS_MESSAGES[ item.status ] ).text() }}
-						</span>
-					</li>
-				</ul>
-			</div>
-		</section>
-	</div>
+						{{ $i18n( STATES[ item.status ].message ).text() }}
+					</CdxInfoChip>
+				</td>
+			</tr>
+		</tbody>
+	</table>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { CdxInfoChip } from '@wikimedia/codex';
+import { cdxIconTrash } from '@wikimedia/codex-icons';
 import type { ItemType } from '../application/ModelBundle.ts';
-import type { DataModelItem } from '../application/bundleStatus.ts';
-import { itemName, itemSections, TYPE_HEADINGS } from '../presentation/bundleItems.ts';
+import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
+import { itemKind, itemName, inListOrder } from '../presentation/bundleItems.ts';
 import { subjectPageUrl } from 'ext.neowiki';
 
 const props = defineProps<{
 	items: readonly DataModelItem[];
 }>();
 
-const STATUS_MESSAGES = {
-	unchanged: 'neowiki-bundle-status-unchanged',
-	'changed-here': 'neowiki-bundle-status-changed-here',
-	'deleted-here': 'neowiki-bundle-status-deleted-here',
-	unreadable: 'neowiki-bundle-status-unreadable'
+const STATES = {
+	'changed-here': { message: 'neowiki-bundle-state-changed', status: 'warning', icon: undefined },
+	'deleted-here': { message: 'neowiki-bundle-state-deleted', status: 'notice', icon: cdxIconTrash },
+	unreadable: { message: 'neowiki-bundle-status-unreadable', status: 'error', icon: undefined }
 } as const;
 
 const PAGE_PREFIXES: Record<Exclude<ItemType, 'subject'>, string> = {
@@ -67,7 +73,10 @@ const PAGE_PREFIXES: Record<Exclude<ItemType, 'subject'>, string> = {
 	mapping: 'Mapping:'
 };
 
-const sections = computed( () => itemSections( props.items ) );
+const rows = computed( () => inListOrder( props.items ) );
+
+// The items of no bundle have no state.
+const showsState = computed( () => props.items.some( ( item ) => item.status !== undefined ) );
 
 function urlOf( item: DataModelItem ): string {
 	return item.type === 'subject' ? subjectPageUrl( item.key ) : mw.util.getUrl( PAGE_PREFIXES[ item.type ] + item.key );
@@ -78,35 +87,32 @@ function urlOf( item: DataModelItem ): string {
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .ext-neowiki-item-list {
-	&__section + &__section {
-		margin-top: @spacing-100;
+	width: 100%;
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: @spacing-75 @spacing-150 @spacing-75 0;
+		text-align: start;
+		vertical-align: middle;
 	}
 
-	&__heading {
-		margin: 0 0 @spacing-25;
+	th {
+		padding-block: @spacing-50;
+		border-bottom: @border-base;
+		font-size: @font-size-small;
 	}
 
-	&__schema {
-		margin: @spacing-50 0 0;
-		font-weight: @font-weight-bold;
+	td {
+		border-bottom: @border-subtle;
 	}
 
-	&__items {
-		margin: 0 0 0 @spacing-125;
+	&__name {
+		width: 60%;
 	}
 
-	&__status {
-		margin-inline-start: @spacing-50;
+	&__kind {
 		color: @color-subtle;
-
-		&--changed-here {
-			color: @color-warning;
-		}
-
-		&--deleted-here,
-		&--unreadable {
-			color: @color-error;
-		}
 	}
 }
 </style>

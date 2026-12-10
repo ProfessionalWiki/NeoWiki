@@ -106,7 +106,7 @@ export class InMemoryDataModel implements DataModelRepository, InstallRecordRepo
 		const entry = this.subjects.get( id );
 
 		if ( entry !== undefined ) {
-			return { entry: { ...entry, pageTitle: null }, hostRootId: null };
+			return { entry: { ...entry, pageTitle: null }, hostRootId: null, revisionId: this.subjectRevision( id ) };
 		}
 
 		for ( const [ hostId, host ] of this.subjects ) {
@@ -116,6 +116,7 @@ export class InMemoryDataModel implements DataModelRepository, InstallRecordRepo
 				return {
 					entry: { schema: dependent.schema, label: null, statements: dependent.statements, dependentSubjects: [], pageTitle: null },
 					hostRootId: hostId,
+					revisionId: this.subjectRevision( hostId ),
 				};
 			}
 		}
@@ -198,8 +199,20 @@ export class InMemoryDataModel implements DataModelRepository, InstallRecordRepo
 		return true;
 	}
 
-	public async replaceSubject( id: string, entry: SubjectEntry ): Promise<void> {
+	private subjectRevision( id: string ): number {
+		return this.revisions.get( `subject:${ id }` ) ?? 1;
+	}
+
+	/**
+	 * Fails on a change made since the revision given.
+	 */
+	public async replaceSubject( id: string, entry: SubjectEntry, _comment: string, baseRevisionId: number | null ): Promise<void> {
+		if ( this.subjectRevision( id ) !== baseRevisionId ) {
+			throw new Error( 'Edit conflict' );
+		}
+
 		this.write( 'replace', `subject:${ id }` );
+		this.revisions.set( `subject:${ id }`, this.subjectRevision( id ) + 1 );
 		this.subjects.set( id, { ...entry, schema: this.subjects.get( id )?.schema ?? entry.schema, pageTitle: null } );
 	}
 
