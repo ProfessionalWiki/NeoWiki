@@ -96,6 +96,15 @@ export default defineConfig( [
 		}
 	},
 	{
+		files: [ 'src/public-api.ts' ],
+		rules: {
+			'no-restricted-syntax': [ 'error', {
+				selector: 'ExportAllDeclaration',
+				message: 'Name each export: this file is the API extensions build on.'
+			} ]
+		}
+	},
+	{
 		files: [
 			'src/infrastructure/**/*.ts',
 			'src/persistence/*.ts'
