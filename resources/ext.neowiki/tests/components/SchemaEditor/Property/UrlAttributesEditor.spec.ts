@@ -1,10 +1,9 @@
 import { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import UrlAttributesEditor from '@/components/SchemaEditor/Property/UrlAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newUrlProperty, UrlProperty } from '@/domain/propertyTypes/Url';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { createTestWrapper, setupMwMock } from '../../../VueTestHelpers.ts';
+import { mountAttributesEditor, pickSeverity, setupMwMock } from '../../../VueTestHelpers.ts';
 
 describe( 'UrlAttributesEditor', () => {
 	beforeEach( () => {
@@ -12,10 +11,7 @@ describe( 'UrlAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<UrlProperty>> = {} ): VueWrapper {
-		return createTestWrapper( UrlAttributesEditor, {
-			property: newUrlProperty( {} ),
-			...props,
-		} );
+		return mountAttributesEditor( UrlAttributesEditor, props.property ?? newUrlProperty( {} ) ).wrapper;
 	}
 
 	describe( 'displaying existing values', () => {
@@ -74,30 +70,12 @@ describe( 'UrlAttributesEditor', () => {
 	} );
 
 	describe( 'Constraint severity', () => {
-		function uniqueItemsSeverityInput( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof SeverityInput>> {
-			return ( wrapper.findComponent( '.url-attributes__unique-items' ) as VueWrapper ).findComponent( SeverityInput );
-		}
+		it( 'changes the severity of unique values', async () => {
+			const { wrapper, editing } = mountAttributesEditor( UrlAttributesEditor, newUrlProperty( { multiple: true, uniqueItems: true } ) );
 
-		it( 'shows the current severity of unique values', () => {
-			const wrapper = newWrapper( {
-				property: { ...newUrlProperty( { multiple: true, uniqueItems: true } ), constraintSeverities: { uniqueItems: 'error' } },
-			} );
+			await pickSeverity( wrapper, 'neowiki-property-editor-unique-items', 'Error' );
 
-			expect( uniqueItemsSeverityInput( wrapper ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'offers no severity while unique values are not required', () => {
-			const wrapper = newWrapper( { property: newUrlProperty( { multiple: true, uniqueItems: false } ) } );
-
-			expect( uniqueItemsSeverityInput( wrapper ).exists() ).toBe( false );
-		} );
-
-		it( 'emits the changed severity of unique values', async () => {
-			const wrapper = newWrapper( { property: newUrlProperty( { multiple: true, uniqueItems: true } ) } );
-
-			await uniqueItemsSeverityInput( wrapper ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: { uniqueItems: 'error' } } ] ] );
+			expect( editing.changes ).toEqual( [ [ 'uniqueItems', 'error' ] ] );
 		} );
 	} );
 } );

@@ -2,7 +2,6 @@ import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { nextTick, ref, type Ref } from 'vue';
 import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newRelationProperty, RelationProperty } from '@/domain/propertyTypes/Relation';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { SchemaCreation, SchemaCreationKey } from '@/components/common/SchemaCreation.ts';
@@ -10,7 +9,15 @@ import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { newSchema } from '@/TestHelpers.ts';
-import { createI18nMock, precedes, setupMwMock } from '../../../VueTestHelpers.ts';
+import {
+	createI18nMock,
+	pickSeverity,
+	precedes,
+	providingSeverityEditing,
+	type RecordedSeverityEditing,
+	setupMwMock,
+	severityEditingOf,
+} from '../../../VueTestHelpers.ts';
 
 const TargetSchemasInputStub = {
 	props: { modelValue: Array, offersCreation: Boolean },
@@ -29,6 +36,7 @@ describe( 'RelationAttributesEditor', () => {
 	let finishCreation: ( schema: Schema | null ) => void;
 	// What the Schema editor holding the editor provides.
 	let errorsRevealed: Ref<boolean>;
+	let severityEditing: RecordedSeverityEditing;
 
 	beforeEach( () => {
 		setupMwMock( {
@@ -48,17 +56,18 @@ describe( 'RelationAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<RelationProperty>> = {} ): VueWrapper {
+		const property = props.property ?? relationProperty();
+		severityEditing = severityEditingOf( property );
+
 		return mount( RelationAttributesEditor, {
-			props: {
-				property: relationProperty(),
-				...props,
-			},
+			props: { property },
 			global: {
 				mocks: { $i18n: createI18nMock() },
 				stubs: { TargetSchemasInput: TargetSchemasInputStub },
 				provide: {
 					[ Service.SchemaPermissionHints ]: { canCreateSchemas: async () => canCreateSchemas },
 					[ ErrorsRevealedKey as symbol ]: errorsRevealed,
+					...providingSeverityEditing( severityEditing ),
 					...( schemaCreation === undefined ? {} : { [ SchemaCreationKey as symbol ]: schemaCreation } ),
 				},
 			},
@@ -210,53 +219,12 @@ describe( 'RelationAttributesEditor', () => {
 	} );
 
 	describe( 'Constraint severity', () => {
-		function multipleSeverityInput( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof SeverityInput>> {
-			return ( wrapper.findComponent( '.relation-attributes__multiple' ) as VueWrapper ).findComponent( SeverityInput );
-		}
-
-		it( 'offers a severity for the single-value rule while multiple values are not allowed', () => {
+		it( 'changes the severity of the single value', async () => {
 			const wrapper = newWrapper( { property: relationProperty( { multiple: false } ) } );
 
-			expect( multipleSeverityInput( wrapper ).exists() ).toBe( true );
-		} );
+			await pickSeverity( wrapper, 'neowiki-property-editor-single-value', 'Error' );
 
-		it( 'offers no severity for the single-value rule once multiple values are allowed', () => {
-			const wrapper = newWrapper( { property: relationProperty( { multiple: true } ) } );
-
-			expect( multipleSeverityInput( wrapper ).exists() ).toBe( false );
-		} );
-
-		it( 'names the single-value rule rather than the checkbox that switches it off', () => {
-			const wrapper = newWrapper( { property: relationProperty( { multiple: false } ) } );
-
-			expect( multipleSeverityInput( wrapper ).props( 'constraint' ) )
-				.toBe( 'neowiki-property-editor-single-value' );
-		} );
-
-		it( 'shows the current severity of the single-value rule', () => {
-			const wrapper = newWrapper( {
-				property: { ...relationProperty( { multiple: false } ), constraintSeverities: { multiple: 'error' } },
-			} );
-
-			expect( multipleSeverityInput( wrapper ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'emits the changed severity of the single-value rule', async () => {
-			const wrapper = newWrapper( { property: relationProperty( { multiple: false } ) } );
-
-			await multipleSeverityInput( wrapper ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: { multiple: 'error' } } ] ] );
-		} );
-
-		it( 'removes the annotation of the single-value rule when it goes back to warning', async () => {
-			const wrapper = newWrapper( {
-				property: { ...relationProperty( { multiple: false } ), constraintSeverities: { multiple: 'error' } },
-			} );
-
-			await multipleSeverityInput( wrapper ).vm.$emit( 'update:modelValue', 'warning' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: undefined } ] ] );
+			expect( severityEditing.changes ).toEqual( [ [ 'multiple', 'error' ] ] );
 		} );
 	} );
 

@@ -26,6 +26,9 @@
 			getExampleValue: function () {
 				return nw.newStringValue( '#ff5733' );
 			},
+			activeConstraints: function ( property ) {
+				return property.allowedColors.length > 0 ? [ 'allowedColors' ] : [];
+			},
 			displayComponent: ColorDisplay,
 			inputComponent: ColorInput,
 			attributesEditor: ColorAttributesEditor,

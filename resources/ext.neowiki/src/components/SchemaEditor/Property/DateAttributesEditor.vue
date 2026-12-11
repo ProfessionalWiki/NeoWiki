@@ -21,11 +21,9 @@
 						:icon="typeIcon"
 						@update:model-value="updateMinimum"
 					/>
-					<SeverityInput
-						v-if="property.minimum !== undefined"
-						:constraint="$i18n( 'neowiki-property-editor-minimum' ).text()"
-						:model-value="property.constraintSeverities?.minimum"
-						@update:model-value="updateSeverity( 'minimum', $event )"
+					<ConstraintSeverityInput
+						constraint="minimum"
+						:label="$i18n( 'neowiki-property-editor-minimum' ).text()"
 					/>
 				</div>
 			</CdxField>
@@ -46,11 +44,9 @@
 						:icon="typeIcon"
 						@update:model-value="updateMaximum"
 					/>
-					<SeverityInput
-						v-if="property.maximum !== undefined"
-						:constraint="$i18n( 'neowiki-property-editor-maximum' ).text()"
-						:model-value="property.constraintSeverities?.maximum"
-						@update:model-value="updateSeverity( 'maximum', $event )"
+					<ConstraintSeverityInput
+						constraint="maximum"
+						:label="$i18n( 'neowiki-property-editor-maximum' ).text()"
 					/>
 				</div>
 			</CdxField>
@@ -63,15 +59,13 @@
 
 			<div class="date-attributes__row">
 				<CdxSelect
-					:selected="minPrecisionOf( property )"
+					:selected="property.minPrecision"
 					:menu-items="minPrecisionItems"
 					@update:selected="updateMinPrecision"
 				/>
-				<SeverityInput
-					v-if="minPrecisionOf( property ) !== 'year'"
-					:constraint="$i18n( 'neowiki-property-editor-min-precision' ).text()"
-					:model-value="property.constraintSeverities?.minPrecision"
-					@update:model-value="updateMinPrecisionSeverity"
+				<ConstraintSeverityInput
+					constraint="minPrecision"
+					:label="$i18n( 'neowiki-property-editor-min-precision' ).text()"
 				/>
 			</div>
 		</CdxField>
@@ -81,14 +75,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { CdxField, CdxSelect, type MenuItemData } from '@wikimedia/codex';
-import { type DatePrecision, DateProperty, minPrecisionOf } from '@/domain/propertyTypes/Date.ts';
+import { type DatePrecision, DateProperty } from '@/domain/propertyTypes/Date.ts';
 import { minimumExcludesMaximum } from '@/domain/propertyTypes/PartialDate.ts';
 import { AttributesEditorEmits, AttributesEditorExposes, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import NeoNestedField from '@/components/common/NeoNestedField.vue';
 import DateTextInput from '@/components/Value/DateTextInput.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
-import type { Severity } from '@/domain/Severity.ts';
+import ConstraintSeverityInput from '@/components/SchemaEditor/Property/ConstraintSeverityInput.vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 
 const props = defineProps<AttributesEditorProps<DateProperty>>();
@@ -165,24 +157,8 @@ const minPrecisionItems = computed<MenuItemData[]>( () => [
 	{ value: 'day', label: mw.message( 'neowiki-property-editor-min-precision-day' ).text() }
 ] );
 
-// A year is the least a date can hold, so its severity would have nothing left to flag.
 const updateMinPrecision = ( selected: DatePrecision ): void => {
-	emit( 'update:property', {
-		minPrecision: selected,
-		...( selected === 'year' ? withConstraintSeverity( props.property, 'minPrecision', 'warning' ) : {} )
-	} );
-};
-
-// A severity is saved only on a Constraint the Schema holds, so the full date asked for by default is written out.
-const updateMinPrecisionSeverity = ( severity: Severity ): void => {
-	emit( 'update:property', {
-		minPrecision: minPrecisionOf( props.property ),
-		...withConstraintSeverity( props.property, 'minPrecision', severity )
-	} );
-};
-
-const updateSeverity = ( constraint: 'minimum' | 'maximum', severity: Severity ): void => {
-	emit( 'update:property', withConstraintSeverity( props.property, constraint, severity ) );
+	emit( 'update:property', { minPrecision: selected } );
 };
 
 defineExpose<AttributesEditorExposes>( {

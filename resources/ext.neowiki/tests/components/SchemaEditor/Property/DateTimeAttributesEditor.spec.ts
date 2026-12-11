@@ -2,12 +2,13 @@ import { DOMWrapper, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CdxTextInput } from '@wikimedia/codex';
 import DateTimeAttributesEditor from '@/components/SchemaEditor/Property/DateTimeAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newDateTimeProperty, DateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import {
-	createTestWrapper,
 	FieldProps,
+	fieldPropsAt,
+	mountAttributesEditor,
+	pickSeverity,
 	reportPartlyClearedDate,
 	setupMwMock,
 	unparseableAttributeMessage,
@@ -24,10 +25,7 @@ describe( 'DateTimeAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<DateTimeProperty>> = {} ): VueWrapper {
-		return createTestWrapper( DateTimeAttributesEditor, {
-			property: newDateTimeProperty( {} ),
-			...props,
-		} );
+		return mountAttributesEditor( DateTimeAttributesEditor, props.property ?? newDateTimeProperty( {} ) ).wrapper;
 	}
 
 	function getInputs( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement>[] {
@@ -35,11 +33,11 @@ describe( 'DateTimeAttributesEditor', () => {
 	}
 
 	function getMinimumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.datetime-attributes__minimum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.datetime-attributes__minimum' );
 	}
 
 	function getMaximumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.datetime-attributes__maximum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.datetime-attributes__maximum' );
 	}
 
 	describe( 'rendering', () => {
@@ -203,26 +201,15 @@ describe( 'DateTimeAttributesEditor', () => {
 		} );
 	} );
 	describe( 'Constraint severity', () => {
-		it( 'offers a severity only for a set bound, showing the current one', () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateTimeProperty( { maximum: '2030-12-31T00:00:00Z' } ), constraintSeverities: { maximum: 'error' } },
-			} );
+		it.each( [
+			[ 'minimum', 'neowiki-property-editor-minimum' ],
+			[ 'maximum', 'neowiki-property-editor-maximum' ],
+		] )( 'changes the severity of the %s', async ( constraint, label ) => {
+			const { wrapper, editing } = mountAttributesEditor( DateTimeAttributesEditor, newDateTimeProperty( { minimum: '2020-01-01T00:00:00Z', maximum: '2030-12-31T00:00:00Z' } ) );
 
-			const inputs = wrapper.findAllComponents( SeverityInput );
-			expect( inputs ).toHaveLength( 1 );
-			expect( inputs[ 0 ].props( 'modelValue' ) ).toBe( 'error' );
-		} );
+			await pickSeverity( wrapper, label, 'Error' );
 
-		it( 'emits the changed severity of a bound, keeping the other bound\'s', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateTimeProperty( { minimum: '2020-01-01T00:00:00Z', maximum: '2030-12-31T00:00:00Z' } ), constraintSeverities: { maximum: 'error' } },
-			} );
-
-			await wrapper.findAllComponents( SeverityInput )[ 0 ].vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { maximum: 'error', minimum: 'error' } } ],
-			] );
+			expect( editing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 	} );
 
@@ -246,7 +233,7 @@ describe( 'DateTimeAttributesEditor', () => {
 
 			await reportPartlyClearedDate( wrapper.find( `${ field } input` ) );
 
-			expect( ( wrapper.findComponent( field ) as VueWrapper ).props() ).toMatchObject( {
+			expect( fieldPropsAt( wrapper, field ) ).toMatchObject( {
 				status: 'error',
 				messages: { error: 'neowiki-field-invalid-datetime' },
 			} );

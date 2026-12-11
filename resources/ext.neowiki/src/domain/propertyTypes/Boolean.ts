@@ -23,6 +23,10 @@ export class BooleanType extends BasePropertyType<BooleanProperty, BooleanValue>
 		return { ...base } as BooleanProperty;
 	}
 
+	public getActiveConstraints(): string[] {
+		return [];
+	}
+
 }
 
 type BooleanPropertyAttributes = Omit<Partial<BooleanProperty>, 'name'> & {

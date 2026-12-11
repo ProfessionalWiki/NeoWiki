@@ -24,7 +24,7 @@
 			:model-value="isoOf( props.modelValue )"
 			:icon="typeIcon"
 			:hint="hint"
-			:picker="minPrecisionOf( props.property ) === 'day'"
+			:picker="props.property.minPrecision === 'day'"
 			:min="earliestDayOf( props.property.minimum )"
 			:max="latestDayOf( props.property.maximum )"
 			@update:model-value="onInput"
@@ -43,7 +43,7 @@ import InfoButton from '@/components/common/InfoButton.vue';
 import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
 import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
-import { DateProperty, minPrecisionOf } from '@/domain/propertyTypes/Date.ts';
+import { DateProperty } from '@/domain/propertyTypes/Date.ts';
 import { formatDateForDisplay } from '@/domain/propertyTypes/dateText.ts';
 import { earliestDayOf, latestDayOf } from '@/domain/propertyTypes/PartialDate.ts';
 import { userLanguageTag } from '@/presentation/languages.ts';
@@ -111,7 +111,7 @@ const hint = computed<string>( () => {
 		return '';
 	}
 
-	return mw.message( HINTS[ minPrecisionOf( props.property ) ] ).text();
+	return mw.message( HINTS[ props.property.minPrecision ] ).text();
 } );
 
 defineExpose<ValueInputExposes>( {

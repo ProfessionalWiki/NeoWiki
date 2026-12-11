@@ -3,8 +3,8 @@
 		class="ext-neowiki-severity-input"
 		:selected="severity"
 		:menu-items="menuItems"
-		:aria-label="label"
-		:title="label"
+		:aria-label="accessibleName"
+		:title="accessibleName"
 		@update:selected="onSelected"
 	>
 		<CdxIcon
@@ -31,13 +31,13 @@ import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 /**
  * Picks the severity of one Constraint (ADR 26): a quiet menu button whose face is the current
  * level's icon, opening a menu that names both levels. Sized to sit at the end of a Constraint's
- * label row, checkbox row or radio row without making it taller (see the placement helpers in the styles).
+ * label row, checkbox row or radio row without making it taller.
  */
 const props = defineProps<{
 	/** Absent means the default severity, warning. */
 	modelValue?: Severity;
 	/** The label of the Constraint's own control, for the accessible name and tooltip. */
-	constraint: string;
+	label: string;
 }>();
 
 const emit = defineEmits<{
@@ -57,9 +57,9 @@ const NAMES = {
 const severity = computed( (): Severity => props.modelValue ?? 'warning' );
 
 // Several of these controls can sit on one property, so the name says which Constraint.
-const label = computed( (): string => mw.message(
+const accessibleName = computed( (): string => mw.message(
 	'neowiki-severity-input-label',
-	props.constraint,
+	props.label,
 	mw.message( NAMES[ severity.value ] ).text()
 ).text() );
 
@@ -131,70 +131,6 @@ function onSelected( value: string | number | null ): void {
 
 	.cdx-menu__listbox > .cdx-menu-item:nth-of-type( 2 ) .cdx-icon {
 		color: @color-error;
-	}
-}
-
-// Placement helper for a CdxField whose label row ends with the input: the field stays intact
-// (label semantics included) and the input is pinned to the field's top end, over the label's
-// padding, so the row keeps its height. The label reserves room so long text wraps under it.
-.cdx-field.ext-neowiki-severity-field {
-	position: relative;
-
-	// Room for the trigger (54px: paddings, icon, gap, chevron, borders) plus a little air.
-	> .cdx-label {
-		padding-inline-end: @size-400;
-	}
-
-	> .cdx-field__control > .ext-neowiki-severity-input {
-		position: absolute;
-		inset-inline-end: 0;
-		top: 0;
-
-		> .cdx-toggle-button {
-			margin-block: -@ext-neowiki-severity-input-overhang 0;
-		}
-	}
-
-	// A fieldset draws its legend into its border, above the content the input is placed in.
-	// Floated, the legend is laid out as the label at the top of any other field is.
-	&.cdx-field--is-fieldset {
-		> .cdx-label {
-			float: left;
-			box-sizing: border-box;
-			width: 100%;
-		}
-
-		> .cdx-field__control {
-			clear: both;
-		}
-	}
-}
-
-// Placement helper for a hidden-label CdxField holding a checkbox and the input.
-.cdx-field.ext-neowiki-severity-row > .cdx-field__control {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: @spacing-50;
-
-	// The checkbox is no longer the field's last child, which is what Codex keys its
-	// bottom margin on; drop it so the row stays a single checkbox row high.
-	> .cdx-checkbox {
-		margin-bottom: 0;
-	}
-}
-
-// Placement helper for a row holding a radio and the input, such as one option of a choice. The
-// input aligns with the radio's label, above the description that may follow it.
-.ext-neowiki-severity-radio-row {
-	display: flex;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: @spacing-50;
-
-	// As for the checkbox above: the radio is no longer its row's last child.
-	> .cdx-radio:not( .cdx-radio--inline ) {
-		margin-bottom: 0;
 	}
 }
 </style>

@@ -19,6 +19,8 @@ A Schema save refuses a Property Definition your class cannot build from its JSO
 `PropertyType::validate()` returns `Violation[]`. NeoWiki runs no validation in the browser; the input component
 shows the violations the server returns, each `code` resolved to the message key `neowiki-field-<code>`, which your
 extension defines (RedHerb's [`i18n/en.json`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/i18n/en.json)).
+Your `validate()` gives each Violation of your type's own Constraints the severity the Schema author picked: see
+[Adding a new validation code](../api/validation-codes.md#adding-a-new-validation-code).
 
 Your `PropertyDefinition` class implements `toJsonSchema()` beside `nonCoreToJson()`. It states in draft 2020-12 what
 `validate()` checks about a value itself, and is all the Schema's [JSON Schema document](../api/json-schema.md) says
@@ -79,6 +81,9 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 		getExampleValue: function () {
 			return nw.newStringValue( '#ff5733' );
 		},
+		activeConstraints: function ( property ) {
+			return property.allowedColors.length > 0 ? [ 'allowedColors' ] : [];
+		},
 		displayComponent: ColorDisplay,
 		inputComponent: ColorInput,
 		attributesEditor: ColorAttributesEditor,
@@ -90,8 +95,9 @@ mw.hook( 'neowiki.registration' ).add( ( registrar ) => {
 ```
 
 The registration object's shape is defined by
-[`PropertyTypeRegistration.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/PropertyTypeRegistration.ts); every field is required but
-`displayAttributesEditor` and `valueText`, including `attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
+[`PropertyTypeRegistration.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/PropertyTypeRegistration.ts);
+every field is required but `activeConstraints`, `displayAttributesEditor` and `valueText`, including
+`attributesEditor` even for a type with no configurable attributes. `typeName` must equal the backend
 `PropertyType::getTypeName()`; `createPropertyDefinitionFromJson( base, json )` extends the common definition `base`
 with the type-specific fields your `PropertyDefinition` class serializes; `label` is a message key your module
 registers. The components conform to
@@ -106,6 +112,14 @@ in the Layout editor, and conforms to
 a type without one offers no Display Attributes to set in either editor. The `attributesEditor` leaves them out.
 Above the `displayAttributesEditor`, the Schema editor previews `getExampleValue( property )` through the display
 component.
+`activeConstraints( property )` lists the type's own Constraints that the definition sets, by their keys in the Schema
+JSON. List a Constraint only while the definition holds a value for it: give one in force by default its default in
+`createPropertyDefinitionFromJson`. The Schema editor offers a severity for each Constraint listed, starting at the one
+the wiki gives new Constraints ([`$wgNeoWikiInitialConstraintSeverity`](../operations/installation.md#key-settings)).
+In the `attributesEditor`, put each Constraint's control in an `nw.ConstraintField`, which shows that severity at the
+end of its label row, as RedHerb's
+[`ColorAttributesEditor.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorAttributesEditor.vue)
+does for its palette.
 An input shows the property's description through `nw.InfoButton`, placed outside its label and after it, with an
 `nw.InfoButtonSpace` right after the label text and an `nw.InfoButtonText` in the field's description slot, as RedHerb's
 [`ColorInput.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/ColorInput.vue) does.

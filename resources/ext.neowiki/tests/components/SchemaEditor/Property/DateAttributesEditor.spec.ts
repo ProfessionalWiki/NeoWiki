@@ -3,10 +3,18 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CdxSelect, CdxTextInput } from '@wikimedia/codex';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import DateTextInput from '@/components/Value/DateTextInput.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newDateProperty, DateProperty } from '@/domain/propertyTypes/Date';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { accessibleName, createTestWrapper, FieldProps, servicesWithTypeNamedIcons, setupMwMock, unparseableAttributeMessage } from '../../../VueTestHelpers.ts';
+import {
+	accessibleName,
+	FieldProps,
+	fieldPropsAt,
+	mountAttributesEditor,
+	pickSeverity,
+	servicesWithTypeNamedIcons,
+	setupMwMock,
+	unparseableAttributeMessage,
+} from '../../../VueTestHelpers.ts';
 
 describe( 'DateAttributesEditor', () => {
 	beforeEach( () => {
@@ -21,10 +29,7 @@ describe( 'DateAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<DateProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
-		return createTestWrapper( DateAttributesEditor, {
-			property: newDateProperty( {} ),
-			...props,
-		}, services );
+		return mountAttributesEditor( DateAttributesEditor, props.property ?? newDateProperty( {} ), services ).wrapper;
 	}
 
 	it( 'starts the minimum and maximum fields with the icon of the property\'s type', () => {
@@ -52,11 +57,11 @@ describe( 'DateAttributesEditor', () => {
 	}
 
 	function getMinimumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.date-attributes__minimum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.date-attributes__minimum' );
 	}
 
 	function getMaximumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.date-attributes__maximum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.date-attributes__maximum' );
 	}
 
 	it.each( [ 'minimum', 'maximum' ] )( 'names the %s text field by its label', ( bound: string ) => {
@@ -314,62 +319,6 @@ describe( 'DateAttributesEditor', () => {
 			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { minPrecision: 'day' } ] ] );
 		} );
 
-		it( 'drops the severity when a year is chosen as enough, as nothing is then left to flag', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateProperty( { minPrecision: 'day' } ), constraintSeverities: { minPrecision: 'error' } },
-			} );
-
-			await select( wrapper ).vm.$emit( 'update:selected', 'year' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toStrictEqual( [
-				[ { minPrecision: 'year', constraintSeverities: undefined } ],
-			] );
-		} );
-
-		it( 'shows the severity of the minPrecision', () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateProperty( { minPrecision: 'day' } ), constraintSeverities: { minPrecision: 'error' } },
-			} );
-
-			expect(
-				wrapper.findComponent( '.date-attributes__min-precision' ).findComponent( SeverityInput ).props( 'modelValue' ),
-			).toBe( 'error' );
-		} );
-
-		it( 'emits the changed severity of the minPrecision, keeping a bound\'s', async () => {
-			const wrapper = newWrapper( {
-				property: {
-					...newDateProperty( { minimum: '1900', minPrecision: 'day' } ),
-					constraintSeverities: { minimum: 'error' },
-				},
-			} );
-
-			await wrapper.findComponent( '.date-attributes__min-precision' ).findComponent( SeverityInput )
-				.vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { minPrecision: 'day', constraintSeverities: { minimum: 'error', minPrecision: 'error' } } ],
-			] );
-		} );
-
-		it( 'writes the full date it asks for into the Schema once its severity changes', async () => {
-			const wrapper = newWrapper();
-
-			await wrapper.findComponent( '.date-attributes__min-precision' ).findComponent( SeverityInput )
-				.vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { minPrecision: 'day', constraintSeverities: { minPrecision: 'error' } } ],
-			] );
-		} );
-
-		it( 'offers a severity unless a year is enough', () => {
-			const severityInputs = ( wrapper: VueWrapper ): unknown[] =>
-				wrapper.findComponent( '.date-attributes__min-precision' ).findAllComponents( SeverityInput );
-
-			expect( severityInputs( newWrapper() ) ).toHaveLength( 1 );
-			expect( severityInputs( newWrapper( { property: newDateProperty( { minPrecision: 'year' } ) } ) ) ).toHaveLength( 0 );
-		} );
 	} );
 
 	describe( 'emitting updates', () => {
@@ -410,25 +359,16 @@ describe( 'DateAttributesEditor', () => {
 		} );
 	} );
 	describe( 'Constraint severity', () => {
-		it( 'offers a severity only for a set bound, showing the current one', () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateProperty( { maximum: '2030-12-31' } ), constraintSeverities: { maximum: 'error' } },
-			} );
+		it.each( [
+			[ 'minimum', 'neowiki-property-editor-minimum' ],
+			[ 'maximum', 'neowiki-property-editor-maximum' ],
+			[ 'minPrecision', 'neowiki-property-editor-min-precision' ],
+		] )( 'changes the severity of the %s', async ( constraint, label ) => {
+			const { wrapper, editing } = mountAttributesEditor( DateAttributesEditor, newDateProperty( { minimum: '1900', maximum: '2000', minPrecision: 'day' } ) );
 
-			expect( wrapper.findComponent( '.date-attributes__minimum' ).findAllComponents( SeverityInput ) ).toHaveLength( 0 );
-			expect( wrapper.findComponent( '.date-attributes__maximum' ).findComponent( SeverityInput ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
+			await pickSeverity( wrapper, label, 'Error' );
 
-		it( 'emits the changed severity of a bound, keeping the other bound\'s', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newDateProperty( { minimum: '2020-01-01', maximum: '2030-12-31' } ), constraintSeverities: { maximum: 'error' } },
-			} );
-
-			await wrapper.findComponent( '.date-attributes__minimum' ).findComponent( SeverityInput ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { maximum: 'error', minimum: 'error' } } ],
-			] );
+			expect( editing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 	} );
 } );

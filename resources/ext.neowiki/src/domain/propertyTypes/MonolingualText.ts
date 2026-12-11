@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { type MonolingualTextValue, newMonolingualTextValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface MonolingualTextProperty extends PropertyDefinition {
 
@@ -38,6 +38,15 @@ export class MonolingualTextType extends BasePropertyType<MonolingualTextPropert
 
 	public override createPropertyDefinition( base: PropertyDefinition ): MonolingualTextProperty {
 		return this.createPropertyDefinitionFromJson( base, { multiple: true, uniqueLanguages: true } );
+	}
+
+	public getActiveConstraints( property: MonolingualTextProperty ): string[] {
+		return activeConstraintsAmong( {
+			multiple: property.multiple !== true,
+			uniqueLanguages: property.multiple === true && property.uniqueLanguages === true,
+			minLength: property.minLength !== undefined,
+			maxLength: property.maxLength !== undefined,
+		} );
 	}
 
 }

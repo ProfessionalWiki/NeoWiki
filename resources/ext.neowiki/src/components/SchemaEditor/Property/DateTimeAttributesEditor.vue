@@ -5,66 +5,47 @@
 				{{ $i18n( 'neowiki-property-editor-range' ).text() }}
 			</template>
 
-			<CdxField
-				class="datetime-attributes__minimum ext-neowiki-severity-field"
+			<ConstraintField
+				class="datetime-attributes__minimum"
+				constraint="minimum"
+				:label="$i18n( 'neowiki-property-editor-minimum' ).text()"
 				:status="minimumMessage === null ? 'default' : 'error'"
 				:messages="minimumMessage === null ? {} : { error: minimumMessage }"
 			>
-				<template #label>
-					{{ $i18n( 'neowiki-property-editor-minimum' ).text() }}
-				</template>
-
 				<NeoNativeInput
 					input-type="datetime-local"
 					:model-value="minimumInput"
 					@update:model-value="updateMinimum"
 					@unparseable-change="minimumUnparseable = $event"
 				/>
-				<SeverityInput
-					v-if="property.minimum !== undefined"
-					:constraint="$i18n( 'neowiki-property-editor-minimum' ).text()"
-					:model-value="property.constraintSeverities?.minimum"
-					@update:model-value="updateSeverity( 'minimum', $event )"
-				/>
-			</CdxField>
+			</ConstraintField>
 
-			<CdxField
-				class="datetime-attributes__maximum ext-neowiki-severity-field"
+			<ConstraintField
+				class="datetime-attributes__maximum"
+				constraint="maximum"
+				:label="$i18n( 'neowiki-property-editor-maximum' ).text()"
 				:status="maximumMessage === null ? 'default' : 'error'"
 				:messages="maximumMessage === null ? {} : { error: maximumMessage }"
 			>
-				<template #label>
-					{{ $i18n( 'neowiki-property-editor-maximum' ).text() }}
-				</template>
-
 				<NeoNativeInput
 					input-type="datetime-local"
 					:model-value="maximumInput"
 					@update:model-value="updateMaximum"
 					@unparseable-change="maximumUnparseable = $event"
 				/>
-				<SeverityInput
-					v-if="property.maximum !== undefined"
-					:constraint="$i18n( 'neowiki-property-editor-maximum' ).text()"
-					:model-value="property.constraintSeverities?.maximum"
-					@update:model-value="updateSeverity( 'maximum', $event )"
-				/>
-			</CdxField>
+			</ConstraintField>
 		</NeoNestedField>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { CdxField } from '@wikimedia/codex';
 import { DateTimeProperty } from '@/domain/propertyTypes/DateTime.ts';
 import { fromLocalInputValue, toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion.ts';
 import { AttributesEditorEmits, AttributesEditorExposes, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import NeoNestedField from '@/components/common/NeoNestedField.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintField from '@/components/SchemaEditor/Property/ConstraintField.vue';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
-import type { Severity } from '@/domain/Severity.ts';
 
 const props = defineProps<AttributesEditorProps<DateTimeProperty>>();
 const emit = defineEmits<AttributesEditorEmits<DateTimeProperty>>();
@@ -122,10 +103,6 @@ const updateMaximum = ( value: string ): void => {
 	maximumError.value = null;
 	minimumError.value = null;
 	emit( 'update:property', { maximum: fromLocalInputValue( value ) } );
-};
-
-const updateSeverity = ( constraint: 'minimum' | 'maximum', severity: Severity ): void => {
-	emit( 'update:property', withConstraintSeverity( props.property, constraint, severity ) );
 };
 
 defineExpose<AttributesEditorExposes>( {

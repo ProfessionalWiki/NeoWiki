@@ -31,6 +31,16 @@ export abstract class BasePropertyType<P extends PropertyDefinition, V extends V
 
 	public abstract getExampleValue( property: P ): V;
 
+	/**
+	 * The type's own Constraints that the definition sets, named as in the Schema JSON: those a value can violate.
+	 * Required, which every type shares, is not one of them.
+	 */
+	public abstract getActiveConstraints( property: P ): string[];
+
+}
+
+export function activeConstraintsAmong( conditions: Readonly<Record<string, boolean>> ): string[] {
+	return Object.keys( conditions ).filter( ( constraint ) => conditions[ constraint ] );
 }
 
 export type PropertyType = BasePropertyType<PropertyDefinition, Value>;

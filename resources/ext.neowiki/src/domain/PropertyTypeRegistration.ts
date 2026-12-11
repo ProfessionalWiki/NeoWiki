@@ -13,6 +13,12 @@ export interface PropertyTypeRegistration {
 	displayAttributeNames: string[];
 	createPropertyDefinitionFromJson: ( base: PropertyDefinition, json: unknown ) => PropertyDefinition;
 	getExampleValue: ( property: PropertyDefinition ) => Value;
+	/**
+	 * The type's own Constraints that the definition sets, named as in the Schema JSON: those a value can violate. The
+	 * Schema editor offers a severity for each, and gives each the wiki's initial severity once it is set. A type
+	 * without it has none.
+	 */
+	activeConstraints?: ( property: PropertyDefinition ) => string[];
 	displayComponent: Component;
 	inputComponent: Component;
 	attributesEditor: Component;

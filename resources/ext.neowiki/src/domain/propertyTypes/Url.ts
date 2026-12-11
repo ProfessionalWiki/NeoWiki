@@ -1,6 +1,6 @@
 import { MultiStringProperty, PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface UrlProperty extends MultiStringProperty {
 
@@ -28,6 +28,10 @@ export class UrlType extends BasePropertyType<UrlProperty, StringValue> {
 			multiple: json.multiple ?? false,
 			uniqueItems: json.uniqueItems ?? false,
 		} as UrlProperty;
+	}
+
+	public getActiveConstraints( property: UrlProperty ): string[] {
+		return activeConstraintsAmong( { uniqueItems: property.uniqueItems } );
 	}
 
 }

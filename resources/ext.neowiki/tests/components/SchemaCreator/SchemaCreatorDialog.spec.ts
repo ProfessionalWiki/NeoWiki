@@ -485,7 +485,7 @@ describe( 'SchemaCreatorDialog', () => {
 							template: '<RelationAttributesEditor :property="property" />',
 						},
 						TargetSchemasInput: { template: '<div></div>', emits: [ 'update:modelValue', 'create' ] },
-						SeverityInput: true,
+						ConstraintSeverityInput: true,
 						SummaryAction: SummaryActionStub,
 						CloseConfirmationDialog: CloseConfirmationDialogStub,
 						CdxDialog: CdxDialogStub,

@@ -2,12 +2,13 @@ import { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CdxTextInput } from '@wikimedia/codex';
 import NumberAttributesEditor from '@/components/SchemaEditor/Property/NumberAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newNumberProperty, NumberProperty } from '@/domain/propertyTypes/Number';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import {
-	createTestWrapper,
 	FieldProps,
+	fieldPropsAt,
+	mountAttributesEditor,
+	pickSeverity,
 	reportUnparseableNumber,
 	setupMwMock,
 	unparseableAttributeMessage,
@@ -24,18 +25,15 @@ describe( 'NumberAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<NumberProperty>> = {} ): VueWrapper {
-		return createTestWrapper( NumberAttributesEditor, {
-			property: newNumberProperty( {} ),
-			...props,
-		} );
+		return mountAttributesEditor( NumberAttributesEditor, props.property ?? newNumberProperty( {} ) ).wrapper;
 	}
 
 	function getMinimumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.number-attributes__minimum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.number-attributes__minimum' );
 	}
 
 	function getMaximumFieldProps( wrapper: VueWrapper ): FieldProps {
-		return ( wrapper.findComponent( '.number-attributes__maximum' ) as VueWrapper ).props() as FieldProps;
+		return fieldPropsAt( wrapper, '.number-attributes__maximum' );
 	}
 
 	describe( 'displaying existing values', () => {
@@ -141,49 +139,15 @@ describe( 'NumberAttributesEditor', () => {
 	} );
 
 	describe( 'Constraint severity', () => {
-		function severityInputs( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof SeverityInput>>[] {
-			return wrapper.findAllComponents( SeverityInput );
-		}
+		it.each( [
+			[ 'minimum', 'neowiki-property-editor-minimum' ],
+			[ 'maximum', 'neowiki-property-editor-maximum' ],
+		] )( 'changes the severity of the %s', async ( constraint, label ) => {
+			const { wrapper, editing } = mountAttributesEditor( NumberAttributesEditor, newNumberProperty( { minimum: 0, maximum: 10 } ) );
 
-		it( 'offers no severity for an unset bound', () => {
-			const wrapper = newWrapper( { property: newNumberProperty( { maximum: 10 } ) } );
+			await pickSeverity( wrapper, label, 'Error' );
 
-			expect( severityInputs( wrapper ) ).toHaveLength( 1 );
-			expect( getMinimumFieldProps( wrapper ) ).toBeDefined();
-			expect( ( wrapper.findComponent( '.number-attributes__minimum' ) as VueWrapper ).findComponent( SeverityInput ).exists() ).toBe( false );
-		} );
-
-		it( 'offers a severity for each set bound, showing the current one', () => {
-			const wrapper = newWrapper( {
-				property: { ...newNumberProperty( { minimum: 0, maximum: 10 } ), constraintSeverities: { maximum: 'error' } },
-			} );
-
-			const inputs = severityInputs( wrapper );
-			expect( inputs ).toHaveLength( 2 );
-			expect( inputs[ 0 ].props( 'modelValue' ) ).toBeUndefined();
-			expect( inputs[ 1 ].props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'emits the changed severity of a bound, keeping the other bound\'s', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newNumberProperty( { minimum: 0, maximum: 10 } ), constraintSeverities: { maximum: 'error' } },
-			} );
-
-			await severityInputs( wrapper )[ 0 ].vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { maximum: 'error', minimum: 'error' } } ],
-			] );
-		} );
-
-		it( 'emits the removal of the annotation when a bound goes back to warning', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newNumberProperty( { minimum: 0 } ), constraintSeverities: { minimum: 'error' } },
-			} );
-
-			await severityInputs( wrapper )[ 0 ].vm.$emit( 'update:modelValue', 'warning' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toStrictEqual( [ [ { constraintSeverities: undefined } ] ] );
+			expect( editing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 	} );
 
@@ -253,7 +217,7 @@ describe( 'NumberAttributesEditor', () => {
 
 			await reportUnparseableNumber( wrapper.find( `${ field } input` ) );
 
-			expect( ( wrapper.findComponent( field ) as VueWrapper ).props() ).toMatchObject( {
+			expect( fieldPropsAt( wrapper, field ) ).toMatchObject( {
 				status: 'error',
 				messages: { error: 'neowiki-field-invalid-number' },
 			} );

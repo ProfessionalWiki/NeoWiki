@@ -1,7 +1,7 @@
 import type { MultiStringProperty, PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface TextProperty extends MultiStringProperty {
 
@@ -32,6 +32,14 @@ export class TextType extends BasePropertyType<TextProperty, StringValue> {
 			minLength: json.minLength ?? undefined,
 			maxLength: json.maxLength ?? undefined,
 		} as TextProperty;
+	}
+
+	public getActiveConstraints( property: TextProperty ): string[] {
+		return activeConstraintsAmong( {
+			uniqueItems: property.uniqueItems,
+			minLength: property.minLength !== undefined,
+			maxLength: property.maxLength !== undefined,
+		} );
 	}
 
 }

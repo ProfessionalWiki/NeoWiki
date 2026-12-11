@@ -14,7 +14,7 @@
 				<div
 					v-for="{ label, example, attributes, constraint } in OPTIONS"
 					:key="label"
-					class="ext-neowiki-monolingual-text-attributes__option ext-neowiki-severity-radio-row"
+					class="ext-neowiki-monolingual-text-attributes__option"
 				>
 					<CdxRadio
 						:model-value="chosenOption.label"
@@ -27,11 +27,10 @@
 							{{ $i18n( example ).text() }}
 						</template>
 					</CdxRadio>
-					<SeverityInput
-						v-if="label === chosenOption.label && constraint !== undefined"
-						:constraint="$i18n( label ).text()"
-						:model-value="property.constraintSeverities?.[ constraint ]"
-						@update:model-value="( severity: Severity ) => updateSeverity( constraint, severity )"
+					<ConstraintSeverityInput
+						v-if="constraint !== undefined"
+						:constraint="constraint"
+						:label="$i18n( label ).text()"
 					/>
 				</div>
 			</CdxField>
@@ -43,11 +42,9 @@
 import { computed, ref } from 'vue';
 import { CdxField, CdxRadio, useGeneratedId } from '@wikimedia/codex';
 import type { MonolingualTextProperty } from '@/domain/propertyTypes/MonolingualText.ts';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
-import type { Severity } from '@/domain/Severity.ts';
 import { AttributesEditorEmits, AttributesEditorExposes, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintSeverityInput from '@/components/SchemaEditor/Property/ConstraintSeverityInput.vue';
 
 interface ValuesOption {
 	readonly label: string;
@@ -95,10 +92,6 @@ function choose( attributes: ValuesOption[ 'attributes' ] ): void {
 	emit( 'update:property', { ...attributes } );
 }
 
-function updateSeverity( constraint: 'multiple' | 'uniqueLanguages', severity: Severity ): void {
-	emit( 'update:property', withConstraintSeverity( props.property, constraint, severity ) );
-}
-
 const textAttributesEditor = ref<AttributesEditorExposes | null>( null );
 
 defineExpose<AttributesEditorExposes>( {
@@ -110,6 +103,19 @@ defineExpose<AttributesEditorExposes>( {
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .ext-neowiki-monolingual-text-attributes {
+	// The severity aligns with the radio's label, above the description that may follow it.
+	&__option {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: @spacing-50;
+
+		// The radio is no longer its row's last child, which is what Codex keys its bottom margin on.
+		> .cdx-radio:not( .cdx-radio--inline ) {
+			margin-bottom: 0;
+		}
+	}
+
 	&__option + &__option {
 		margin-top: @spacing-75;
 	}

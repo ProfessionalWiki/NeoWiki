@@ -1,12 +1,12 @@
 import { DOMWrapper, VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import MonolingualTextAttributesEditor from '@/components/SchemaEditor/Property/MonolingualTextAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { MonolingualTextProperty, newMonolingualTextProperty } from '@/domain/propertyTypes/MonolingualText';
-import type { Severity } from '@/domain/Severity';
 import {
 	accessibleName,
-	createTestWrapper,
+	mountAttributesEditor,
+	offeredSeverities,
+	pickSeverity,
 	reportUnparseableNumber,
 	setupMwMock,
 	unparseableAttributeMessage,
@@ -27,7 +27,7 @@ describe( 'MonolingualTextAttributesEditor', () => {
 	} );
 
 	function newWrapper( property: MonolingualTextProperty ): VueWrapper {
-		return createTestWrapper( MonolingualTextAttributesEditor, { property } );
+		return mountAttributesEditor( MonolingualTextAttributesEditor, property ).wrapper;
 	}
 
 	function radioInputs( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement>[] {
@@ -48,27 +48,15 @@ describe( 'MonolingualTextAttributesEditor', () => {
 			.map( ( radio ) => accessibleName( radio.element ) );
 	}
 
-	function optionOf( severityInput: VueWrapper ): string {
+	function optionOf( control: DOMWrapper<Element> ): string {
 		return accessibleName(
-			severityInput.element.closest( '.ext-neowiki-monolingual-text-attributes__option' )!.querySelector( 'input[type="radio"]' )!,
+			control.element.closest( '.ext-neowiki-monolingual-text-attributes__option' )!.querySelector( 'input[type="radio"]' )!,
 		);
 	}
 
-	// Each severity control by the option it sits on, the Constraint it names and the severity it shows.
-	function offeredSeverities( wrapper: VueWrapper ): [ string, string, Severity | undefined ][] {
-		return wrapper.findAllComponents( SeverityInput ).map( ( severityInput ) => [
-			optionOf( severityInput ),
-			severityInput.props( 'constraint' ),
-			severityInput.props( 'modelValue' ),
-		] );
-	}
-
-	function severityInputOn( wrapper: VueWrapper, option: string ): VueWrapper {
-		const severityInput = wrapper.findAllComponents( SeverityInput )
-			.find( ( candidate ) => optionOf( candidate ) === option );
-
-		expect( severityInput, `severity of ${ option }` ).toBeDefined();
-		return severityInput!;
+	// Each severity control by the option it sits on, the Constraint it names and the level it shows.
+	function severitiesByOption( wrapper: VueWrapper ): [ string, string, string ][] {
+		return offeredSeverities( wrapper ).map( ( { constraint, level, control } ) => [ optionOf( control ), constraint, level ] );
 	}
 
 	it.each( [
@@ -115,7 +103,7 @@ describe( 'MonolingualTextAttributesEditor', () => {
 				constraintSeverities: { [ constraint ]: 'error' },
 			} );
 
-			expect( offeredSeverities( wrapper ) ).toEqual( [ [ option, option, 'error' ] ] );
+			expect( severitiesByOption( wrapper ) ).toEqual( [ [ option, option, 'Error' ] ] );
 		} );
 
 		it( 'offers no severity for multiple values per language, which constrains nothing', () => {
@@ -124,17 +112,12 @@ describe( 'MonolingualTextAttributesEditor', () => {
 			expect( offeredSeverities( wrapper ) ).toEqual( [] );
 		} );
 
-		it.each( OPTIONS_WITH_A_CONSTRAINT )( 'emits the changed severity of %s, keeping the other annotations', async ( option, attributes, constraint ) => {
-			const wrapper = newWrapper( {
-				...newMonolingualTextProperty( { ...attributes, minLength: 2 } ),
-				constraintSeverities: { minLength: 'error' },
-			} );
+		it.each( OPTIONS_WITH_A_CONSTRAINT )( 'changes the severity of %s', async ( option, attributes, constraint ) => {
+			const { wrapper, editing } = mountAttributesEditor( MonolingualTextAttributesEditor, newMonolingualTextProperty( attributes ) );
 
-			await severityInputOn( wrapper, option ).vm.$emit( 'update:modelValue', 'error' );
+			await pickSeverity( wrapper, option, 'Error' );
 
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { minLength: 'error', [ constraint ]: 'error' } } ],
-			] );
+			expect( editing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 	} );
 

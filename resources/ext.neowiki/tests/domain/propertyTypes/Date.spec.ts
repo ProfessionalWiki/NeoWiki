@@ -86,12 +86,15 @@ describe( 'createPropertyDefinitionFromJson', () => {
 		expect( property.maximum ).toBe( '1990' );
 	} );
 
-	it( 'normalizes null minPrecision to undefined', () => {
+	it.each( [
+		[ 'left out', { type: 'date' } ],
+		[ 'null', { type: 'date', minPrecision: null } ],
+	] )( 'reads a minPrecision that is %s as the full date the property asks for, so saving the Schema writes it', ( _, json ) => {
 		const property = dateType.createPropertyDefinitionFromJson(
 			{ name: new PropertyName( 'Date' ), type: 'date', description: '', required: false },
-			{ type: 'date', minPrecision: null },
+			json,
 		);
 
-		expect( property.minPrecision ).toBeUndefined();
+		expect( property.minPrecision ).toBe( 'day' );
 	} );
 } );

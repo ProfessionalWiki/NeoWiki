@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface SelectOption {
 
@@ -50,6 +50,13 @@ export class SelectType extends BasePropertyType<SelectProperty, StringValue> {
 			options: ( json.options ?? [] ) as SelectOption[],
 			multiple: json.multiple ?? false,
 		} as SelectProperty;
+	}
+
+	public getActiveConstraints( property: SelectProperty ): string[] {
+		return activeConstraintsAmong( {
+			multiple: property.multiple !== true,
+			options: property.options.length > 0,
+		} );
 	}
 
 }

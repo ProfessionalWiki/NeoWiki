@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 import { formatDateForDisplay } from '@/domain/propertyTypes/dateText';
 import type { PartialDate } from '@/domain/propertyTypes/PartialDate';
 
@@ -23,9 +23,9 @@ export interface DateProperty extends PropertyDefinition {
 	readonly maximum?: string;
 
 	/**
-	 * Least precise date allowed. Left out, the property asks for a full date: see minPrecisionOf.
+	 * Least precise date allowed. A Schema that leaves it out asks for a full date.
 	 */
-	readonly minPrecision?: DatePrecision;
+	readonly minPrecision: DatePrecision;
 
 }
 
@@ -52,14 +52,18 @@ export class DateType extends BasePropertyType<DateProperty, StringValue> {
 			...base,
 			minimum: typeof json.minimum === 'string' ? json.minimum : undefined,
 			maximum: typeof json.maximum === 'string' ? json.maximum : undefined,
-			minPrecision: json.minPrecision ?? undefined,
+			minPrecision: json.minPrecision ?? 'day',
 		} as DateProperty;
 	}
 
-}
+	public getActiveConstraints( property: DateProperty ): string[] {
+		return activeConstraintsAmong( {
+			minimum: property.minimum !== undefined,
+			maximum: property.maximum !== undefined,
+			minPrecision: property.minPrecision !== 'year',
+		} );
+	}
 
-export function minPrecisionOf( property: DateProperty ): DatePrecision {
-	return property.minPrecision ?? 'day';
 }
 
 type DatePropertyAttributes = Omit<Partial<DateProperty>, 'name'> & {
@@ -75,6 +79,6 @@ export function newDateProperty( attributes: DatePropertyAttributes = {} ): Date
 		default: attributes.default,
 		minimum: attributes.minimum,
 		maximum: attributes.maximum,
-		minPrecision: attributes.minPrecision,
+		minPrecision: attributes.minPrecision ?? 'day',
 	};
 }
