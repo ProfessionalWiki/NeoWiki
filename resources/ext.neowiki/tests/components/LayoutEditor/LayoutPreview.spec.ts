@@ -91,10 +91,12 @@ describe( 'LayoutPreview', () => {
 		loadable = new Set( Object.keys( SUBJECT_NAMES ) );
 		vi.spyOn( NeoWikiExtension.getInstance(), 'getLatestStoreStateLoader' ).mockReturnValue( {
 			loadSubjectsAndSchemas: vi.fn( async ( ids: Set<string> ) => {
-				[ ...ids ].filter( ( id ) => loadable.has( id ) ).forEach( ( id ) => useSubjectStore().setSubject(
+				const loaded = [ ...ids ].filter( ( id ) => loadable.has( id ) );
+				loaded.forEach( ( id ) => useSubjectStore().setSubject(
 					newSubject( { id, label: SUBJECT_NAMES[ id ], schemaName: 'Company' } ),
 				) );
 				useSchemaStore().setSchema( 'Company', newSchema( { title: 'Company' } ) );
+				return new Set( loaded );
 			} ),
 		} as unknown as StoreStateLoader );
 

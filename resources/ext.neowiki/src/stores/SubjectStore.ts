@@ -412,17 +412,12 @@ export const useSubjectStore = defineStore( 'subject', {
 		 * can stay in the store without its Schema.
 		 */
 		async loadSubjects( subjectIds: SubjectId[] ): Promise<SubjectId[]> {
-			await NeoWikiExtension.getInstance().getStoreStateLoader().loadSubjectsAndSchemas(
+			const loaded = await NeoWikiExtension.getInstance().getStoreStateLoader().loadSubjectsAndSchemas(
 				new Set( subjectIds.map( ( id ) => id.text ) ),
 				new Set(),
 			);
 
-			const schemaStore = useSchemaStore();
-
-			return subjectIds.filter( ( id ) => {
-				const subject = this.findSubject( id );
-				return subject !== undefined && schemaStore.schemas.has( subject.getSchemaName() );
-			} );
+			return subjectIds.filter( ( id ) => loaded.has( id.text ) );
 		},
 
 		/**

@@ -74,7 +74,6 @@ import { SubjectId } from '@/domain/SubjectId.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { subjectDisplayName } from '@/presentation/subjectDisplayName.ts';
 import Infobox from '@/components/Views/Infobox.vue';
 import PreviewSubjectPicker, { type PreviewedSubjectChoice } from './PreviewSubjectPicker.vue';
@@ -101,7 +100,6 @@ const emit = defineEmits<{
 const lookup = NeoWikiServices.getSubjectSummaryLookup();
 const viewTypeRegistry = NeoWikiServices.getViewTypeRegistry();
 const subjectStore = useSubjectStore();
-const schemaStore = useSchemaStore();
 
 const state = ref<'loading' | 'ready' | 'empty' | 'failed'>( 'loading' );
 const candidates = shallowRef<string[]>( [] );
@@ -163,7 +161,7 @@ async function previewSubject( subjectId: string ): Promise<void> {
 	const sequence = ++previewSequence;
 	const id = new SubjectId( subjectId );
 
-	await NeoWikiExtension.getInstance().getLatestStoreStateLoader().loadSubjectsAndSchemas(
+	const loaded = await NeoWikiExtension.getInstance().getLatestStoreStateLoader().loadSubjectsAndSchemas(
 		new Set( [ subjectId ] ),
 		new Set( [ subjectId ] )
 	);
@@ -172,9 +170,7 @@ async function previewSubject( subjectId: string ): Promise<void> {
 		return;
 	}
 
-	const subject = subjectStore.findSubject( id );
-
-	if ( subject !== undefined && schemaStore.schemas.has( subject.getSchemaName() ) ) {
+	if ( loaded.has( subjectId ) ) {
 		previewedSubjectId.value = id;
 		state.value = 'ready';
 		return;
