@@ -1,5 +1,5 @@
 import { flushPromises, mount, VueWrapper, DOMWrapper } from '@vue/test-utils';
-import { Component, DefineComponent, nextTick } from 'vue';
+import { Component, DefineComponent, nextTick, ref } from 'vue';
 import { expect, onTestFinished, vi } from 'vitest';
 import { CdxField, ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
@@ -7,6 +7,7 @@ import { NeoWikiTestServices } from './NeoWikiTestServices.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import LabelsInput from '@/components/SchemaEditor/LabelsInput.vue';
+import type { PropertyRenaming } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { useSortable, type UseSortableOptions } from '@/composables/useSortable.ts';
 import {
 	type ConstraintSeverityEditing,
@@ -295,6 +296,21 @@ export function findPropertyNameInput( wrapper: VueWrapper ): DOMWrapper<HTMLInp
 	return wrapper.find<HTMLInputElement>( '.ext-neowiki-property-editor__name input' );
 }
 
+/** Opens the name of a saved property for renaming in place, and types the name given without committing it. */
+export async function typeNewPropertyName( wrapper: VueWrapper, name: string ): Promise<DOMWrapper<HTMLInputElement>> {
+	await wrapper.findAll( 'button' )
+		.find( ( button ) => accessibleName( button.element ) === 'neowiki-property-editor-rename-label' )!
+		.trigger( 'click' );
+	const input = wrapper.find<HTMLInputElement>( 'h3 input' );
+	await input.setValue( name );
+
+	return input;
+}
+
+export function renamingWithoutConfirmation(): PropertyRenaming {
+	return { offered: ref( true ), needsConfirmation: vi.fn().mockReturnValue( false ), confirm: vi.fn() };
+}
+
 export function selectedText( input: HTMLInputElement ): string {
 	return input.value.slice( input.selectionStart ?? 0, input.selectionEnd ?? 0 );
 }
@@ -340,11 +356,13 @@ export function createTestWrapper<TComponent extends DefineComponent<any, any, a
 	component: Component,
 	props: InstanceType<TComponent>['$props'],
 	services: Record<PropertyKey, unknown> = {},
+	attachTo?: HTMLElement,
 ): VueWrapper<InstanceType<TComponent>> {
 	return mount(
 		component,
 		{
 			props: props,
+			attachTo: attachTo,
 			global: {
 				provide: { ...NeoWikiTestServices.getServices(), ...services },
 				mocks: {
