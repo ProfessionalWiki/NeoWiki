@@ -3,24 +3,23 @@
 		ref="root"
 		class="ext-neowiki-property-editor"
 	>
-		<div
+		<h3
 			v-if="savedName !== null"
-			class="ext-neowiki-property-editor__header"
+			class="ext-neowiki-property-editor__name-heading"
 		>
-			<h3 class="ext-neowiki-property-editor__name-heading">
-				{{ localProperty.name.toString() }}
-			</h3>
-			<!-- Holds its room while not offered, so that the fields below stay put when the offer comes. -->
-			<CdxButton
-				class="ext-neowiki-property-editor__rename"
-				weight="quiet"
-				:style="renaming?.offered.value ? undefined : { visibility: 'hidden' }"
-				:aria-label="$i18n( 'neowiki-property-editor-rename-label' ).text()"
-				@click="rename( savedName )"
-			>
-				{{ $i18n( 'neowiki-property-editor-rename' ).text() }}
-			</CdxButton>
-		</div>
+			<EditableText
+				v-if="renaming?.offered.value"
+				ref="nameField"
+				:model-value="currentName"
+				:edit-button-label="$i18n( 'neowiki-property-editor-rename-label' ).text()"
+				:input-aria-label="$i18n( 'neowiki-property-editor-name' ).text()"
+				:error-of="renameError"
+				@update:model-value="rename( savedName, $event )"
+			/>
+			<template v-else>
+				{{ currentName }}
+			</template>
+		</h3>
 		<CdxField
 			v-else
 			class="ext-neowiki-property-editor__name"
@@ -133,7 +132,8 @@ import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/
 import ValuePreview from '@/components/SchemaEditor/ValuePreview.vue';
 import { displayAttributesOf, withoutDisplayAttributes } from '@/components/SchemaEditor/displayAttributeEditing.ts';
 import type { DisplayAttributesEditorExposes } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
-import { CdxButton, CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import { CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import EditableText from '@/components/common/EditableText.vue';
 import InfoButton from '@/components/common/InfoButton.vue';
 import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
 import InfoButtonText from '@/components/common/InfoButtonText.vue';
@@ -169,13 +169,17 @@ const emit = defineEmits<{
 
 const localProperty = ref( { ...props.property } ) as Ref<PropertyDefinition>;
 
+// Synchronous, so that a name committed on the way out of the property, as Ctrl+Enter commits it, is the Schema's
+// before the editor is rebuilt for the next one.
 watch(
 	localProperty,
 	( newValue ) => {
 		emit( 'update:property-definition', newValue );
 	},
-	{ deep: true }
+	{ deep: true, flush: 'sync' }
 );
+
+const currentName = computed( (): string => localProperty.value.name.toString() );
 
 const root = ref<HTMLElement | null>( null );
 const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
@@ -224,17 +228,37 @@ function renameTo( name: string ): void {
 }
 
 const renaming = inject( PropertyRenamingKey, undefined );
+const nameField = ref<InstanceType<typeof EditableText> | null>( null );
+let confirmationPending = false;
 
-async function rename( savedName: string ): Promise<void> {
-	const name = await renaming?.rename( {
-		savedName,
-		currentName: localProperty.value.name.toString(),
-		otherPropertyNames: props.otherPropertyNames
-	} ) ?? null;
+// The name the property has stands, even one the wiki refuses beside another's: renaming one of them is the fix.
+function renameError( typed: string ): string | null {
+	return canonicalPropertyName( typed ) === currentName.value ?
+		null :
+		typedPropertyNameError( typed, currentName.value, props.otherPropertyNames );
+}
 
-	if ( name !== null ) {
-		renameTo( name );
+async function rename( savedName: string, typed: string ): Promise<void> {
+	const property = { savedName, newName: canonicalPropertyName( typed ) };
+
+	if ( renaming === undefined || property.newName === currentName.value ) {
+		return;
 	}
+
+	if ( renaming.needsConfirmation( property ) ) {
+		confirmationPending = true;
+		const confirmed = await renaming.confirm( property );
+		confirmationPending = false;
+
+		// The dialog gives the focus back to what had it when it opened, which is nothing after a Tab or a click.
+		nameField.value?.focus();
+
+		if ( !confirmed ) {
+			return;
+		}
+	}
+
+	renameTo( property.newName );
 }
 
 function updateRequired( required: boolean ): void {
@@ -365,6 +389,11 @@ const defaultValueInput = ref<ValueInputExposes | null>( null );
 export interface PropertyDefinitionEditorExposes {
 	unparseableInputMessage(): string | null;
 	focusFirstField( nameSelected: boolean ): void;
+	/**
+	 * Commits a new name still being typed, and says whether the rename now waits for the user to confirm it: a caller
+	 * about to rebuild the editor holds off until then.
+	 */
+	commitName(): boolean;
 }
 
 /**
@@ -375,6 +404,7 @@ export interface PropertyDefinitionEditorExposes {
 function unparseableInputMessage(): string | null {
 	// Not for the name the editor opened with, even one the wiki refuses: the save refuses that.
 	return ( nameText.value === openedName ? null : nameError.value ) ??
+		nameField.value?.error ??
 		labelsInput.value?.unparseableInputMessage() ??
 		attributesEditor.value?.unparseableInputMessage?.() ??
 		defaultValueInput.value?.unparseableInputMessage?.() ??
@@ -382,31 +412,29 @@ function unparseableInputMessage(): string | null {
 		null;
 }
 
-defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusFirstField } );
+function commitName(): boolean {
+	nameField.value?.commit();
+
+	return confirmationPending;
+}
+
+defineExpose<PropertyDefinitionEditorExposes>( { unparseableInputMessage, focusFirstField, commitName } );
 </script>
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
 
 .ext-neowiki-property-editor {
-	/* The button comes right after the name, which wraps beside it when long. */
-	&__header {
-		display: flex;
-		align-items: baseline;
-		gap: @spacing-50;
-	}
-
-	/* As the heading of the Subject label row's pane. */
+	/* As the heading of the Subject label row's pane. As tall as the edit button, so that the fields below stay put
+		when the offer to rename comes. */
 	&__name-heading {
-		min-width: 0;
+		display: flex;
+		align-items: center;
+		min-height: @min-size-interactive-pointer;
 		margin: 0;
 		padding-block: 0;
 		font-size: @font-size-medium;
 		overflow-wrap: anywhere;
-	}
-
-	&__rename {
-		flex: none;
 	}
 
 	&__heading {

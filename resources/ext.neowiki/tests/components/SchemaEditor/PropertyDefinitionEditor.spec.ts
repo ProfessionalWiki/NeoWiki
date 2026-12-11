@@ -1,6 +1,6 @@
 import { DOMWrapper, flushPromises, VueWrapper } from '@vue/test-utils';
 import { defineComponent, markRaw, ref } from 'vue';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { newRelationProperty } from '@/domain/propertyTypes/Relation';
@@ -42,12 +42,15 @@ import {
 	offeredInfo,
 	pickSeverity,
 	precedes,
+	pressOn,
+	renamingWithoutConfirmation,
 	reportPartlyClearedDate,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
 	selectedText,
 	setupMwMock,
 	shownSeverity,
+	typeNewPropertyName,
 } from '../../VueTestHelpers.ts';
 
 describe( 'PropertyDefinitionEditor', () => {
@@ -790,15 +793,15 @@ describe( 'PropertyDefinitionEditor', () => {
 	} );
 
 	describe( 'saved name', () => {
-		function renamingTo( newName: string | null, offered = true ): PropertyRenaming {
-			return { offered: ref( offered ), rename: vi.fn().mockResolvedValue( newName ) };
+		function renamingConfirmed( confirmed: boolean, offered = true ): PropertyRenaming {
+			return { offered: ref( offered ), needsConfirmation: () => true, confirm: vi.fn().mockResolvedValue( confirmed ) };
 		}
 
-		function editorOnSavedName( renaming: PropertyRenaming | null, name = 'Founded' ): VueWrapper {
+		function editorOnSavedName( renaming: PropertyRenaming, name = 'Founded' ): VueWrapper {
 			return createTestWrapper(
 				PropertyDefinitionEditor,
 				{ property: newTextProperty( { name } ), otherPropertyNames: [ 'Website' ], savedName: 'Founded' },
-				renaming === null ? {} : { [ PropertyRenamingKey as symbol ]: renaming },
+				{ [ PropertyRenamingKey as symbol ]: renaming },
 			);
 		}
 
@@ -807,53 +810,131 @@ describe( 'PropertyDefinitionEditor', () => {
 				.find( ( button ) => accessibleName( button.element ) === 'neowiki-property-editor-rename-label' );
 		}
 
-		async function rename( wrapper: VueWrapper ): Promise<void> {
-			await renameButton( wrapper )!.trigger( 'click' );
+		async function rename( wrapper: VueWrapper, name: string ): Promise<void> {
+			await pressOn( await typeNewPropertyName( wrapper, name ), 'Enter' );
 			await flushPromises();
 		}
 
 		it( 'heads the pane with the name rather than offering a field for it', () => {
-			const wrapper = editorOnSavedName( renamingTo( null ) );
+			const wrapper = editorOnSavedName( renamingConfirmed( true ) );
 
 			expect( wrapper.find( 'h3' ).text() ).toBe( 'Founded' );
 			expect( findPropertyNameInput( wrapper ).exists() ).toBe( false );
 		} );
 
-		it( 'offers renaming beside the name while renaming is offered', () => {
-			expect( renameButton( editorOnSavedName( renamingTo( null ) ) )?.isVisible() ).toBe( true );
+		it( 'offers renaming in place while renaming is offered', () => {
+			expect( renameButton( editorOnSavedName( renamingConfirmed( true ) ) ) ).toBeDefined();
 		} );
 
-		it( 'does not show renaming while it is not offered', () => {
-			expect( renameButton( editorOnSavedName( renamingTo( null, false ) ) )?.isVisible() ?? false ).toBe( false );
+		it( 'shows the name alone while renaming is not offered', () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( true, false ) );
+
+			expect( renameButton( wrapper ) ).toBeUndefined();
+			expect( wrapper.find( 'h3' ).text() ).toBe( 'Founded' );
 		} );
 
-		it( 'asks to rename the property under its saved and current names, beside the other names', async () => {
-			const renaming = renamingTo( null );
+		it( 'renames the property to the name typed without asking when the rename needs no confirmation', async () => {
+			const wrapper = editorOnSavedName( renamingWithoutConfirmation() );
 
-			await rename( editorOnSavedName( renaming, 'Date founded' ) );
+			await rename( wrapper, 'Date founded' );
 
-			expect( renaming.rename ).toHaveBeenCalledWith( {
-				savedName: 'Founded',
-				currentName: 'Date founded',
-				otherPropertyNames: [ 'Website' ],
-			} );
+			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Date founded' );
 		} );
 
-		it( 'renames the property to the name chosen in the rename dialog', async () => {
-			const wrapper = editorOnSavedName( renamingTo( 'Date founded' ) );
+		it( 'renames the property to the name typed once the rename is confirmed', async () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( true ) );
 
-			await rename( wrapper );
+			await rename( wrapper, 'Date founded' );
 
 			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Date founded' );
 			expect( wrapper.find( 'h3' ).text() ).toBe( 'Date founded' );
 		} );
 
-		it( 'keeps the name when the rename dialog closes without renaming', async () => {
-			const wrapper = editorOnSavedName( renamingTo( null ) );
+		it( 'asks to confirm the rename from the saved name to the name typed', async () => {
+			const renaming = renamingConfirmed( true );
 
-			await rename( wrapper );
+			await rename( editorOnSavedName( renaming, 'Date founded' ), 'Founding date' );
+
+			expect( renaming.confirm ).toHaveBeenCalledWith( expect.objectContaining( { savedName: 'Founded', newName: 'Founding date' } ) );
+		} );
+
+		it( 'keeps the name when the rename is not confirmed', async () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( false ) );
+
+			await rename( wrapper, 'Date founded' );
 
 			expect( wrapper.emitted( 'update:property-definition' ) ).toBeUndefined();
+			expect( wrapper.find( 'h3' ).text() ).toBe( 'Founded' );
+		} );
+
+		// A Tab or a click commits the name as the focus leaves it, so the dialog took the focus from nothing.
+		it( 'gives the focus back to the rename button once the confirmation is answered', async () => {
+			const wrapper = createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property: newTextProperty( { name: 'Founded' } ), otherPropertyNames: [], savedName: 'Founded' },
+				{ [ PropertyRenamingKey as symbol ]: renamingConfirmed( false ) },
+				document.body,
+			);
+			onTestFinished( () => wrapper.unmount() );
+			const input = await typeNewPropertyName( wrapper, 'Date founded' );
+
+			await input.trigger( 'blur' );
+			await flushPromises();
+
+			expect( document.activeElement ).toBe( renameButton( wrapper )!.element );
+		} );
+
+		it( 'renames the property to the canonical form of the name typed', async () => {
+			const wrapper = editorOnSavedName( renamingWithoutConfirmation() );
+
+			await rename( wrapper, ' Date\u{00A0}founded' );
+
+			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Date founded' );
+		} );
+
+		it( 'renames the property back to the name it was saved with', async () => {
+			const wrapper = editorOnSavedName( renamingWithoutConfirmation(), 'Date founded' );
+
+			await rename( wrapper, 'Founded' );
+
+			expect( lastEmittedProperty( wrapper ).name.toString() ).toBe( 'Founded' );
+		} );
+
+		it( 'renames nothing when the name typed is the name it has, written otherwise', async () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( true ), 'Date founded' );
+
+			await rename( wrapper, ' Date founded ' );
+
+			expect( wrapper.emitted( 'update:property-definition' ) ).toBeUndefined();
+		} );
+
+		it( 'says why the property cannot take the name typed', async () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( true ) );
+
+			await typeNewPropertyName( wrapper, 'Website' );
+
+			expect( wrapper.find( 'h3' ).text() ).toContain( 'neowiki-property-editor-name-takenWebsite' );
+		} );
+
+		// A Schema saved before the rules can hold both; renaming one of them is what fixes it.
+		it( 'lets the property keep a name too similar to another one\'s', async () => {
+			const wrapper = createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property: newTextProperty( { name: 'Birth date' } ), otherPropertyNames: [ 'birth date' ], savedName: 'Birth date' },
+				{ [ PropertyRenamingKey as symbol ]: renamingConfirmed( true ) },
+			);
+
+			await rename( wrapper, 'Birth date' );
+
+			expect( wrapper.find( 'h3 input' ).exists() ).toBe( false );
+		} );
+
+		it( 'reports the name typed that the property cannot take as input the save has to wait for', async () => {
+			const wrapper = editorOnSavedName( renamingConfirmed( true ) );
+
+			await typeNewPropertyName( wrapper, 'Website' );
+
+			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-property-editor-name-takenWebsite' );
 		} );
 	} );
 } );

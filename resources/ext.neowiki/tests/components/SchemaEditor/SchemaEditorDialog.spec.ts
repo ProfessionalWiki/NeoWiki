@@ -11,7 +11,7 @@ import RelationAttributesEditor from '@/components/SchemaEditor/Property/Relatio
 import TargetSchemasInput from '@/components/SchemaEditor/Property/TargetSchemasInput.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
 import PropertyRenameDialog from '@/components/SchemaEditor/PropertyRenameDialog.vue';
-import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
+import { type PropertyRenaming, PropertyRenamingKey, type PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { CdxDialog } from '@wikimedia/codex';
 import { Schema } from '@/domain/Schema.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
@@ -30,8 +30,8 @@ const $i18n = createI18nMock();
 let editorSaveBlocker: SaveBlocker | null = null;
 let editorErrorsRevealed = false;
 
-// The name the stub's Rename button settles on, undefined until renaming settles.
-let renamedTo: string | null | undefined;
+// Whether the rename the stub's Rename button asked to confirm was confirmed, undefined until it settles.
+let renameConfirmed: boolean | undefined;
 
 // Shows the fields the dialog gives it for the Schema's own row, as the real editor does while that row is selected,
 // and a Rename button for its property "Founded" while the dialog offers renaming, as the real property editor does.
@@ -48,9 +48,7 @@ const SchemaEditorStub = defineComponent( {
 		return {
 			renaming,
 			rename: async (): Promise<void> => {
-				renamedTo = await renaming!.rename(
-					{ savedName: 'Founded', currentName: 'Founded', otherPropertyNames: [ 'Website' ] },
-				);
+				renameConfirmed = await renaming!.confirm( { savedName: 'Founded', newName: 'Date founded' } );
 			},
 		};
 	},
@@ -103,7 +101,7 @@ describe( 'SchemaEditorDialog', () => {
 	beforeEach( () => {
 		editorSaveBlocker = null;
 		editorErrorsRevealed = false;
-		renamedTo = undefined;
+		renameConfirmed = undefined;
 		mayRenameUsedProperties = false;
 		onSave = vi.fn<SchemaSaveHandler>();
 		schemasWithSubjects = [];
@@ -355,23 +353,36 @@ describe( 'SchemaEditorDialog', () => {
 			expect( renameOffered( wrapper ) ).toBe( true );
 		} );
 
-		it( 'opens the rename dialog on the property, saying whether Subjects may use the Schema', async () => {
-			const renameDialog = await rename( await openedEditor() );
+		function renamingOf( wrapper: VueWrapper ): PropertyRenaming {
+			return ( wrapper.findComponent( SchemaEditor ).vm as unknown as { renaming: PropertyRenaming } ).renaming;
+		}
 
-			expect( renameDialog.props() ).toEqual( {
-				schemaName: 'TestSchema',
-				property: { savedName: 'Founded', currentName: 'Founded', otherPropertyNames: [ 'Website' ] },
-				subjectsMayUseSchema: false,
-			} );
+		function renamingFoundedTo( newName: string ): PropertyToRename {
+			return { savedName: 'Founded', newName };
+		}
+
+		it( 'needs no confirmation to rename while no Subject uses the Schema', async () => {
+			expect( renamingOf( await openedEditor() ).needsConfirmation( renamingFoundedTo( 'Date founded' ) ) ).toBe( false );
 		} );
 
-		it( 'tells the rename dialog that Subjects may use a Schema the reader sees Subjects of', async () => {
+		it( 'needs confirmation to rename a property of a Schema Subjects use', async () => {
 			schemasWithSubjects = [ 'TestSchema' ];
 			mayRenameUsedProperties = true;
 
+			expect( renamingOf( await openedEditor() ).needsConfirmation( renamingFoundedTo( 'Date founded' ) ) ).toBe( true );
+		} );
+
+		it( 'needs no confirmation to rename a property back to its saved name', async () => {
+			schemasWithSubjects = [ 'TestSchema' ];
+			mayRenameUsedProperties = true;
+
+			expect( renamingOf( await openedEditor() ).needsConfirmation( renamingFoundedTo( 'Founded' ) ) ).toBe( false );
+		} );
+
+		it( 'asks to confirm in the rename dialog, on the property\'s saved name', async () => {
 			const renameDialog = await rename( await openedEditor() );
 
-			expect( renameDialog.props() ).toMatchObject( { subjectsMayUseSchema: true } );
+			expect( renameDialog.props() ).toEqual( { schemaName: 'TestSchema', savedName: 'Founded' } );
 		} );
 
 		// From Codex 2.3 a dialog mounted inside another is teleported into it, where Escape closes both.
@@ -380,28 +391,29 @@ describe( 'SchemaEditorDialog', () => {
 
 			await rename( wrapper );
 
+			expect( wrapper.findComponent( PropertyRenameDialog ).exists() ).toBe( true );
 			expect( wrapper.findComponent( CdxDialog ).findComponent( PropertyRenameDialog ).exists() ).toBe( false );
 		} );
 
-		it( 'renames the property to the name chosen in the rename dialog, and closes it', async () => {
+		it( 'confirms once the rename dialog renames, and closes it', async () => {
 			const wrapper = await openedEditor();
 			const renameDialog = await rename( wrapper );
 
-			renameDialog.vm.$emit( 'rename', 'Date founded' );
+			renameDialog.vm.$emit( 'rename' );
 			await flushPromises();
 
-			expect( renamedTo ).toBe( 'Date founded' );
+			expect( renameConfirmed ).toBe( true );
 			expect( wrapper.findComponent( PropertyRenameDialog ).exists() ).toBe( false );
 		} );
 
-		it( 'keeps the name when the rename dialog closes without renaming', async () => {
+		it( 'does not confirm when the rename dialog closes without renaming', async () => {
 			const wrapper = await openedEditor();
 			const renameDialog = await rename( wrapper );
 
 			renameDialog.vm.$emit( 'close' );
 			await flushPromises();
 
-			expect( renamedTo ).toBeNull();
+			expect( renameConfirmed ).toBe( false );
 			expect( wrapper.findComponent( PropertyRenameDialog ).exists() ).toBe( false );
 		} );
 	} );

@@ -68,8 +68,7 @@
 		<PropertyRenameDialog
 			v-if="propertyToRename !== null"
 			:schema-name="props.initialSchema.getName()"
-			:property="propertyToRename"
-			:subjects-may-use-schema="subjectsMayUseSchema"
+			:saved-name="propertyToRename.savedName"
 			@rename="propertyRenamed"
 			@close="closePropertyRename"
 		/>

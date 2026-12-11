@@ -1,5 +1,5 @@
 import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
-import { describe, expect, it, vi, beforeEach, onTestFinished, type Mock } from 'vitest';
+import { describe, expect, it, vi, beforeEach, onTestFinished } from 'vitest';
 import SchemaEditor, { type SchemaEditorExposes } from '@/components/SchemaEditor/SchemaEditor.vue';
 import { LABEL_ROW, propertyRow, SCHEMA_ROW, type PropertyListRow } from '@/components/SchemaEditor/PropertyListRow.ts';
 import { errorStatus, type ItemStatus } from '@/components/common/ItemStatus.ts';
@@ -24,10 +24,12 @@ import {
 	labelTextInputs,
 	pressKey,
 	pressOn,
+	renamingWithoutConfirmation,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
 	selectedText,
 	sendKey,
+	typeNewPropertyName,
 } from '../../VueTestHelpers.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import PaneDivider from '@/components/common/PaneDivider.vue';
@@ -54,6 +56,9 @@ const PropertyDefinitionEditorStub = defineComponent( {
 		},
 		focusFirstField(): void {
 			// The stub has no field to focus.
+		},
+		commitName(): boolean {
+			return false;
 		},
 	},
 } );
@@ -1160,19 +1165,9 @@ describe( 'SchemaEditor', () => {
 				expect( nameIsTyped( wrapper ) ).toBe( true );
 			} );
 
-			describe( 'renamed in the rename dialog', () => {
-				// Renames to each name in turn, and remembers what it was asked to rename.
-				function renamingTo( ...names: string[] ): PropertyRenaming & { rename: Mock } {
-					const rename = vi.fn();
-					names.forEach( ( name ) => rename.mockResolvedValueOnce( name ) );
-
-					return { offered: ref( true ), rename };
-				}
-
-				async function renameSelected( wrapper: VueWrapper ): Promise<void> {
-					await wrapper.findAll( 'button' )
-						.find( ( button ) => button.attributes( 'aria-label' ) === 'neowiki-property-editor-rename-label' )!
-						.trigger( 'click' );
+			describe( 'renamed in place', () => {
+				async function renameSelected( wrapper: VueWrapper, name: string ): Promise<void> {
+					await pressOn( await typeNewPropertyName( wrapper, name ), 'Enter' );
 					await flushPromises();
 				}
 
@@ -1188,9 +1183,9 @@ describe( 'SchemaEditor', () => {
 				}
 
 				it( 'renames the property in its place, staying on it', async () => {
-					const wrapper = await editorRenamingBirthDate( renamingTo( 'Date of birth' ) );
+					const wrapper = await editorRenamingBirthDate( renamingWithoutConfirmation() );
 
-					await renameSelected( wrapper );
+					await renameSelected( wrapper, 'Date of birth' );
 
 					expect( Object.keys( editedSchema( wrapper ).getPropertyDefinitions().asRecord() ) )
 						.toEqual( [ 'Title', 'Date of birth', 'Score' ] );
@@ -1198,27 +1193,57 @@ describe( 'SchemaEditor', () => {
 				} );
 
 				it( 'keeps showing the name it has now', async () => {
-					const wrapper = await editorRenamingBirthDate( renamingTo( 'Date of birth' ) );
+					const wrapper = await editorRenamingBirthDate( renamingWithoutConfirmation() );
 
-					await renameSelected( wrapper );
+					await renameSelected( wrapper, 'Date of birth' );
 
 					expect( nameIsTyped( wrapper ) ).toBe( false );
 					expect( wrapper.find( 'h3' ).text() ).toBe( 'Date of birth' );
 				} );
 
 				it( 'renames it again from the name it was saved with', async () => {
-					const renaming = renamingTo( 'Date of birth', 'Born' );
+					const renaming = renamingWithoutConfirmation();
 					const wrapper = await editorRenamingBirthDate( renaming );
-					await renameSelected( wrapper );
+					await renameSelected( wrapper, 'Date of birth' );
 					await selectProperty( wrapper, 'Score' );
 					await selectProperty( wrapper, 'Date of birth' );
 
-					await renameSelected( wrapper );
+					await renameSelected( wrapper, 'Born' );
 
-					expect( renaming.rename ).toHaveBeenLastCalledWith( expect.objectContaining( {
-						savedName: 'Birth date',
-						currentName: 'Date of birth',
-					} ) );
+					expect( renaming.needsConfirmation ).toHaveBeenLastCalledWith(
+						expect.objectContaining( { savedName: 'Birth date', newName: 'Born' } ),
+					);
+				} );
+
+				async function addPropertyWhileTyping( wrapper: VueWrapper, name: string ): Promise<void> {
+					await pressOn( await typeNewPropertyName( wrapper, name ), 'Enter', { ctrlKey: true } );
+					await afterQueuedTasks();
+					await flushPromises();
+				}
+
+				it( 'keeps the new name being typed when Ctrl+Enter adds a property', async () => {
+					const wrapper = await editorRenamingBirthDate( renamingWithoutConfirmation() );
+
+					await addPropertyWhileTyping( wrapper, 'Date of birth' );
+
+					expect( Object.keys( editedSchema( wrapper ).getPropertyDefinitions().asRecord() ) )
+						.toEqual( [ 'Title', 'Date of birth', 'Score', 'New Property 1' ] );
+				} );
+
+				it( 'stays on the property on Ctrl+Enter while its rename waits for confirmation', async () => {
+					const wrapper = await editorRenamingBirthDate( {
+						offered: ref( true ),
+						needsConfirmation: () => true,
+						confirm: () => new Promise( () => {
+							// Never answered.
+						} ),
+					} );
+
+					await addPropertyWhileTyping( wrapper, 'Date of birth' );
+
+					expect( selectedPropertyName( wrapper ) ).toBe( 'Birth date' );
+					expect( Object.keys( editedSchema( wrapper ).getPropertyDefinitions().asRecord() ) )
+						.toEqual( [ 'Title', 'Birth date', 'Score' ] );
 				} );
 			} );
 		} );

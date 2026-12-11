@@ -5,7 +5,7 @@ import { PropertyRenamingKey, type PropertyToRename } from '@/components/SchemaE
 export interface StackedPropertyRename {
 	/** The property the rename dialog is open for, null while it is closed. */
 	propertyToRename: Ref<PropertyToRename | null>;
-	renamed: ( name: string ) => void;
+	renamed: () => void;
 	closed: () => void;
 }
 
@@ -16,12 +16,15 @@ export interface StackedPropertyRename {
  */
 export function usePropertyRenaming( subjectsMayUseSchema: Readonly<Ref<boolean>> ): StackedPropertyRename {
 	const propertyToRename = ref<PropertyToRename | null>( null );
-	let settle: ( name: string | null ) => void = () => undefined;
+	let settle: ( confirmed: boolean ) => void = () => undefined;
 	const mayRenameUsedProperties = useUsedPropertyRenameRight();
 
 	provide( PropertyRenamingKey, {
 		offered: computed( (): boolean => !subjectsMayUseSchema.value || mayRenameUsedProperties.value ),
-		rename: ( property: PropertyToRename ): Promise<string | null> => {
+		// The values stay stored under the saved name, so they show again once the property has it back.
+		needsConfirmation: ( property: PropertyToRename ): boolean =>
+			subjectsMayUseSchema.value && property.newName !== property.savedName,
+		confirm: ( property: PropertyToRename ): Promise<boolean> => {
 			propertyToRename.value = property;
 
 			return new Promise( ( resolve ) => {
@@ -30,15 +33,15 @@ export function usePropertyRenaming( subjectsMayUseSchema: Readonly<Ref<boolean>
 		},
 	} );
 
-	function close( name: string | null ): void {
+	function close( confirmed: boolean ): void {
 		propertyToRename.value = null;
-		settle( name );
+		settle( confirmed );
 	}
 
 	return {
 		propertyToRename,
-		renamed: ( name: string ): void => close( name ),
-		closed: (): void => close( null ),
+		renamed: (): void => close( true ),
+		closed: (): void => close( false ),
 	};
 }
 

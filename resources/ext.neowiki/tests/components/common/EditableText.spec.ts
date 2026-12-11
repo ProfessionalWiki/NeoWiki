@@ -253,55 +253,6 @@ describe( 'EditableText', () => {
 		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
 	} );
 
-	it( 'keeps the input open when a required value is committed blank', async () => {
-		const wrapper = mountComponent( { required: true } );
-
-		const input = await startEditing( wrapper );
-		await input.setValue( '   ' );
-		await pressOn( input, 'Enter' );
-
-		expect( wrapper.find( 'input' ).exists() ).toBe( true );
-	} );
-
-	it( 'emits the blank draft while staying open, so the host can flag it', async () => {
-		const wrapper = mountComponent( { required: true } );
-
-		const input = await startEditing( wrapper );
-		await input.setValue( '' );
-		await pressOn( input, 'Enter' );
-
-		expect( wrapper.emitted( 'update:modelValue' ) ).toEqual( [ [ '' ] ] );
-	} );
-
-	it( 'closes on a blank commit when the value is not required', async () => {
-		const wrapper = mountComponent();
-
-		const input = await startEditing( wrapper );
-		await input.setValue( '' );
-		await pressOn( input, 'Enter' );
-
-		expect( wrapper.find( 'input' ).exists() ).toBe( false );
-	} );
-
-	it( 'still discards a blank draft on Escape when required', async () => {
-		const wrapper = mountComponent( { required: true } );
-
-		const input = await startEditing( wrapper );
-		await input.setValue( '' );
-		await pressOn( input, 'Escape' );
-
-		expect( wrapper.find( 'input' ).exists() ).toBe( false );
-		expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
-	} );
-
-	it( 'marks the input with the given status', async () => {
-		const wrapper = mountComponent( { status: 'error' } );
-
-		await startEditing( wrapper );
-
-		expect( wrapper.find( '.cdx-text-input' ).classes() ).toContain( 'cdx-text-input--status-error' );
-	} );
-
 	it( 'labels the input for assistive technology', async () => {
 		const wrapper = mountComponent();
 
@@ -310,12 +261,102 @@ describe( 'EditableText', () => {
 		expect( input.attributes( 'aria-label' ) ).toBe( 'Subject label' );
 	} );
 
-	it( 'marks the input invalid for assistive technology when in error', async () => {
-		const wrapper = mountComponent( { status: 'error' } );
+	it( 'closes on a blank commit', async () => {
+		const wrapper = mountComponent();
 
 		const input = await startEditing( wrapper );
+		await input.setValue( '' );
+		await pressOn( input, 'Enter' );
 
-		expect( input.attributes( 'aria-invalid' ) ).toBe( 'true' );
+		expect( wrapper.find( 'input' ).exists() ).toBe( false );
+	} );
+
+	describe( 'a draft it cannot commit', () => {
+		function mountRefusingTaken(): VueWrapper {
+			return mountComponent( { errorOf: ( draft: string ) => draft === 'Taken' ? 'That name is taken' : null } );
+		}
+
+		async function typeTaken( wrapper: VueWrapper ): Promise<DOMWrapper<Element>> {
+			const input = await startEditing( wrapper );
+			await input.setValue( 'Taken' );
+
+			return input;
+		}
+
+		it( 'says why under the input', async () => {
+			const wrapper = mountRefusingTaken();
+
+			await typeTaken( wrapper );
+
+			expect( wrapper.find( '.cdx-message--error' ).text() ).toBe( 'That name is taken' );
+		} );
+
+		it( 'marks the input as in error', async () => {
+			const wrapper = mountRefusingTaken();
+
+			await typeTaken( wrapper );
+
+			expect( wrapper.find( '.cdx-text-input' ).classes() ).toContain( 'cdx-text-input--status-error' );
+		} );
+
+		it( 'marks the input invalid for assistive technology', async () => {
+			const wrapper = mountRefusingTaken();
+
+			const input = await typeTaken( wrapper );
+
+			expect( input.attributes( 'aria-invalid' ) ).toBe( 'true' );
+		} );
+
+		it( 'says nothing while the draft can be committed', async () => {
+			const wrapper = mountRefusingTaken();
+
+			const input = await startEditing( wrapper );
+
+			expect( wrapper.find( '.cdx-message' ).exists() ).toBe( false );
+			expect( input.attributes( 'aria-invalid' ) ).toBeUndefined();
+		} );
+
+		it( 'commits a draft it can commit', async () => {
+			const wrapper = mountRefusingTaken();
+			const input = await startEditing( wrapper );
+			await input.setValue( 'Renamed Anvil' );
+
+			await pressOn( input, 'Enter' );
+
+			expect( wrapper.emitted( 'update:modelValue' ) ).toEqual( [ [ 'Renamed Anvil' ] ] );
+		} );
+
+		it.each( [
+			[ 'Enter', ( input: DOMWrapper<Element> ): Promise<void> => pressOn( input, 'Enter' ) ],
+			[ 'blur', ( input: DOMWrapper<Element> ): Promise<void> => input.trigger( 'blur' ) ],
+		] )( 'stays open on %s, emitting nothing', async ( _case, commit ) => {
+			const wrapper = mountRefusingTaken();
+			const input = await typeTaken( wrapper );
+
+			await commit( input );
+
+			expect( wrapper.find( 'input' ).exists() ).toBe( true );
+			expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
+		} );
+
+		it( 'is discarded on Escape', async () => {
+			const wrapper = mountRefusingTaken();
+			const input = await typeTaken( wrapper );
+
+			await pressOn( input, 'Escape' );
+
+			expect( wrapper.find( 'input' ).exists() ).toBe( false );
+			expect( wrapper.emitted( 'update:modelValue' ) ).toBeUndefined();
+		} );
+
+		it( 'tells the host nothing once it is discarded', async () => {
+			const wrapper = mountRefusingTaken();
+			const input = await typeTaken( wrapper );
+
+			await pressOn( input, 'Escape' );
+
+			expect( ( wrapper.vm as unknown as { error: string | null } ).error ).toBeNull();
+		} );
 	} );
 
 	describe( 'focus management', () => {

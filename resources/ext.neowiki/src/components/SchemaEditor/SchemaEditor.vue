@@ -298,6 +298,10 @@ function leaveSelectedRow( leave: () => void ): void {
 		return;
 	}
 
+	if ( propertyDefinitionEditor.value?.commitName() ) {
+		return;
+	}
+
 	if ( selectedPropertyName.value !== undefined ) {
 		touchedPropertyNames.value.add( selectedPropertyName.value );
 	}

@@ -1,18 +1,30 @@
 <template>
-	<span ref="rootRef" class="ext-neowiki-editable-text">
+	<span
+		ref="rootRef"
+		class="ext-neowiki-editable-text"
+		:class="{ 'ext-neowiki-editable-text--error': error !== null }"
+	>
 		<template v-if="editing">
 			<CdxTextInput
 				ref="inputRef"
 				v-model="draft"
 				class="ext-neowiki-editable-text__input"
-				:status="status ?? 'default'"
+				:status="error === null ? 'default' : 'error'"
 				:placeholder="placeholder"
 				:aria-label="inputAriaLabel"
-				:aria-invalid="status === 'error' ? 'true' : undefined"
+				:aria-invalid="error === null ? undefined : 'true'"
 				@keydown="enterPress.onKeydown"
 				@keyup="enterPress.onKeyup"
 				@blur="commit"
 			/>
+			<CdxMessage
+				v-if="error !== null"
+				class="ext-neowiki-editable-text__error"
+				type="error"
+				:inline="true"
+			>
+				{{ error }}
+			</CdxMessage>
 		</template>
 
 		<template v-else>
@@ -34,11 +46,13 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
-import { CdxButton, CdxIcon, CdxTextInput } from '@wikimedia/codex';
+import { CdxButton, CdxIcon, CdxMessage, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconEdit } from '@wikimedia/codex-icons';
 import { useAfterPress } from '@/composables/useAfterPress.ts';
 import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
 import { useKeyPress } from '@/composables/useKeyPress.ts';
+
+type DraftError = ( draft: string ) => string | null;
 
 /**
  * Inline edit-in-place for text: renders the value as plain text (styled by its
@@ -52,17 +66,18 @@ import { useKeyPress } from '@/composables/useKeyPress.ts';
  * calls the exposed `commit()` first. A blur caused by a pointer press elsewhere
  * closes the field only once the press ends, so the release lands where it was
  * aimed. The placeholder stands in for an empty value in both modes.
- * With `required`, a blank draft still emits (so the host's validation can flag
- * it) but the input stays open, keeping the error state anchored to a visible
- * field; Escape still reverts.
+ * A draft that `errorOf` refuses stays open under its message on Enter and blur,
+ * without emitting; the exposed `error` holds that message for a host that must
+ * not move on past it. Escape still reverts. The exposed `focus()` gives the edit
+ * button the focus, for a host that took it elsewhere.
  */
 const props = defineProps<{
 	modelValue: string;
 	editButtonLabel: string;
 	inputAriaLabel: string;
 	placeholder?: string;
-	status?: 'default' | 'error';
-	required?: boolean;
+	/** Why the value cannot be the draft, or null. */
+	errorOf?: DraftError;
 }>();
 
 const emit = defineEmits<{
@@ -99,14 +114,18 @@ function commit(): void {
 		return;
 	}
 
-	if ( !props.required || draft.value.trim() !== '' ) {
-		closeField();
+	if ( error.value !== null ) {
+		return;
 	}
+
+	closeField();
 
 	if ( draft.value !== props.modelValue ) {
 		emit( 'update:modelValue', draft.value );
 	}
 }
+
+const error = computed( (): string | null => editing.value ? props.errorOf?.( draft.value ) ?? null : null );
 
 const { afterPress } = useAfterPress( editing );
 
@@ -129,8 +148,8 @@ useEscapeLayer( rootRef, editing, async () => {
 
 // A value replaced by the host mid-edit invalidates the draft: abort rather
 // than commit an old subject's draft against the new one. The comparison
-// keeps the required-blank flow open: its own emit echoes back as a
-// modelValue equal to the draft.
+// keeps a commit's own echo from closing the field before the press that
+// blurred it ends.
 watch( () => props.modelValue, () => {
 	if ( editing.value && props.modelValue !== draft.value ) {
 		editing.value = false;
@@ -145,7 +164,7 @@ onBeforeUnmount( () => {
 	}
 } );
 
-defineExpose( { commit } );
+defineExpose( { commit, error, focus: focusEditButton } );
 
 async function focusEditButton(): Promise<void> {
 	await nextTick();
@@ -162,6 +181,13 @@ async function focusEditButton(): Promise<void> {
 	gap: @spacing-25;
 	min-width: 0;
 
+	/* The message under the input and across the row, as a field has it; the input as wide as without one. */
+	&--error {
+		flex-direction: column;
+		align-items: flex-start;
+		width: @size-full;
+	}
+
 	&__text {
 		overflow-wrap: anywhere;
 		min-width: 0;
@@ -169,6 +195,12 @@ async function focusEditButton(): Promise<void> {
 		&--placeholder {
 			color: @color-subtle;
 		}
+	}
+
+	/* The size of a field's message, not of a heading the text is in. */
+	&__error {
+		align-self: stretch;
+		font-size: @font-size-small;
 	}
 
 	&__input {

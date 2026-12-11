@@ -17,75 +17,55 @@
 			/>
 		</template>
 
-		<CdxField
-			:status="nameError === null ? 'default' : 'error'"
-			:messages="nameError === null ? {} : { error: nameError }"
-		>
-			<template #label>
-				{{ $i18n( 'neowiki-property-rename-new-name' ).text() }}
-			</template>
-			<CdxTextInput
-				ref="nameInput"
-				v-model="nameText"
-				input-type="text"
-				@keydown="enterPress.onKeydown"
-				@keyup="enterPress.onKeyup"
-			/>
-		</CdxField>
-
-		<!-- Below the name, so that what typing the name changes here does not move the field being typed in. -->
-		<template v-if="breaking">
+		<!-- In a wrapper: Codex takes the top padding off the first child of a dialog's body. -->
+		<div>
 			<CdxMessage
 				class="ext-neowiki-property-rename-dialog__consequences"
 				type="warning"
 			>
-				<strong>{{ $i18n( 'neowiki-property-rename-breaking-title' ).text() }}</strong>
+				<p>
+					<strong>{{ $i18n( 'neowiki-property-rename-breaking-title' ).text() }}</strong>
+				</p>
 				<ul>
 					<li>{{ subjectsWarning }}</li>
 					<li>{{ $i18n( 'neowiki-property-rename-breaking-references' ).text() }}</li>
 				</ul>
 			</CdxMessage>
-			<p class="ext-neowiki-property-rename-dialog__use-label">
-				{{ $i18n( 'neowiki-property-rename-use-label' ).text() }}
-			</p>
+		</div>
+		<p class="ext-neowiki-property-rename-dialog__use-label">
+			{{ $i18n( 'neowiki-property-rename-use-label' ).text() }}
+		</p>
 
-			<!-- Not a CdxField: its label cannot hold the button that copies the text to type. -->
-			<div class="ext-neowiki-property-rename-dialog__confirmation">
-				<I18nSlot
-					class="ext-neowiki-property-rename-dialog__confirmation-label"
-					message-key="neowiki-property-rename-confirm"
+		<!-- Not a CdxField: its label cannot hold the button that copies the text to type. -->
+		<div class="ext-neowiki-property-rename-dialog__confirmation">
+			<I18nSlot
+				class="ext-neowiki-property-rename-dialog__confirmation-label"
+				message-key="neowiki-property-rename-confirm"
+			>
+				<button
+					type="button"
+					class="ext-neowiki-property-rename-dialog__confirmation-text"
+					:title="copyLabel"
+					:aria-label="copyLabel"
+					@click="copyConfirmation"
 				>
-					<button
-						type="button"
-						class="ext-neowiki-property-rename-dialog__confirmation-text"
-						:title="copyLabel"
-						:aria-label="copyLabel"
-						@click="copyConfirmation"
-					>
-						<code>{{ confirmation }}</code>
-						<CdxIcon
-							:icon="cdxIconCopy"
-							size="small"
-						/>
-					</button>
-				</I18nSlot>
-				<CdxTextInput
-					ref="confirmationInput"
-					v-model="typedConfirmation"
-					input-type="text"
-					autocomplete="off"
-					:aria-label="$i18n( 'neowiki-property-rename-confirm', confirmation ).text()"
-					@keydown="enterPress.onKeydown"
-					@keyup="enterPress.onKeyup"
-				/>
-			</div>
-		</template>
-		<CdxMessage
-			v-else
-			class="ext-neowiki-property-rename-dialog__consequences"
-		>
-			{{ $i18n( subjectsMayUseSchema ? 'neowiki-property-rename-restores' : 'neowiki-property-rename-safe' ).text() }}
-		</CdxMessage>
+					<code>{{ confirmation }}</code>
+					<CdxIcon
+						:icon="cdxIconCopy"
+						size="small"
+					/>
+				</button>
+			</I18nSlot>
+			<CdxTextInput
+				ref="confirmationInput"
+				v-model="typedConfirmation"
+				input-type="text"
+				autocomplete="off"
+				:aria-label="$i18n( 'neowiki-property-rename-confirm', confirmation ).text()"
+				@keydown="enterPress.onKeydown"
+				@keyup="enterPress.onKeyup"
+			/>
+		</div>
 
 		<p class="ext-neowiki-property-rename-dialog__on-save">
 			{{ $i18n( 'neowiki-property-rename-on-save' ).text() }}
@@ -97,7 +77,6 @@
 import { computed, onMounted, ref } from 'vue';
 import {
 	CdxDialog,
-	CdxField,
 	CdxIcon,
 	CdxMessage,
 	CdxTextInput,
@@ -107,9 +86,6 @@ import {
 import { cdxIconCopy } from '@wikimedia/codex-icons';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import I18nSlot from '@/components/common/I18nSlot.vue';
-import type { PropertyToRename } from '@/components/SchemaEditor/PropertyRenaming.ts';
-import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
-import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
 import { useDialogStack } from '@/composables/useDialogStack.ts';
 import { useKeyPress } from '@/composables/useKeyPress.ts';
 import { useSubjectCounts } from '@/composables/useSubjectCounts.ts';
@@ -118,46 +94,30 @@ import { copyToClipboard } from '@/presentation/copyToClipboard.ts';
 
 const props = defineProps<{
 	schemaName: string;
-	property: PropertyToRename;
-	/** True until the wiki says no Subject uses the Schema: the rename may then hide their values. */
-	subjectsMayUseSchema: boolean;
+	/** The property's name in the saved Schema, under which Subjects hold its values. */
+	savedName: string;
 }>();
 
 const emit = defineEmits<{
-	rename: [ name: string ];
+	rename: [];
 	close: [];
 }>();
 
 // Mounted exactly while open, so it stands for itself in the stack: the save key of the dialog behind goes dead.
 useDialogStack( true );
 
-const nameText = ref( props.property.currentName );
-const nameInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
-
-// Selected, so that typing replaces it.
-onMounted( () => {
-	focusOnceDialogOpens( () => ( nameInput.value?.$el as HTMLElement | undefined )?.querySelector( 'input' )?.select() );
-} );
-
-const nameError = computed( (): string | null =>
-	typedPropertyNameError( nameText.value, props.property.currentName, props.property.otherPropertyNames ) );
-
-const newName = computed( (): string => canonicalPropertyName( nameText.value ) );
-
-const restoresSavedName = computed( (): boolean =>
-	newName.value === props.property.savedName && newName.value !== props.property.currentName );
-
-const breaking = computed( (): boolean => props.subjectsMayUseSchema && !restoresSavedName.value );
-
-const confirmation = computed( (): string => `${ props.schemaName }/${ props.property.savedName }` );
+const confirmation = computed( (): string => `${ props.schemaName }/${ props.savedName }` );
 
 const typedConfirmation = ref( '' );
+const confirmationInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
+
+onMounted( () => {
+	focusOnceDialogOpens( () => confirmationInput.value?.focus() );
+} );
 
 const { subjectCountOf, loadSubjectCounts } = useSubjectCounts();
 
-if ( props.subjectsMayUseSchema ) {
-	loadSubjectCounts();
-}
+loadSubjectCounts();
 
 // A count lags behind the answer that Subjects use the Schema, so a count of none says nothing.
 const subjectCount = computed( (): number | null => {
@@ -166,20 +126,18 @@ const subjectCount = computed( (): number | null => {
 } );
 
 const subjectsWarning = computed( (): string => subjectCount.value === null ?
-	mw.message( 'neowiki-property-rename-breaking-subjects', props.property.savedName ).text() :
+	mw.message( 'neowiki-property-rename-breaking-subjects', props.savedName ).text() :
 	mw.message(
 		'neowiki-property-rename-breaking-subjects-count',
 		mw.language.convertNumber( subjectCount.value ),
-		props.property.savedName
+		props.savedName
 	).text() );
 
-const renameAllowed = computed( (): boolean => nameError.value === null &&
-	newName.value !== props.property.currentName &&
-	( !breaking.value || typedConfirmation.value.trim() === confirmation.value ) );
+const renameAllowed = computed( (): boolean => typedConfirmation.value.trim() === confirmation.value );
 
 const primaryAction = computed( (): PrimaryDialogAction => ( {
 	label: mw.msg( 'neowiki-property-rename-button' ),
-	actionType: breaking.value ? 'destructive' : 'progressive',
+	actionType: 'destructive',
 	disabled: !renameAllowed.value
 } ) );
 
@@ -189,15 +147,13 @@ const defaultAction: DialogAction = {
 
 function rename(): void {
 	if ( renameAllowed.value ) {
-		emit( 'rename', newName.value );
+		emit( 'rename' );
 	}
 }
 
 const enterPress = useKeyPress( [ 'Enter' ], rename );
 
 const copyLabel = computed( (): string => mw.msg( 'neowiki-property-rename-copy', confirmation.value ) );
-
-const confirmationInput = ref<InstanceType<typeof CdxTextInput> | null>( null );
 
 async function copyConfirmation(): Promise<void> {
 	await copyToClipboard(
@@ -215,8 +171,6 @@ async function copyConfirmation(): Promise<void> {
 
 .ext-neowiki-property-rename-dialog {
 	&__consequences {
-		margin-block-start: @spacing-100;
-
 		ul {
 			margin: @spacing-25 0 0;
 			padding-inline-start: @spacing-125;
