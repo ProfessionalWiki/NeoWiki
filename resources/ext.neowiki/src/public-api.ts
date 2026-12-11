@@ -1,175 +1,66 @@
-// Broad public-API barrel. Everything the extension exposes to MW-native
-// RL modules via require('ext.neowiki').
-//
-// 0.x / alpha stability contract: anything here can change without notice.
-// Narrow before production (see follow-up issue).
+// What require( 'ext.neowiki' ) returns to other extensions. Export a name only when a task documented in
+// docs/extending needs it.
 
 // Side-effect import — bootstrap (mount + hook) must run.
 import './neowiki';
 
-// Re-exported TS modules.
-export * from './Neo';
-export * from './NeoWikiExtension';
-export * from './NeoWikiServices';
-export * from './TypeSpecificComponentRegistry';
-export * from './ViewTypeRegistry';
-export * from './application/LayoutPermissionHints';
-export * from './application/LayoutLookup';
-export * from './application/LayoutRepository';
-export * from './application/SchemaPermissionHints';
-export * from './application/SchemaLookup';
-export * from './application/SchemaRepository';
-export * from './application/SubjectPermissionHints';
-export * from './components/SchemaEditor/Property/AttributesEditorContract';
-export * from './components/DisplayAttributes/DisplayAttributesEditorContract';
-export * from './components/SchemaEditor/Property/minExceedsMax';
-export * from './components/Value/ValueDisplayContract';
-export * from './components/Value/ValueInputContract';
-export * from './components/Views/ViewContract';
-export * from './composables/useChangeDetection';
-export * from './composables/useCloseConfirmation';
-export * from './composables/useFieldServerViolation';
-export * from './composables/useLayoutPermissions';
-export * from './composables/useSchemaPermissions';
-export * from './composables/useSortable';
-export * from './composables/useStringValueInput';
-export * from './composables/useSubjectEditor';
-export * from './composables/useSubjectPermissions';
-export * from './domain/Layout';
-export * from './domain/PageIdentifiers';
-export * from './domain/PageSubjects';
-export * from './domain/enteredSubjectLabel';
-export * from './domain/chosenSubjectName';
-export * from './domain/PropertyDefinition';
-export * from './domain/PropertyDefinitionList';
-export * from './domain/PropertyType';
-export * from './domain/PropertyTypeRegistration';
-export * from './domain/Schema';
-export * from './domain/Severity';
-export * from './domain/SeverityNormalizer';
-export * from './domain/Statement';
-export * from './domain/StatementList';
-export * from './domain/Subject';
-export * from './domain/SubjectId';
-export * from './domain/SubjectLabelSearch';
-export * from './domain/SubjectViolation';
-export * from './domain/SubjectRepository';
-export * from './domain/Value';
-export * from './domain/ViewTypeRegistration';
-export * from './domain/propertyTypes/Boolean';
-export * from './domain/propertyTypes/DateTime';
-export * from './domain/propertyTypes/dateTimeConversion';
-export * from './domain/propertyTypes/Date';
-export * from './domain/propertyTypes/Edtf';
-export * from './domain/EdtfHumanizer';
-export * from './domain/propertyTypes/MonolingualText';
-export * from './domain/propertyTypes/Number';
-export * from './domain/propertyTypes/Relation';
-export * from './domain/propertyTypes/Select';
-export * from './domain/propertyTypes/Text';
-export * from './domain/propertyTypes/Url';
-export * from './domain/resolveDisplayProperties';
-export * from './infrastructure/HttpClient/CsrfSendingHttpClient';
-export * from './infrastructure/HttpClient/HttpClient';
-export * from './infrastructure/HttpClient/InMemoryHttpClient';
-export * from './infrastructure/HttpClient/ProductionHttpClient';
-export * from './infrastructure/HttpClient/StubHttpClient';
-export * from './persistence/LayoutDeserializer';
-export * from './persistence/LayoutSerializer';
-export * from './persistence/ValidationFailedError';
-export * from './persistence/MediaWikiPageSaver';
-export * from './persistence/PageSaver';
-export * from './persistence/PageSubjectsDeserializer';
-export * from './persistence/RestLayoutRepository';
-export * from './persistence/RestSchemaRepository';
-export * from './persistence/RestSubjectLabelSearch';
-export * from './persistence/RestEdtfHumanizer';
-export * from './persistence/RestSubjectRepository';
-export * from './persistence/RightsBasedLayoutPermissionHints';
-export * from './persistence/RightsBasedSchemaPermissionHints';
-export * from './persistence/RightsBasedSubjectPermissionHints';
-export * from './persistence/SchemaDeserializer';
-export * from './persistence/SchemaSerializer';
-export * from './persistence/StatementDeserializer';
-export * from './persistence/StoreStateLoader';
-export * from './persistence/SubjectDeserializer';
-export * from './persistence/UserObjectBasedRightsFetcher';
-export * from './persistence/ValueDeserializer';
-export * from './presentation/EdtfReadings';
-export * from './presentation/FrontendRegistrar';
-export * from './presentation/PendingNotification';
-export * from './presentation/PropertyTypeAdapter';
-export * from './presentation/propertyDisplayName';
-export { schemaDisplayName } from './presentation/schemaDisplayName';
-export * from './presentation/subjectDisplayName';
-export * from './stores/LayoutStore';
-export * from './stores/SchemaStore';
-export * from './stores/SubjectStore';
+// Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
+export { NeoWikiExtension } from './NeoWikiExtension';
+export { NeoWikiServices } from './NeoWikiServices';
 
-// Re-exported Vue components.
-export { default as LayoutDisplay } from './components/LayoutDisplay/LayoutDisplay.vue';
-export { default as LayoutDisplayHeader } from './components/LayoutDisplay/LayoutDisplayHeader.vue';
-export { default as DisplayRuleList } from './components/LayoutEditor/DisplayRuleList.vue';
-export { default as LayoutEditor } from './components/LayoutEditor/LayoutEditor.vue';
-export { default as LayoutEditorDialog } from './components/LayoutEditor/LayoutEditorDialog.vue';
-export { default as LayoutCreator } from './components/LayoutsPage/LayoutCreator.vue';
-export { default as LayoutCreatorDialog } from './components/LayoutsPage/LayoutCreatorDialog.vue';
-export { default as LayoutsPage } from './components/LayoutsPage/LayoutsPage.vue';
-export { default as NeoWikiApp } from './components/NeoWikiApp.vue';
-export { default as SchemaCreator } from './components/SchemaCreator/SchemaCreator.vue';
-export { default as SchemaCreatorDialog } from './components/SchemaCreator/SchemaCreatorDialog.vue';
-export { default as SchemaDisplay } from './components/SchemaDisplay/SchemaDisplay.vue';
-export { default as SchemaDisplayHeader } from './components/SchemaDisplay/SchemaDisplayHeader.vue';
-export { default as BooleanAttributesEditor } from './components/SchemaEditor/Property/BooleanAttributesEditor.vue';
-export { default as DateTimeAttributesEditor } from './components/SchemaEditor/Property/DateTimeAttributesEditor.vue';
-export { default as DateAttributesEditor } from './components/SchemaEditor/Property/DateAttributesEditor.vue';
-export { default as MonolingualTextAttributesEditor } from './components/SchemaEditor/Property/MonolingualTextAttributesEditor.vue';
-export { default as NumberAttributesEditor } from './components/SchemaEditor/Property/NumberAttributesEditor.vue';
-export { default as RelationAttributesEditor } from './components/SchemaEditor/Property/RelationAttributesEditor.vue';
-export { default as SelectAttributesEditor } from './components/SchemaEditor/Property/SelectAttributesEditor.vue';
-export { default as TextAttributesEditor } from './components/SchemaEditor/Property/TextAttributesEditor.vue';
-export { default as UrlAttributesEditor } from './components/SchemaEditor/Property/UrlAttributesEditor.vue';
-export { default as PropertyDefinitionEditor } from './components/SchemaEditor/PropertyDefinitionEditor.vue';
-export { default as PropertyList } from './components/SchemaEditor/PropertyList.vue';
-export { default as SchemaEditor } from './components/SchemaEditor/SchemaEditor.vue';
-export { default as SchemaEditorDialog } from './components/SchemaEditor/SchemaEditorDialog.vue';
-export { default as SchemasPage } from './components/SchemasPage/SchemasPage.vue';
+// Registering Property Types and View Types through the neowiki.registration hook.
+export type { FrontendRegistrar } from './presentation/FrontendRegistrar';
+export type { PropertyTypeRegistration } from './domain/PropertyTypeRegistration';
+export type { ViewTypeRegistration } from './domain/ViewTypeRegistration';
+export type { ValueDisplayProps } from './components/Value/ValueDisplayContract';
+export type {
+	ValueInputProps,
+	ValueInputEmits,
+	ValueInputExposes,
+} from './components/Value/ValueInputContract';
+export type {
+	AttributesEditorProps,
+	AttributesEditorEmits,
+	AttributesEditorExposes,
+} from './components/SchemaEditor/Property/AttributesEditorContract';
+export type {
+	DisplayAttributesEditorProps,
+	DisplayAttributesEditorEmits,
+	DisplayAttributesEditorExposes,
+} from './components/DisplayAttributes/DisplayAttributesEditorContract';
+export type { ViewProps } from './components/Views/ViewContract';
+
+// Building a Property Type's components.
 export { default as InfoButton } from './components/common/InfoButton.vue';
 export { default as InfoButtonSpace } from './components/common/InfoButtonSpace.vue';
 export { default as InfoButtonText } from './components/common/InfoButtonText.vue';
-export { default as SchemaPicker } from './components/common/SchemaPicker.vue';
-export { default as SubjectCreatorDialog } from './components/SubjectCreator/SubjectCreatorDialog.vue';
-export { default as SubjectEditor } from './components/SubjectEditor/SubjectEditor.vue';
-export { default as SubjectEditorDialog } from './components/SubjectEditor/SubjectEditorDialog.vue';
-export { default as SubjectStatementsView } from './components/SubjectsManager/SubjectStatementsView.vue';
-export { default as SubjectsManagerPage } from './components/SubjectsManager/SubjectsManagerPage.vue';
-export { default as BooleanDisplay } from './components/Value/BooleanDisplay.vue';
-export { default as BooleanInput } from './components/Value/BooleanInput.vue';
-export { default as DateTimeDisplay } from './components/Value/DateTimeDisplay.vue';
-export { default as DateTimeInput } from './components/Value/DateTimeInput.vue';
-export { default as DateDisplay } from './components/Value/DateDisplay.vue';
-export { default as EdtfDisplay } from './components/Value/EdtfDisplay.vue';
-export { default as EdtfInput } from './components/Value/EdtfInput.vue';
-export { default as DateInput } from './components/Value/DateInput.vue';
-export { default as MonolingualTextDisplay } from './components/Value/MonolingualTextDisplay.vue';
-export { default as MonolingualTextInput } from './components/Value/MonolingualTextInput.vue';
-export { default as NumberDisplay } from './components/Value/NumberDisplay.vue';
-export { default as NumberInput } from './components/Value/NumberInput.vue';
-export { default as RelationDisplay } from './components/Value/RelationDisplay.vue';
-export { default as RelationInput } from './components/Value/RelationInput.vue';
-export { default as SelectDisplay } from './components/Value/SelectDisplay.vue';
-export { default as SelectInput } from './components/Value/SelectInput.vue';
-export { default as StatementDisplay } from './components/Value/StatementDisplay.vue';
-export { default as TextDisplay } from './components/Value/TextDisplay.vue';
-export { default as TextInput } from './components/Value/TextInput.vue';
-export { default as UrlDisplay } from './components/Value/UrlDisplay.vue';
-export { default as UrlInput } from './components/Value/UrlInput.vue';
-export { default as Infobox } from './components/Views/Infobox.vue';
-export { default as CloseConfirmationDialog } from './components/common/CloseConfirmationDialog.vue';
-export { default as SummaryAction } from './components/common/SummaryAction.vue';
 export { default as I18nSlot } from './components/common/I18nSlot.vue';
-export { default as NeoMultiLookupInput } from './components/common/NeoMultiLookupInput.vue';
-export { default as NeoMultiTextInput } from './components/common/NeoMultiTextInput.vue';
-export { default as NeoNestedField } from './components/common/NeoNestedField.vue';
 export { default as ConstraintField } from './components/SchemaEditor/Property/ConstraintField.vue';
+export { useStringValueInput } from './composables/useStringValueInput';
+export { useSortable } from './composables/useSortable';
+
+// Displaying Subjects and their values.
+export { useSubjectStore, type DependentSubjects } from './stores/SubjectStore';
+export { useSchemaStore } from './stores/SchemaStore';
+export { useLayoutStore } from './stores/LayoutStore';
+export { resolveDisplayProperties, type ResolvedProperty } from './domain/resolveDisplayProperties';
+export { subjectDisplayName } from './presentation/subjectDisplayName';
+export { schemaDisplayName } from './presentation/schemaDisplayName';
+export { propertyDisplayName } from './presentation/propertyDisplayName';
+export { default as Infobox } from './components/Views/Infobox.vue';
+
+// Editing and picking Subjects.
+export { default as SubjectEditorDialog } from './components/SubjectEditor/SubjectEditorDialog.vue';
+export { default as SubjectEditor } from './components/SubjectEditor/SubjectEditor.vue';
 export { default as SubjectPicker } from './components/common/SubjectPicker.vue';
+export { useSubjectEditor } from './composables/useSubjectEditor';
+export { enteredSubjectLabel } from './domain/enteredSubjectLabel';
+
+// Used across the tasks above.
+export { ValueType, newStringValue, newNumberValue, type Value } from './domain/Value';
+export { SubjectId } from './domain/SubjectId';
+export type { Subject } from './domain/Subject';
+export type { Schema } from './domain/Schema';
+export type { PropertyDefinition } from './domain/PropertyDefinition';
+export type { Layout } from './domain/Layout';
+export type { SubjectViolation } from './domain/SubjectViolation';

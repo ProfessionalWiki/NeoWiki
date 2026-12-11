@@ -6,10 +6,12 @@ on:
     paths:
       - '.github/workflows/ci-ts.yml'
       - 'resources/**'
+      - 'tests/RedHerb/resources/**'
   pull_request:
     paths:
       - '.github/workflows/ci-ts.yml'
       - 'resources/**'
+      - 'tests/RedHerb/resources/**'
 
 permissions:
   contents: read
