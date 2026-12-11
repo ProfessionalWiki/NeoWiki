@@ -48,7 +48,6 @@ module.exports = exports = {
 	},
 	setup: function () {
 		const subjectStore = nw.useSubjectStore();
-		const schemaStore = nw.useSchemaStore();
 		const schemaName = vue.ref( '' );
 		const selectedSubjectId = vue.ref( null );
 		const loadedSubjectId = vue.ref( null );
@@ -69,13 +68,9 @@ module.exports = exports = {
 				loadedSubjectId.value = null;
 				return;
 			}
-			nw.NeoWikiExtension.getInstance().getStoreStateLoader()
-				.loadSubjectsAndSchemas( new Set( [ id ] ), new Set() )
-				.then( () => {
-					// The loader never rejects, and the Subject store can hold the picked Subject
-					// without its Schema, so the Subject loaded only when both stores hold it.
-					const subject = subjectStore.findSubject( new nw.SubjectId( id ) );
-					if ( subject === undefined || !schemaStore.schemas.has( subject.getSchemaName() ) ) {
+			subjectStore.loadSubjects( [ new nw.SubjectId( id ) ] )
+				.then( ( loaded ) => {
+					if ( loaded.length === 0 ) {
 						mw.notify( mw.message( 'redherb-subject-finder-load-failed' ).text(), { type: 'error' } );
 						return;
 					}

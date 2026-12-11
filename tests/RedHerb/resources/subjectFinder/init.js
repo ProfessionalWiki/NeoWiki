@@ -11,10 +11,8 @@
 			return;
 		}
 
-		const pinia = nw.NeoWikiExtension.getInstance().getPinia();
 		const app = Vue.createMwApp( SubjectFinderPanel );
-		app.use( pinia );
-		nw.NeoWikiServices.registerServices( app );
+		app.use( nw.NeoWikiServices );
 		app.mount( mountPoint );
 	}
 

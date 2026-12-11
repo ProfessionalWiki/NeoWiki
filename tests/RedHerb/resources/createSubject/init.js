@@ -20,8 +20,7 @@
 		document.body.appendChild( host );
 
 		const app = Vue.createMwApp( CreateSubjectDialog );
-		app.use( nw.NeoWikiExtension.getInstance().getPinia() );
-		nw.NeoWikiServices.registerServices( app );
+		app.use( nw.NeoWikiServices );
 		app.provide( DIALOG_OPEN_KEY, open );
 		app.mount( host );
 		mounted = true;

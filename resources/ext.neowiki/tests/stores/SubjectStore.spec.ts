@@ -11,8 +11,12 @@ import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { StatementList } from '@/domain/StatementList.ts';
 import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
 import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError';
-import { setupMwMock } from '../VueTestHelpers.ts';
+import { afterQueuedTasks, setupMwMock } from '../VueTestHelpers.ts';
 import type { Schema } from '@/domain/Schema.ts';
+import { StoreStateLoader } from '@/persistence/StoreStateLoader.ts';
+import { StubSubjectRepository, type SubjectWithReferencedSubjects } from '@/domain/SubjectRepository.ts';
+import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
+import { InMemoryLayoutLookup } from '@/application/LayoutLookup.ts';
 
 describe( 'SubjectStore — subjectCreatorOpen', () => {
 	beforeEach( () => {
@@ -1004,6 +1008,68 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 			comment: 'why',
 			id: host.getId(),
 		} ) );
+	} );
+
+} );
+
+describe( 'SubjectStore loadSubjects', () => {
+
+	beforeEach( () => {
+		setActivePinia( createPinia() );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	/**
+	 * Answers late, as a server does, so that a load the action does not wait for is seen.
+	 */
+	class SlowSubjectRepository extends StubSubjectRepository {
+		public override async getSubjectWithReferencedSubjects( id: SubjectId ): Promise<SubjectWithReferencedSubjects> {
+			await afterQueuedTasks();
+			return super.getSubjectWithReferencedSubjects( id );
+		}
+	}
+
+	function withStoredSubjectsAndSchemas( subjects: Subject[], schemas: Schema[] ): void {
+		vi.spyOn( NeoWikiExtension, 'getInstance' ).mockReturnValue( {
+			getStoreStateLoader: () => new StoreStateLoader(
+				new SlowSubjectRepository( subjects ),
+				new InMemorySchemaRepository( schemas ),
+				new InMemoryLayoutLookup( [] ),
+			),
+		} as unknown as NeoWikiExtension );
+	}
+
+	it( 'puts the Subject and its Schema in the stores', async () => {
+		const subject = newSubject( { id: 's11111111111111', schemaName: 'Company' } );
+		const schema = newSchema( { title: 'Company' } );
+		withStoredSubjectsAndSchemas( [ subject ], [ schema ] );
+
+		await useSubjectStore().loadSubjects( [ new SubjectId( 's11111111111111' ) ] );
+
+		expect( useSubjectStore().findSubject( new SubjectId( 's11111111111111' ) ) ).toStrictEqual( subject );
+		expect( useSchemaStore().getSchema( 'Company' ) ).toStrictEqual( schema );
+	} );
+
+	it( 'resolves to the ids whose Subject and Schema both loaded', async () => {
+		vi.spyOn( console, 'warn' ).mockImplementation( () => undefined );
+		withStoredSubjectsAndSchemas(
+			[
+				newSubject( { id: 's11111111111111', schemaName: 'Company' } ),
+				newSubject( { id: 's33333333333333', schemaName: 'Unreadable' } ),
+			],
+			[ newSchema( { title: 'Company' } ) ],
+		);
+
+		const loaded = await useSubjectStore().loadSubjects( [
+			new SubjectId( 's22222222222222' ),
+			new SubjectId( 's11111111111111' ),
+			new SubjectId( 's33333333333333' ),
+		] );
+
+		expect( loaded ).toEqual( [ new SubjectId( 's11111111111111' ) ] );
 	} );
 
 } );

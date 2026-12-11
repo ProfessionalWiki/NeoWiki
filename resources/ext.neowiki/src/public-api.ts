@@ -5,7 +5,6 @@
 import './neowiki';
 
 // Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
-export { NeoWikiExtension } from './NeoWikiExtension';
 export { NeoWikiServices } from './NeoWikiServices';
 
 // Registering Property Types and View Types through the neowiki.registration hook.
