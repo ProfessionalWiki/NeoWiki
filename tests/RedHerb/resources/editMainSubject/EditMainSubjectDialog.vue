@@ -57,23 +57,38 @@ module.exports = exports = {
 
 		function close() {
 			state.open = false;
-			state.subjectId = null;
 		}
 
-		function loadSubjectAndSchema( subjectIdText ) {
-			const subjectId = new nw.SubjectId( subjectIdText );
+		function loadSubjectAndSchema( subjectId ) {
 			// Editing UIs read through the repositories rather than the stores
 			// (NeoWiki ADR 30 / ADR 16), so the editor always opens on freshly
 			// fetched data instead of the page-load payload the stores hold.
 			// getSubjectForEditing, not getSubject: a save replaces the current
 			// revision, not the published one.
-			subjectRepo.getSubjectForEditing( subjectId )
+			return subjectRepo.getSubjectForEditing( subjectId )
 				.then( ( subject ) => {
 					loadedSubject.value = subject;
 					label.value = subject.getLabel() || '';
 					return schemaRepo.getSchema( subject.getSchemaName() ).then( ( schema ) => {
 						loadedSchema.value = schema;
 					} );
+				} );
+		}
+
+		function loadMainSubject() {
+			// From the repository too: the Subject store's page listing can be another page's.
+			subjectRepo.getPageSubjects( mw.config.get( 'wgArticleId' ) )
+				.then( ( result ) => {
+					const mainSubjectId = result.pageSubjects.getMainSubjectId();
+					if ( mainSubjectId === null ) {
+						mw.notify(
+							mw.message( 'redherb-edit-main-subject-no-main' ).text(),
+							{ type: 'warn' }
+						);
+						close();
+						return null;
+					}
+					return loadSubjectAndSchema( mainSubjectId );
 				} )
 				.catch( ( err ) => {
 					mw.log.error( err );
@@ -85,9 +100,9 @@ module.exports = exports = {
 				} );
 		}
 
-		vue.watch( () => state.subjectId, ( newId ) => {
-			if ( newId !== null ) {
-				loadSubjectAndSchema( newId );
+		vue.watch( () => state.open, ( open ) => {
+			if ( open ) {
+				loadMainSubject();
 			} else {
 				reset();
 			}

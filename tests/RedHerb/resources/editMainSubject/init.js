@@ -8,7 +8,7 @@
 
 	const TRIGGER_SELECTOR = '.ext-redherb-edit-main-subject-trigger';
 
-	const dialogState = Vue.reactive( { open: false, subjectId: null } );
+	const dialogState = Vue.reactive( { open: false } );
 	let mounted = false;
 
 	function ensureMounted() {
@@ -20,37 +20,10 @@
 		document.body.appendChild( host );
 
 		const app = Vue.createMwApp( EditMainSubjectDialog );
-		app.use( nw.NeoWikiExtension.getInstance().getPinia() );
-		nw.NeoWikiServices.registerServices( app );
+		app.use( nw.NeoWikiServices );
 		app.provide( DIALOG_STATE_KEY, dialogState );
 		app.mount( host );
 		mounted = true;
-	}
-
-	function resolveMainSubjectId() {
-		const pageId = mw.config.get( 'wgArticleId' );
-		if ( !pageId ) {
-			return Promise.resolve( null );
-		}
-		return nw.NeoWikiExtension.getInstance().getSubjectRepository().getPageSubjects( pageId )
-			.then( ( result ) => {
-				const mainSubjectId = result.pageSubjects.getMainSubjectId();
-				return mainSubjectId === null ? null : mainSubjectId.text;
-			} );
-	}
-
-	function openDialog( subjectId ) {
-		if ( subjectId === null ) {
-			mw.notify(
-				mw.message( 'redherb-edit-main-subject-no-main' ).text(),
-				{ type: 'warn' }
-			);
-			return;
-		}
-
-		ensureMounted();
-		dialogState.subjectId = subjectId;
-		dialogState.open = true;
 	}
 
 	function handleClick( ev ) {
@@ -60,15 +33,8 @@
 		}
 		ev.preventDefault();
 
-		resolveMainSubjectId()
-			.then( openDialog )
-			.catch( ( err ) => {
-				mw.log.error( err );
-				mw.notify(
-					err instanceof Error ? err.message : String( err ),
-					{ type: 'error' }
-				);
-			} );
+		ensureMounted();
+		dialogState.open = true;
 	}
 
 	queueMicrotask( () => {

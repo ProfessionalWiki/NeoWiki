@@ -6,8 +6,9 @@ order: 10
 
 `require( 'ext.neowiki' )` from your [frontend module](extending.md#frontend-module) returns NeoWiki's public API
 barrel; its exports are listed in [`public-api.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/public-api.ts). `nw.NeoWikiServices` is the service
-locator: the repositories (`getSubjectRepository()`, `getSchemaRepository()`, `getLayoutRepository()`), the
-component registry, and `registerServices( app )` for a Vue app of your own. The value model and factories
+locator a component's `setup()` reads: the repositories (`getSubjectRepository()`, `getSchemaRepository()`,
+`getLayoutRepository()`) and the component registry; [install it](#mounting-standalone-vue-features) in a Vue app of
+your own. The value model and factories
 (`newStringValue`, `newNumberValue`) live in [`domain/Value.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/Value.ts).
 
 ## Displaying values
@@ -37,22 +38,22 @@ const resolvedProperties = nw.resolveDisplayProperties( schema, subject, layout,
 
 Inside a View the stores hold the Subject, its Schema and a Layout the View names (`nw.useSubjectStore()`,
 `useSchemaStore()`, `useLayoutStore()`; a View can be handed its Layout instead, see [View Types](view-types.md));
-elsewhere, fetch them through the repositories. The props are typed in
+elsewhere, `nw.useSubjectStore().loadSubjects( subjectIds )` puts the Subjects with those `nw.SubjectId`s and their
+Schemas there and resolves to the ids whose Subject and Schema loaded; or fetch them through the repositories. The props are typed in
 [`ValueDisplayContract.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/components/Value/ValueDisplayContract.ts);
 `subjectDisplayName( subject )`, `schemaDisplayName( schema )` and `propertyDisplayName( property )` name a Subject,
 a Schema and a property the way NeoWiki does. Example: [`RedHerbCard.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/RedHerbCard.vue).
 
 ## Mounting standalone Vue features
 
-Give a Vue app of your own NeoWiki's Pinia instance and its services. NeoWiki's components inject the services and
-read the shared stores, so both calls are required:
+Install `nw.NeoWikiServices` in a Vue app of your own. It gives the app NeoWiki's services and shared Pinia stores,
+which NeoWiki's components need:
 
 ```javascript
 const nw = require( 'ext.neowiki' );
 const app = Vue.createMwApp( MyComponent );
 
-app.use( nw.NeoWikiExtension.getInstance().getPinia() );
-nw.NeoWikiServices.registerServices( app );
+app.use( nw.NeoWikiServices );
 app.mount( '#my-mount-point' );
 ```
 

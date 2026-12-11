@@ -407,6 +407,25 @@ export const useSubjectStore = defineStore( 'subject', {
 		},
 
 		/**
+		 * Puts the Subjects in the store with the Subjects their relations target, and their Schemas in the Schema
+		 * store. Never rejects: resolves to the ids whose Subject and Schema the stores then hold, since a Subject
+		 * can stay in the store without its Schema.
+		 */
+		async loadSubjects( subjectIds: SubjectId[] ): Promise<SubjectId[]> {
+			await NeoWikiExtension.getInstance().getStoreStateLoader().loadSubjectsAndSchemas(
+				new Set( subjectIds.map( ( id ) => id.text ) ),
+				new Set(),
+			);
+
+			const schemaStore = useSchemaStore();
+
+			return subjectIds.filter( ( id ) => {
+				const subject = this.findSubject( id );
+				return subject !== undefined && schemaStore.schemas.has( subject.getSchemaName() );
+			} );
+		},
+
+		/**
 		 * Drops the Subjects of that page the read no longer lists. Replaces the page listing only where
 		 * it is that page's or there is none yet.
 		 */

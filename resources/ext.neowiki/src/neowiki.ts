@@ -86,17 +86,13 @@ function initializeNeoWikiApp(): void {
 		const showSubjectCreator = ( neowikiApp as HTMLElement ).dataset.mwNeowikiCreateSubject === 'true';
 		const pageHasMainSubject = ( neowikiApp as HTMLElement ).dataset.mwNeowikiPageHasMainSubject === 'true';
 
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( NeoWikiApp, {
 			showSubjectCreator,
 			pageHasMainSubject,
 		} );
-		const pinia = ext.getPinia();
-		app.use( pinia );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, neowikiApp );
-		registerSubjectCreatorClickHandler( pinia );
+		registerSubjectCreatorClickHandler( NeoWikiExtension.getInstance().getPinia() );
 	}
 }
 
@@ -126,8 +122,7 @@ async function initializeSchemaView(): Promise<void> {
 		const schema = new SchemaDeserializer().deserialize( schemaName, schemaJson );
 
 		const app = createMwApp( SchemaDisplay, { schema } );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, viewSchema );
 	}
 }
@@ -136,11 +131,8 @@ function initializeSchemasPage(): void {
 	const schemasPage = document.getElementById( 'ext-neowiki-schemas' );
 
 	if ( schemasPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( SchemasPage );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, schemasPage );
 	}
 }
@@ -149,12 +141,10 @@ function initializeSubjectsPage(): void {
 	const subjectsPage = document.getElementById( 'ext-neowiki-subjects' );
 
 	if ( subjectsPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
 		const initialSchema = subjectsPage.dataset.mwNeowikiSchema ?? null;
 
 		const app = createMwApp( SubjectsPage, { initialSchema } );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, subjectsPage );
 	}
 }
@@ -181,8 +171,7 @@ async function initializeLayoutView(): Promise<void> {
 		const layout = new LayoutDeserializer().deserialize( layoutName, layoutJson );
 
 		const app = createMwApp( LayoutDisplay, { layout } );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, viewLayout );
 	}
 }
@@ -191,11 +180,8 @@ function initializeLayoutsPage(): void {
 	const layoutsPage = document.getElementById( 'ext-neowiki-layouts' );
 
 	if ( layoutsPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( LayoutsPage );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, layoutsPage );
 	}
 }
@@ -204,11 +190,8 @@ function initializeMappingsPage(): void {
 	const mappingsPage = document.getElementById( 'ext-neowiki-mappings' );
 
 	if ( mappingsPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( MappingsPage );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, mappingsPage );
 	}
 }
@@ -217,14 +200,10 @@ function initializeSubjectsManagerPage(): void {
 	const subjectsManager = document.getElementById( 'ext-neowiki-manage-subjects' );
 
 	if ( subjectsManager !== null ) {
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( SubjectsManagerPage );
-		const pinia = ext.getPinia();
-		app.use( pinia );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, subjectsManager );
-		registerSubjectCreatorClickHandler( pinia );
+		registerSubjectCreatorClickHandler( NeoWikiExtension.getInstance().getPinia() );
 	}
 }
 
@@ -232,12 +211,10 @@ function initializeCreateSubjectPage(): void {
 	const createSubjectPage = document.getElementById( 'ext-neowiki-create-subject' );
 
 	if ( createSubjectPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
 		const schemaName = createSubjectPage.dataset.mwNeowikiSchema;
 
 		const app = createMwApp( CreateSubjectPage, { schemaName } );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, createSubjectPage );
 	}
 }
@@ -248,12 +225,9 @@ function initializeSubjectPage(): void {
 	const subjectId = subjectPage?.dataset.mwNeowikiSubjectId;
 
 	if ( subjectPage !== null && subjectId !== undefined ) {
-		const ext = NeoWikiExtension.getInstance();
-
 		const app = createMwApp( SubjectPage, { subjectId } );
 
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, subjectPage );
 	}
 }
@@ -262,15 +236,12 @@ function initializeSubjectPage(): void {
  * Mounts a button, with a creator dialog of its own, on every `{{#create_subject}}` placeholder.
  */
 function initializeSubjectCreatorButtons(): void {
-	const ext = NeoWikiExtension.getInstance();
-
 	document.querySelectorAll( SUBJECT_CREATOR_BUTTON_SELECTOR ).forEach( ( element ) => {
 		const app = createMwApp(
 			SubjectCreatorButton,
 			subjectCreatorButtonProps( ( element as HTMLElement ).dataset ),
 		);
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, element );
 	} );
 }
@@ -279,14 +250,12 @@ function initializeOverviewPage(): void {
 	const overviewPage = document.getElementById( 'ext-neowiki-overview' );
 
 	if ( overviewPage !== null ) {
-		const ext = NeoWikiExtension.getInstance();
 		const canManageGraphStores = overviewPage.dataset.mwNeowikiCanManageGraphStores === 'true';
 		const canEditConfiguration = overviewPage.dataset.mwNeowikiCanEditConfiguration === 'true';
 		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
 
 		const app = createMwApp( OverviewPage, { canManageGraphStores, canEditConfiguration, wikiHasSubjects } );
-		app.use( ext.getPinia() );
-		NeoWikiServices.registerServices( app );
+		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, overviewPage );
 	}
 }

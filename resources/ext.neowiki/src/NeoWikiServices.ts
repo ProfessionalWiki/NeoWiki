@@ -36,7 +36,9 @@ export enum Service { // TODO: make private
 
 export class NeoWikiServices {
 
-	public static registerServices( app: App ): void {
+	public static install( app: App ): void {
+		app.use( NeoWikiExtension.getInstance().getPinia() );
+
 		Object.entries( NeoWikiServices.getServices() ).forEach( ( [ key, service ] ) => {
 			app.provide( key, service );
 		} );
