@@ -21,8 +21,13 @@ use ProfessionalWiki\NeoWiki\NeoWikiExtension;
  *
  * The parsed page itself is left out, as its own edits refresh it, and so is a title that cannot be a
  * page, such as a special page's.
+ *
+ * A dependency on the Graph Stores marks the parsed page with a page property instead, by which
+ * {@see GraphQueryPagesPurger} finds it.
  */
 class ParserPageDependencyRecorder implements PageDependencyRecorder {
+
+	public const string GRAPH_QUERY_PAGE_PROPERTY = 'neowiki_graph_query';
 
 	/**
 	 * @param Closure(): ParserOutput $output
@@ -59,6 +64,10 @@ class ParserPageDependencyRecorder implements PageDependencyRecorder {
 		if ( $page !== null ) {
 			$this->recordDependencyOn( $page );
 		}
+	}
+
+	public function recordDependencyOnGraphStores(): void {
+		( $this->output )()->setUnsortedPageProperty( self::GRAPH_QUERY_PAGE_PROPERTY );
 	}
 
 	private function isBeingParsed( Title $page ): bool {

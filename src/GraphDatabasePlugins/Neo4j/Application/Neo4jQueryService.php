@@ -6,6 +6,7 @@ namespace ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application;
 
 use Laudis\Neo4j\Databags\SummarizedResult;
 use Laudis\Neo4j\Exception\Neo4jException;
+use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\Application\RawQueryAuthorizer;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application\Exception\BackendUnavailableException;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application\Exception\CypherSyntaxException;
@@ -27,10 +28,14 @@ readonly class Neo4jQueryService {
 		private CypherQueryValidator $validator,
 		private Neo4jResultNormalizer $normalizer,
 		private RawQueryAuthorizer $authorizer,
+		private ?PageDependencyRecorder $parseDependencies = null,
 	) {
 	}
 
 	public function execute( Neo4jQueryRequest $request ): Neo4jQueryResult {
+		// Before the authorizer: page properties come from the canonical parse, which may be refused the query.
+		$this->parseDependencies?->recordDependencyOnGraphStores();
+
 		// Before the validator: EXPLAIN-based validation reaches the store too.
 		if ( !$this->authorizer->authorizeRawQuery() ) {
 			throw new QueryPermissionDeniedException( 'You do not have permission to run queries.' );

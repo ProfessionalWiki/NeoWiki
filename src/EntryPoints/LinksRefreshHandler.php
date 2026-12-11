@@ -9,6 +9,7 @@ use MediaWiki\Deferred\LinksUpdate\LinksDeletionUpdate;
 use MediaWiki\Deferred\LinksUpdate\LinksTable;
 use MediaWiki\Deferred\LinksUpdate\LinksUpdate;
 use MediaWiki\Page\PageReference;
+use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 
 /**
@@ -42,8 +43,19 @@ class LinksRefreshHandler {
 
 	private static function changedCategoriesOrPageProperties( LinksUpdate $linksUpdate ): bool {
 		return self::changedCategories( $linksUpdate )
-			|| $linksUpdate->getAddedProperties() !== []
-			|| $linksUpdate->getRemovedProperties() !== [];
+			|| self::withoutGraphQueryMark( $linksUpdate->getAddedProperties() + $linksUpdate->getRemovedProperties() ) !== [];
+	}
+
+	/**
+	 * The mark only tells NeoWiki which pages to purge when a Graph Store changes; NeoWiki does not project it.
+	 *
+	 * @param array<string, mixed> $properties
+	 * @return array<string, mixed>
+	 */
+	private static function withoutGraphQueryMark( array $properties ): array {
+		unset( $properties[ParserPageDependencyRecorder::GRAPH_QUERY_PAGE_PROPERTY] );
+
+		return $properties;
 	}
 
 	/**
