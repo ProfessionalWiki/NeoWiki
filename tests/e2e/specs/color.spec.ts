@@ -112,6 +112,19 @@ test( 'the Schema editor stores nothing for a color set back to how colors show 
 	expect( accent ).not.toHaveProperty( 'codeNotation' );
 } );
 
+test( 'the Schema editor stores the severity picked for a color\'s allowed palette', async ( { page, request } ) => {
+	const schemaName = await createPaintingSchema( request, { allowedColors: [ '#ff5733' ] } );
+
+	const dialog = await openAccentInSchemaEditor( page, schemaName );
+	await dialog.getByRole( 'button', { name: /Allowed palette/ } ).click();
+	await dialog.getByRole( 'option', { name: /^Error/ } ).click();
+	await saveSchema( dialog );
+
+	expect( await accentDefinition( request, schemaName ) ).toMatchObject( {
+		allowedColors: { value: [ '#ff5733' ], severity: 'error' }
+	} );
+} );
+
 /**
  * @param colors The color of each property, keyed by its name
  */
@@ -139,9 +152,9 @@ async function createPaintingPage(
 	return pageTitle;
 }
 
-async function createPaintingSchema( request: APIRequestContext, displayAttributes: object ): Promise<string> {
+async function createPaintingSchema( request: APIRequestContext, attributes: object ): Promise<string> {
 	const schemaName = uniqueName( 'Painting' );
-	await createSchema( request, schemaName, { Accent: { type: 'color', ...displayAttributes } } );
+	await createSchema( request, schemaName, { Accent: { type: 'color', ...attributes } } );
 	return schemaName;
 }
 

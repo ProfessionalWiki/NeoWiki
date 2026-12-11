@@ -1,10 +1,11 @@
 <template>
 	<div class="ext-redherb-color-attributes cdx-field">
-		<neo-nested-field :optional="true">
-			<template #label>
-				{{ paletteLabel }}
-			</template>
-
+		<constraint-field
+			constraint="allowedColors"
+			:label="paletteLabel"
+			:is-fieldset="true"
+			:optional="true"
+		>
 			<ul
 				ref="paletteList"
 				class="ext-redherb-color-attributes__list"
@@ -60,7 +61,7 @@
 				></cdx-icon>
 				{{ addLabel }}
 			</cdx-button>
-		</neo-nested-field>
+		</constraint-field>
 	</div>
 </template>
 
@@ -86,7 +87,7 @@ module.exports = exports = {
 		CdxButton: codex.CdxButton,
 		CdxIcon: codex.CdxIcon,
 		CdxTextInput: codex.CdxTextInput,
-		NeoNestedField: nw.NeoNestedField
+		ConstraintField: nw.ConstraintField
 	},
 	props: {
 		property: { type: Object, required: true }

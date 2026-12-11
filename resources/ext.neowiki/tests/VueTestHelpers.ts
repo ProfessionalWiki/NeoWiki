@@ -1,13 +1,21 @@
 import { flushPromises, mount, VueWrapper, DOMWrapper } from '@vue/test-utils';
 import { Component, DefineComponent, nextTick } from 'vue';
 import { expect, onTestFinished, vi } from 'vitest';
-import { ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
+import { CdxField, ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { NeoWikiTestServices } from './NeoWikiTestServices.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import LabelsInput from '@/components/SchemaEditor/LabelsInput.vue';
 import { useSortable, type UseSortableOptions } from '@/composables/useSortable.ts';
+import {
+	type ConstraintSeverityEditing,
+	constraintSeverityEditing,
+	ConstraintSeverityEditingKey,
+} from '@/components/SchemaEditor/Property/ConstraintSeverityEditing.ts';
+import { Neo } from '@/Neo.ts';
+import type { PropertyDefinition } from '@/domain/PropertyDefinition.ts';
+import type { Severity } from '@/domain/Severity.ts';
 
 export interface FieldProps {
 	status: ValidationStatusType;
@@ -331,7 +339,7 @@ export function servicesWithTypeNamedIcons(): Record<string, unknown> {
 export function createTestWrapper<TComponent extends DefineComponent<any, any, any>>(
 	component: Component,
 	props: InstanceType<TComponent>['$props'],
-	services: Record<string, unknown> = {},
+	services: Record<PropertyKey, unknown> = {},
 ): VueWrapper<InstanceType<TComponent>> {
 	return mount(
 		component,
@@ -345,6 +353,88 @@ export function createTestWrapper<TComponent extends DefineComponent<any, any, a
 			},
 		},
 	) as VueWrapper<InstanceType<TComponent>>;
+}
+
+/**
+ * The props of the CdxField whose element the selector matches, also where a component such as ConstraintField wraps
+ * it.
+ */
+export function fieldPropsAt( wrapper: VueWrapper, selector: string ): FieldProps {
+	return wrapper.findAllComponents( CdxField ).find( ( field ) => field.element.matches( selector ) )!.props() as FieldProps;
+}
+
+export function mountAttributesEditor(
+	editor: Component,
+	property: PropertyDefinition,
+	services: Record<PropertyKey, unknown> = {},
+): { wrapper: VueWrapper; editing: RecordedSeverityEditing } {
+	const editing = severityEditingOf( property );
+
+	return { wrapper: createTestWrapper( editor, { property }, { ...providingSeverityEditing( editing ), ...services } ), editing };
+}
+
+export interface RecordedSeverityEditing extends ConstraintSeverityEditing {
+	/** Each severity change asked for, as the Constraint and the severity. */
+	readonly changes: [ string, Severity ][];
+}
+
+/**
+ * Stands in for the property editor's severity editing of the definition, recording the changes asked for.
+ */
+export function severityEditingOf( property: PropertyDefinition ): RecordedSeverityEditing {
+	const changes: [ string, Severity ][] = [];
+
+	return {
+		changes,
+		...constraintSeverityEditing( () => property, Neo.getInstance().getPropertyTypeRegistry(), ( constraint, severity ) => {
+			changes.push( [ constraint, severity ] );
+		} ),
+	};
+}
+
+export function providingSeverityEditing( editing: ConstraintSeverityEditing ): Record<PropertyKey, unknown> {
+	return { [ ConstraintSeverityEditingKey as symbol ]: editing };
+}
+
+const SEVERITY_LEVEL_NAMES: Record<string, string> = {
+	'neowiki-severity-warning': 'Warning',
+	'neowiki-severity-error': 'Error',
+};
+
+const SEVERITY_CONTROL_NAME = /^Severity of "(.*)": (\w+)$/;
+
+export interface OfferedSeverity {
+	/** The label of the Constraint's own control, as the severity control's name gives it. */
+	readonly constraint: string;
+	/** The level the control shows, as its name gives it: Warning or Error. */
+	readonly level: string;
+	readonly control: DOMWrapper<Element>;
+}
+
+/**
+ * The severity controls offered, by the name assistive technology gives each, in document order.
+ */
+export function offeredSeverities( element: VueWrapper | DOMWrapper<Element> ): OfferedSeverity[] {
+	return element.findAll( '.cdx-menu-button' ).flatMap( ( control ) => {
+		const name = SEVERITY_CONTROL_NAME.exec( control.find( 'button' ).attributes( 'aria-label' ) ?? '' );
+		return name === null ? [] : [ { constraint: name[ 1 ], level: name[ 2 ], control } ];
+	} );
+}
+
+export function shownSeverity( element: VueWrapper | DOMWrapper<Element>, constraint: string ): string | undefined {
+	return offeredSeverities( element ).find( ( offered ) => offered.constraint === constraint )?.level;
+}
+
+export async function pickSeverity( element: VueWrapper | DOMWrapper<Element>, constraint: string, level: string ): Promise<void> {
+	const offered = offeredSeverities( element ).find( ( candidate ) => candidate.constraint === constraint );
+	expect( offered, `a severity for "${ constraint }"` ).toBeDefined();
+
+	await offered!.control.find( 'button' ).trigger( 'click' );
+	const item = offered!.control.findAll( '.cdx-menu-item' )
+		.find( ( menuItem ) => menuItem.find( '.cdx-menu-item__text__label' ).text() === level );
+	expect( item, `the ${ level } level` ).toBeDefined();
+
+	await item!.trigger( 'click' );
 }
 
 /**
@@ -606,6 +696,15 @@ export function setupMwMock(
 		// Core's own wrapper, whose brackets a locale can change. Carried here for the same reason.
 		if ( key === 'parentheses' && customMessages[ key ] === undefined ) {
 			return `(${ params[ 0 ] })`;
+		}
+
+		// And so is the name of a severity control, which the severity helpers below find it by.
+		if ( key === 'neowiki-severity-input-label' && customMessages[ key ] === undefined ) {
+			return `Severity of "${ params[ 0 ] }": ${ params[ 1 ] }`;
+		}
+
+		if ( SEVERITY_LEVEL_NAMES[ key ] !== undefined && customMessages[ key ] === undefined ) {
+			return SEVERITY_LEVEL_NAMES[ key ];
 		}
 
 		const message = customMessages[ key ];

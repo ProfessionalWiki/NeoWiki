@@ -145,8 +145,8 @@ class DatePropertyTest extends PropertyTestCase {
 		);
 	}
 
-	public function testUnsetMinPrecisionSerializesAsNull(): void {
-		$this->assertNull( TestProperty::buildDate()->toJson()['minPrecision'] );
+	public function testUnsetMinPrecisionSerializesAsTheFullDateItAsksFor(): void {
+		$this->assertSame( 'day', TestProperty::buildDate()->toJson()['minPrecision'] );
 	}
 
 	/**

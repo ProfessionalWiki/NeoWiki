@@ -39,4 +39,8 @@ export class PropertyTypeAdapter extends BasePropertyType<PropertyDefinition, Va
 		return this.registration.getExampleValue( property );
 	}
 
+	public getActiveConstraints( property: PropertyDefinition ): string[] {
+		return this.registration.activeConstraints?.( property ) ?? [];
+	}
+
 }

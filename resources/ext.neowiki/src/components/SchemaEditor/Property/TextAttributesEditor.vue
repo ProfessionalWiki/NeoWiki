@@ -11,24 +11,14 @@
 				</CdxCheckbox>
 			</CdxField>
 
-			<CdxField
+			<ConstraintCheckbox
 				v-if="property.multiple"
-				class="text-attributes__unique-items ext-neowiki-severity-row"
-				:hide-label="true"
-			>
-				<CdxCheckbox
-					:model-value="property.uniqueItems"
-					@update:model-value="updateUniqueItems"
-				>
-					{{ $i18n( 'neowiki-property-editor-unique-items' ).text() }}
-				</CdxCheckbox>
-				<SeverityInput
-					v-if="property.uniqueItems"
-					:constraint="$i18n( 'neowiki-property-editor-unique-items' ).text()"
-					:model-value="property.constraintSeverities?.uniqueItems"
-					@update:model-value="updateSeverity( 'uniqueItems', $event )"
-				/>
-			</CdxField>
+				class="text-attributes__unique-items"
+				constraint="uniqueItems"
+				:label="$i18n( 'neowiki-property-editor-unique-items' ).text()"
+				:model-value="property.uniqueItems ?? false"
+				@update:model-value="updateUniqueItems"
+			/>
 		</slot>
 
 		<NeoNestedField :optional="true">
@@ -36,15 +26,13 @@
 				{{ $i18n( 'neowiki-property-editor-character-length' ).text() }}
 			</template>
 
-			<CdxField
-				class="text-attributes__min-length ext-neowiki-severity-field"
+			<ConstraintField
+				class="text-attributes__min-length"
+				constraint="minLength"
+				:label="$i18n( 'neowiki-property-editor-minimum' ).text()"
 				:status="minLengthMessage === null ? 'default' : 'error'"
 				:messages="minLengthMessage === null ? {} : { error: minLengthMessage }"
 			>
-				<template #label>
-					{{ $i18n( 'neowiki-property-editor-minimum' ).text() }}
-				</template>
-
 				<NeoNativeInput
 					:model-value="minLengthInput"
 					input-type="number"
@@ -52,23 +40,15 @@
 					@update:model-value="updateMinLength"
 					@unparseable-change="minLengthUnparseable = $event"
 				/>
-				<SeverityInput
-					v-if="property.minLength !== undefined"
-					:constraint="$i18n( 'neowiki-property-editor-minimum' ).text()"
-					:model-value="property.constraintSeverities?.minLength"
-					@update:model-value="updateSeverity( 'minLength', $event )"
-				/>
-			</CdxField>
+			</ConstraintField>
 
-			<CdxField
-				class="text-attributes__max-length ext-neowiki-severity-field"
+			<ConstraintField
+				class="text-attributes__max-length"
+				constraint="maxLength"
+				:label="$i18n( 'neowiki-property-editor-maximum' ).text()"
 				:status="maxLengthMessage === null ? 'default' : 'error'"
 				:messages="maxLengthMessage === null ? {} : { error: maxLengthMessage }"
 			>
-				<template #label>
-					{{ $i18n( 'neowiki-property-editor-maximum' ).text() }}
-				</template>
-
 				<NeoNativeInput
 					:model-value="maxLengthInput"
 					input-type="number"
@@ -76,13 +56,7 @@
 					@update:model-value="updateMaxLength"
 					@unparseable-change="maxLengthUnparseable = $event"
 				/>
-				<SeverityInput
-					v-if="property.maxLength !== undefined"
-					:constraint="$i18n( 'neowiki-property-editor-maximum' ).text()"
-					:model-value="property.constraintSeverities?.maxLength"
-					@update:model-value="updateSeverity( 'maxLength', $event )"
-				/>
-			</CdxField>
+			</ConstraintField>
 		</NeoNestedField>
 	</div>
 </template>
@@ -90,13 +64,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { TextProperty } from '@/domain/propertyTypes/Text.ts';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
-import type { Severity } from '@/domain/Severity.ts';
 import { AttributesEditorEmits, AttributesEditorExposes, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { CdxCheckbox, CdxField } from '@wikimedia/codex';
 import { minExceedsMax } from '@/components/SchemaEditor/Property/minExceedsMax.ts';
 import NeoNestedField from '@/components/common/NeoNestedField.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintField from '@/components/SchemaEditor/Property/ConstraintField.vue';
+import ConstraintCheckbox from '@/components/SchemaEditor/Property/ConstraintCheckbox.vue';
 import NeoNativeInput from '@/components/common/NeoNativeInput.vue';
 
 // Text with language has no uniqueItems: it puts its own control in the values slot.
@@ -182,10 +155,6 @@ const updateMultiple = ( value: boolean ): void => {
 
 const updateUniqueItems = ( value: boolean ): void => {
 	emit( 'update:property', { uniqueItems: value } );
-};
-
-const updateSeverity = ( constraint: 'minLength' | 'maxLength' | 'uniqueItems', severity: Severity ): void => {
-	emit( 'update:property', withConstraintSeverity( props.property, constraint, severity ) );
 };
 
 defineExpose<AttributesEditorExposes>( {

@@ -1,31 +1,21 @@
 <template>
 	<!-- cdx-field class is used for spacing -->
 	<div class="select-attributes cdx-field">
-		<CdxField
-			class="select-attributes__multiple ext-neowiki-severity-row"
-			:hide-label="true"
-		>
-			<CdxCheckbox
-				:model-value="property.multiple"
-				@update:model-value="updateMultiple"
-			>
-				{{ $i18n( 'neowiki-property-editor-multiple' ).text() }}
-			</CdxCheckbox>
-			<SeverityInput
-				v-if="!property.multiple"
-				:constraint="$i18n( 'neowiki-property-editor-single-value' ).text()"
-				:model-value="property.constraintSeverities?.multiple"
-				@update:model-value="updateSeverity( 'multiple', $event )"
-			/>
-		</CdxField>
+		<ConstraintCheckbox
+			class="select-attributes__multiple"
+			constraint="multiple"
+			:label="$i18n( 'neowiki-property-editor-multiple' ).text()"
+			:constraint-label="$i18n( 'neowiki-property-editor-single-value' ).text()"
+			:model-value="property.multiple"
+			@update:model-value="updateMultiple"
+		/>
 
-		<CdxField
-			class="select-attributes__options ext-neowiki-severity-field"
+		<ConstraintField
+			class="select-attributes__options"
+			constraint="options"
+			:label="$i18n( 'neowiki-property-editor-options' ).text()"
 			:is-fieldset="true"
 		>
-			<template #label>
-				{{ $i18n( 'neowiki-property-editor-options' ).text() }}
-			</template>
 			<ol
 				v-if="rows.length > 0"
 				ref="listRef"
@@ -81,29 +71,22 @@
 				<CdxIcon :icon="cdxIconAdd" />
 				{{ $i18n( 'neowiki-property-editor-add-option' ).text() }}
 			</CdxButton>
-			<SeverityInput
-				v-if="property.options.length > 0"
-				:constraint="$i18n( 'neowiki-property-editor-options' ).text()"
-				:model-value="property.constraintSeverities?.options"
-				@update:model-value="updateSeverity( 'options', $event )"
-			/>
 			<LiveAnnouncement ref="announcementRef" />
-		</CdxField>
+		</ConstraintField>
 	</div>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, nextTick, ref } from 'vue';
-import { CdxButton, CdxCheckbox, CdxField, CdxIcon, CdxMessage, CdxTextInput } from '@wikimedia/codex';
+import { CdxButton, CdxIcon, CdxMessage, CdxTextInput } from '@wikimedia/codex';
 import { cdxIconAdd, cdxIconTrash } from '@wikimedia/codex-icons';
 import { newSelectOptionId, type SelectOption, SelectProperty } from '@/domain/propertyTypes/Select.ts';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
-import type { Severity } from '@/domain/Severity.ts';
 import { newStringValue, type StringValue, type Value, ValueType } from '@/domain/Value.ts';
 import { AttributesEditorEmits, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { selectOptionProblems } from '@/components/SchemaEditor/Property/selectOptionProblems.ts';
 import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintField from '@/components/SchemaEditor/Property/ConstraintField.vue';
+import ConstraintCheckbox from '@/components/SchemaEditor/Property/ConstraintCheckbox.vue';
 import ReorderHandle from '@/components/common/ReorderHandle.vue';
 import LiveAnnouncement, { type LiveAnnouncementExposes } from '@/components/common/LiveAnnouncement.vue';
 import { movedAnnouncement, REORDER_HANDLE_SELECTOR, withItemMoved } from '@/components/common/reordering.ts';
@@ -236,10 +219,6 @@ function focusRemoveButtonOf( index: number ): void {
 
 const updateMultiple = ( value: boolean ): void => {
 	emit( 'update:property', { multiple: value } );
-};
-
-const updateSeverity = ( constraint: 'options' | 'multiple', severity: Severity ): void => {
-	emit( 'update:property', withConstraintSeverity( props.property, constraint, severity ) );
 };
 </script>
 

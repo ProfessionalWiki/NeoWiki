@@ -26,7 +26,7 @@ describe( 'SeverityInput', () => {
 	} );
 
 	function newWrapper( modelValue?: Severity ): VueWrapper {
-		return createTestWrapper( SeverityInput, { modelValue, constraint: 'Minimum' } );
+		return createTestWrapper( SeverityInput, { modelValue, label: 'Minimum' } );
 	}
 
 	function triggerIcon( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof CdxIcon>> {

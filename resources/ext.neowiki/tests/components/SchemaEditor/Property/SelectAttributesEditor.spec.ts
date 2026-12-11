@@ -2,11 +2,22 @@ import { DOMWrapper, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import SelectAttributesEditor from '@/components/SchemaEditor/Property/SelectAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
 import { newSelectProperty, SelectOption, SelectProperty } from '@/domain/propertyTypes/Select';
 import { newStringValue } from '@/domain/Value.ts';
-import { chooseReorderMove, createI18nMock, lastSortableOptions, liveRegionText, pressOn, REORDER_MESSAGES, setupMwMock } from '../../../VueTestHelpers.ts';
+import {
+	chooseReorderMove,
+	createI18nMock,
+	lastSortableOptions,
+	liveRegionText,
+	pickSeverity,
+	pressOn,
+	providingSeverityEditing,
+	type RecordedSeverityEditing,
+	REORDER_MESSAGES,
+	setupMwMock,
+	severityEditingOf,
+} from '../../../VueTestHelpers.ts';
 
 vi.mock( '@/composables/useSortable.ts', () => ( {
 	useSortable: vi.fn(),
@@ -24,6 +35,7 @@ const ADD_OPTION = 'neowiki-property-editor-add-option';
 describe( 'SelectAttributesEditor', () => {
 
 	let wrapper: VueWrapper | undefined;
+	let severityEditing: RecordedSeverityEditing;
 
 	beforeEach( () => {
 		setupMwMock( {
@@ -51,6 +63,7 @@ describe( 'SelectAttributesEditor', () => {
 		errorsRevealed = false,
 	): VueWrapper {
 		let current = property;
+		severityEditing = severityEditingOf( property );
 
 		wrapper = mount( SelectAttributesEditor, {
 			props: {
@@ -62,7 +75,7 @@ describe( 'SelectAttributesEditor', () => {
 			},
 			attachTo: document.body,
 			global: {
-				provide: { [ ErrorsRevealedKey as symbol ]: ref( errorsRevealed ) },
+				provide: { [ ErrorsRevealedKey as symbol ]: ref( errorsRevealed ), ...providingSeverityEditing( severityEditing ) },
 				mocks: { $i18n: createI18nMock() },
 			},
 		} );
@@ -383,83 +396,15 @@ describe( 'SelectAttributesEditor', () => {
 	} );
 
 	describe( 'Constraint severity', () => {
-		function severityInputIn( editor: VueWrapper, selector: string ): VueWrapper<InstanceType<typeof SeverityInput>> {
-			return ( editor.findComponent( selector ) as VueWrapper ).findComponent( SeverityInput );
-		}
+		it.each( [
+			[ 'options', 'neowiki-property-editor-options' ],
+			[ 'multiple', 'neowiki-property-editor-single-value' ],
+		] )( 'changes the severity of the %s', async ( constraint, label ) => {
+			const editor = newEditor( newSelectProperty( { multiple: false, options: [ ACTIVE ] } ) );
 
-		it( 'shows the current severity of the options', () => {
-			const editor = newEditor( {
-				...newSelectProperty( { options: [ ACTIVE ] } ),
-				constraintSeverities: { options: 'error' },
-			} );
+			await pickSeverity( editor, label, 'Error' );
 
-			expect( severityInputIn( editor, '.select-attributes__options' ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'offers no severity while there are no options', () => {
-			const editor = newEditor( newSelectProperty( { options: [] } ) );
-
-			expect( severityInputIn( editor, '.select-attributes__options' ).exists() ).toBe( false );
-		} );
-
-		it( 'emits the changed severity of the options', async () => {
-			const editor = newEditor( newSelectProperty( { options: [ ACTIVE ] } ) );
-
-			await severityInputIn( editor, '.select-attributes__options' ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( editor.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: { options: 'error' } } ] ] );
-		} );
-
-		it( 'offers a severity for the single-value rule while multiple values are not allowed', () => {
-			const editor = newEditor( newSelectProperty( { multiple: false } ) );
-
-			expect( severityInputIn( editor, '.select-attributes__multiple' ).exists() ).toBe( true );
-		} );
-
-		it( 'offers no severity for the single-value rule once multiple values are allowed', () => {
-			const editor = newEditor( newSelectProperty( { multiple: true } ) );
-
-			expect( severityInputIn( editor, '.select-attributes__multiple' ).exists() ).toBe( false );
-		} );
-
-		it( 'names the single-value rule rather than the checkbox that switches it off', () => {
-			const editor = newEditor( newSelectProperty( { multiple: false } ) );
-
-			expect( severityInputIn( editor, '.select-attributes__multiple' ).props( 'constraint' ) )
-				.toBe( 'neowiki-property-editor-single-value' );
-		} );
-
-		it( 'shows the current severity of the single-value rule', () => {
-			const editor = newEditor( {
-				...newSelectProperty( { multiple: false } ),
-				constraintSeverities: { multiple: 'error' },
-			} );
-
-			expect( severityInputIn( editor, '.select-attributes__multiple' ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'emits the changed severity of the single-value rule, keeping the options\' annotation', async () => {
-			const editor = newEditor( {
-				...newSelectProperty( { options: [ ACTIVE ] } ),
-				constraintSeverities: { options: 'error' },
-			} );
-
-			await severityInputIn( editor, '.select-attributes__multiple' ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( editor.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { options: 'error', multiple: 'error' } } ],
-			] );
-		} );
-
-		it( 'removes the annotation of the single-value rule when it goes back to warning', async () => {
-			const editor = newEditor( {
-				...newSelectProperty( { multiple: false } ),
-				constraintSeverities: { multiple: 'error' },
-			} );
-
-			await severityInputIn( editor, '.select-attributes__multiple' ).vm.$emit( 'update:modelValue', 'warning' );
-
-			expect( editor.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: undefined } ] ] );
+			expect( severityEditing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 	} );
 } );

@@ -77,23 +77,13 @@
 			{{ $i18n( 'neowiki-property-editor-values-heading' ).text() }}
 		</h3>
 
-		<CdxField
-			class="ext-neowiki-property-editor__required ext-neowiki-severity-row"
-			:hide-label="true"
-		>
-			<CdxCheckbox
-				:model-value="localProperty.required"
-				@update:model-value="updateRequired"
-			>
-				{{ $i18n( 'neowiki-property-editor-required' ).text() }}
-			</CdxCheckbox>
-			<SeverityInput
-				v-if="localProperty.required"
-				:constraint="$i18n( 'neowiki-property-editor-required' ).text()"
-				:model-value="localProperty.constraintSeverities?.required"
-				@update:model-value="updateRequiredSeverity"
-			/>
-		</CdxField>
+		<ConstraintCheckbox
+			class="ext-neowiki-property-editor__required"
+			constraint="required"
+			:label="$i18n( 'neowiki-property-editor-required' ).text()"
+			:model-value="localProperty.required"
+			@update:model-value="updateRequired"
+		/>
 
 		<component
 			:is="componentRegistry.getAttributesEditor( localProperty.type )"
@@ -135,15 +125,15 @@
 </template>
 
 <script setup lang="ts">
-import { PropertyDefinition, PropertyName, withConstraintSeverity, withoutSeveritiesOfClearedConstraints } from '@/domain/PropertyDefinition.ts';
-import { activeConstraints, withInitialSeverities } from '@/domain/initialConstraintSeverity.ts';
-import type { Severity } from '@/domain/Severity.ts';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import { PropertyDefinition, PropertyName, withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
+import { activeConstraints, withSeveritiesAfterChange } from '@/domain/initialConstraintSeverity.ts';
+import ConstraintCheckbox from '@/components/SchemaEditor/Property/ConstraintCheckbox.vue';
+import { constraintSeverityEditing, ConstraintSeverityEditingKey } from '@/components/SchemaEditor/Property/ConstraintSeverityEditing.ts';
 import LabelsInput, { type LabelsInputExposes } from '@/components/SchemaEditor/LabelsInput.vue';
 import ValuePreview from '@/components/SchemaEditor/ValuePreview.vue';
 import { displayAttributesOf, withoutDisplayAttributes } from '@/components/SchemaEditor/displayAttributeEditing.ts';
 import type { DisplayAttributesEditorExposes } from '@/components/DisplayAttributes/DisplayAttributesEditorContract.ts';
-import { CdxButton, CdxCheckbox, CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
+import { CdxButton, CdxField, CdxSelect, CdxTextArea, CdxTextInput, type MenuItemData } from '@wikimedia/codex';
 import InfoButton from '@/components/common/InfoButton.vue';
 import InfoButtonSpace from '@/components/common/InfoButtonSpace.vue';
 import InfoButtonText from '@/components/common/InfoButtonText.vue';
@@ -151,7 +141,7 @@ import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { ValueInputExposes } from '@/components/Value/ValueInputContract.ts';
 import type { AttributesEditorExposes } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
-import { computed, inject, type Ref, ref, shallowRef, watch } from 'vue';
+import { computed, inject, provide, type Ref, ref, shallowRef, watch } from 'vue';
 import { localTargetSchemaNames, type RelationProperty, RelationType, targetsDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -251,29 +241,27 @@ function updateRequired( required: boolean ): void {
 	updatePropertyAttributes( { required } );
 }
 
-function updateRequiredSeverity( severity: Severity ): void {
-	updatePropertyAttributes( withConstraintSeverity( localProperty.value, 'required', severity ) );
-}
-
 const initialSeverity = NeoWikiExtension.getInstance().getInitialConstraintSeverity();
+
+const propertyTypeRegistry = NeoWikiServices.getPropertyTypeRegistry();
 
 // Every Constraint change from this editor and the type-specific attributes editors funnels
 // through here, so this is where a cleared Constraint loses its severity and a Constraint the
 // change sets gets the wiki's initial one.
 function updatePropertyAttributes<T extends PropertyDefinition>( attributes: Partial<T> ): void {
-	const updated = {
-		...localProperty.value,
-		...attributes
-	} as PropertyDefinition;
-
-	localProperty.value = withInitialSeverities(
-		{ ...updated, ...withoutSeveritiesOfClearedConstraints( updated, attributes ) },
-		activeConstraints( localProperty.value ),
-		initialSeverity
+	localProperty.value = withSeveritiesAfterChange(
+		{ ...localProperty.value, ...attributes } as PropertyDefinition,
+		activeConstraints( localProperty.value, propertyTypeRegistry ),
+		initialSeverity,
+		propertyTypeRegistry
 	);
 }
 
-const propertyTypeRegistry = NeoWikiServices.getPropertyTypeRegistry();
+provide( ConstraintSeverityEditingKey, constraintSeverityEditing(
+	() => localProperty.value,
+	propertyTypeRegistry,
+	( constraint, severity ) => updatePropertyAttributes( withConstraintSeverity( localProperty.value, constraint, severity ) )
+) );
 
 // Rebuild the property when the type changes so its type-specific fields are
 // initialized (e.g. a Select gets an empty options list). Otherwise the editors
@@ -288,7 +276,7 @@ function changePropertyType( type: string ): void {
 
 	const requiredSeverity = localProperty.value.constraintSeverities?.required;
 
-	localProperty.value = withInitialSeverities(
+	localProperty.value = withSeveritiesAfterChange(
 		propertyTypeRegistry.getType( type ).createPropertyDefinition(
 			{
 				name: localProperty.value.name,
@@ -301,7 +289,8 @@ function changePropertyType( type: string ): void {
 			} as PropertyDefinition
 		),
 		localProperty.value.required ? [ 'required' ] : [],
-		initialSeverity
+		initialSeverity,
+		propertyTypeRegistry
 	);
 }
 

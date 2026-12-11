@@ -59,7 +59,7 @@ export interface PropertyDefinition {
 }
 
 /**
- * The Constraint-severity change to emit from an attributes editor: the given Constraint set to
+ * The Constraint-severity change to apply to the definition: the given Constraint set to
  * the given severity, the other annotations kept. Warning is the default and is not stored, so
  * setting it removes the annotation, and an emptied map is dropped altogether — a definition
  * with no annotations stays identical to one that never had any. While editing on a wiki whose
@@ -80,43 +80,6 @@ export function withConstraintSeverity(
 	}
 
 	return { constraintSeverities: Object.keys( severities ).length > 0 ? severities : undefined };
-}
-
-/**
- * The severity map without the entries of Constraints that the given change deliberately unsets:
- * an unticked boolean (false) or an emptied list ([]). Such a Constraint carries no severity, so
- * the Constraint set again starts at the default.
- *
- * A Constraint whose rule applies while it is false, such as `multiple`, keeps its entry too:
- * unticking it sets the rule rather than clearing it.
- *
- * So does `uniqueLanguages`, which turns false whenever another option for the number of values is
- * picked: like the one for `multiple` beside it, its severity survives the author trying the other
- * options.
- *
- * A bound cleared to undefined keeps its entry: a number input reports interim text such as "1."
- * as empty, so pruning there would lose the choice while the author is still typing. Serialization
- * drops it if the bound is still empty when saving.
- */
-export function withoutSeveritiesOfClearedConstraints<T extends PropertyDefinition>(
-	property: T,
-	changes: Partial<T>,
-): Pick<PropertyDefinition, 'constraintSeverities'> {
-	const severities: Record<string, Severity> = { ...property.constraintSeverities };
-
-	for ( const [ key, value ] of Object.entries( changes ) ) {
-		if ( key !== 'constraintSeverities' && !SEVERITY_SURVIVES_CLEARING.includes( key ) && constraintIsCleared( value ) ) {
-			delete severities[ key ];
-		}
-	}
-
-	return { constraintSeverities: Object.keys( severities ).length > 0 ? severities : undefined };
-}
-
-export const SEVERITY_SURVIVES_CLEARING = [ 'multiple', 'uniqueLanguages' ];
-
-function constraintIsCleared( value: unknown ): boolean {
-	return value === false || ( Array.isArray( value ) && value.length === 0 );
 }
 
 export interface MultiStringProperty extends PropertyDefinition {

@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newRelation, RelationValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 import { isLocalSchemaReference, type SchemaReference } from '@/domain/SchemaReference';
 import type { Schema } from '@/domain/Schema';
 
@@ -85,6 +85,10 @@ export class RelationType extends BasePropertyType<RelationProperty, RelationVal
 			targetSchemas: json.targetSchemas ?? singleTargetSchema( json ),
 			multiple: json.multiple ?? false,
 		} as RelationProperty;
+	}
+
+	public getActiveConstraints( property: RelationProperty ): string[] {
+		return activeConstraintsAmong( { multiple: property.multiple !== true } );
 	}
 
 }

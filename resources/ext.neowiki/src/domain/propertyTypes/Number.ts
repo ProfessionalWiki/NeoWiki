@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newNumberValue, type NumberValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface NumberProperty extends PropertyDefinition {
 
@@ -32,6 +32,13 @@ export class NumberType extends BasePropertyType<NumberProperty, NumberValue> {
 			minimum: json.minimum ?? undefined,
 			maximum: json.maximum ?? undefined,
 		} as NumberProperty;
+	}
+
+	public getActiveConstraints( property: NumberProperty ): string[] {
+		return activeConstraintsAmong( {
+			minimum: property.minimum !== undefined,
+			maximum: property.maximum !== undefined,
+		} );
 	}
 
 }

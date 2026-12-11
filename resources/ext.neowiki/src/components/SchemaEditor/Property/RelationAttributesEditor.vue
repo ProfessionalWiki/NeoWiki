@@ -1,23 +1,14 @@
 <template>
 	<!-- cdx-field class is used for spacing -->
 	<div class="relation-attributes cdx-field">
-		<CdxField
-			class="relation-attributes__multiple ext-neowiki-severity-row"
-			:hide-label="true"
-		>
-			<CdxCheckbox
-				:model-value="property.multiple ?? false"
-				@update:model-value="updateMultiple"
-			>
-				{{ $i18n( 'neowiki-property-editor-multiple' ).text() }}
-			</CdxCheckbox>
-			<SeverityInput
-				v-if="!property.multiple"
-				:constraint="$i18n( 'neowiki-property-editor-single-value' ).text()"
-				:model-value="property.constraintSeverities?.multiple"
-				@update:model-value="updateSeverity"
-			/>
-		</CdxField>
+		<ConstraintCheckbox
+			class="relation-attributes__multiple"
+			constraint="multiple"
+			:label="$i18n( 'neowiki-property-editor-multiple' ).text()"
+			:constraint-label="$i18n( 'neowiki-property-editor-single-value' ).text()"
+			:model-value="property.multiple ?? false"
+			@update:model-value="updateMultiple"
+		/>
 
 		<CdxField
 			:status="targetSchemasError === null ? 'default' : 'error'"
@@ -39,17 +30,15 @@
 
 <script setup lang="ts">
 import { computed, inject, onMounted, ref } from 'vue';
-import { CdxCheckbox, CdxField } from '@wikimedia/codex';
+import { CdxField } from '@wikimedia/codex';
 import { RelationProperty } from '@/domain/propertyTypes/Relation.ts';
-import { withConstraintSeverity } from '@/domain/PropertyDefinition.ts';
 import type { SchemaReference } from '@/domain/SchemaReference';
-import type { Severity } from '@/domain/Severity.ts';
 import { AttributesEditorEmits, AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import { missingRelationAttribute } from '@/components/SchemaEditor/Property/missingRelationAttribute.ts';
 import TargetSchemasInput from '@/components/SchemaEditor/Property/TargetSchemasInput.vue';
 import { SchemaCreationKey } from '@/components/common/SchemaCreation.ts';
 import { ErrorsRevealedKey } from '@/components/SchemaEditor/ErrorsRevealed.ts';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintCheckbox from '@/components/SchemaEditor/Property/ConstraintCheckbox.vue';
 import { useSchemaPermissions } from '@/composables/useSchemaPermissions.ts';
 import { normalizeSchemaName } from '@/stores/SchemaStore.ts';
 
@@ -88,9 +77,5 @@ async function createTargetSchema( schemaName: string, subjectsAreDependent: boo
 
 const updateMultiple = ( value: boolean ): void => {
 	emit( 'update:property', { multiple: value } );
-};
-
-const updateSeverity = ( severity: Severity ): void => {
-	emit( 'update:property', withConstraintSeverity( props.property, 'multiple', severity ) );
 };
 </script>

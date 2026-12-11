@@ -2,12 +2,14 @@ import { VueWrapper } from '@vue/test-utils';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CdxField, CdxTextInput } from '@wikimedia/codex';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
 import { newTextProperty, TextProperty } from '@/domain/propertyTypes/Text';
 import { AttributesEditorProps } from '@/components/SchemaEditor/Property/AttributesEditorContract.ts';
 import {
-	createTestWrapper,
 	FieldProps,
+	fieldPropsAt,
+	mountAttributesEditor,
+	offeredSeverities,
+	pickSeverity,
 	reportUnparseableNumber,
 	setupMwMock,
 	unparseableAttributeMessage,
@@ -25,10 +27,7 @@ describe( 'TextAttributesEditor', () => {
 	} );
 
 	function newWrapper( props: Partial<AttributesEditorProps<TextProperty>> = {} ): VueWrapper {
-		return createTestWrapper( TextAttributesEditor, {
-			property: newTextProperty( {} ),
-			...props,
-		} );
+		return mountAttributesEditor( TextAttributesEditor, props.property ?? newTextProperty( {} ) ).wrapper;
 	}
 
 	function getMinLengthFieldProps( wrapper: VueWrapper ): FieldProps {
@@ -60,6 +59,14 @@ describe( 'TextAttributesEditor', () => {
 
 			expect( ( checkboxes[ 0 ].element as HTMLInputElement ).checked ).toBe( true );
 			expect( ( checkboxes[ 1 ].element as HTMLInputElement ).checked ).toBe( false );
+		} );
+
+		it( 'displays unique values as required', () => {
+			const wrapper = newWrapper( {
+				property: newTextProperty( { multiple: true, uniqueItems: true } ),
+			} );
+
+			expect( ( wrapper.findAll( 'input[type="checkbox"]' )[ 1 ].element as HTMLInputElement ).checked ).toBe( true );
 		} );
 	} );
 
@@ -243,56 +250,34 @@ describe( 'TextAttributesEditor', () => {
 			expect( wrapper.emitted( 'update:property' ) ).toBeTruthy();
 			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { multiple: true } ] );
 		} );
+
+		it( 'emits update when uniqueItems is toggled', async () => {
+			const wrapper = newWrapper( {
+				property: newTextProperty( { multiple: true, uniqueItems: true } ),
+			} );
+
+			await wrapper.findAll( 'input[type="checkbox"]' )[ 1 ].setValue( false );
+
+			expect( wrapper.emitted( 'update:property' )?.[ 0 ] ).toEqual( [ { uniqueItems: false } ] );
+		} );
 	} );
 	describe( 'Constraint severity', () => {
-		function severityInputIn( wrapper: VueWrapper, selector: string ): VueWrapper<InstanceType<typeof SeverityInput>> {
-			return ( wrapper.findComponent( selector ) as VueWrapper ).findComponent( SeverityInput );
-		}
+		it.each( [
+			[ 'minLength', 'neowiki-property-editor-minimum' ],
+			[ 'maxLength', 'neowiki-property-editor-maximum' ],
+			[ 'uniqueItems', 'neowiki-property-editor-unique-items' ],
+		] )( 'changes the severity of the %s', async ( constraint, label ) => {
+			const { wrapper, editing } = mountAttributesEditor( TextAttributesEditor, newTextProperty( { multiple: true, uniqueItems: true, minLength: 2, maxLength: 40 } ) );
 
-		it( 'shows the current severity of a set length bound', () => {
-			const wrapper = newWrapper( {
-				property: { ...newTextProperty( { maxLength: 40 } ), constraintSeverities: { maxLength: 'error' } },
-			} );
+			await pickSeverity( wrapper, label, 'Error' );
 
-			expect( severityInputIn( wrapper, '.text-attributes__max-length' ).props( 'modelValue' ) ).toBe( 'error' );
-		} );
-
-		it( 'offers no severity for an unset length bound', () => {
-			const wrapper = newWrapper( { property: newTextProperty( { maxLength: 40 } ) } );
-
-			expect( severityInputIn( wrapper, '.text-attributes__min-length' ).exists() ).toBe( false );
-		} );
-
-		it( 'emits the changed severity of a length bound, keeping the other bound\'s', async () => {
-			const wrapper = newWrapper( {
-				property: { ...newTextProperty( { minLength: 2, maxLength: 40 } ), constraintSeverities: { maxLength: 'error' } },
-			} );
-
-			await severityInputIn( wrapper, '.text-attributes__min-length' ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [
-				[ { constraintSeverities: { maxLength: 'error', minLength: 'error' } } ],
-			] );
-		} );
-
-		it( 'offers a severity for unique values while they are required', () => {
-			const wrapper = newWrapper( { property: newTextProperty( { multiple: true, uniqueItems: true } ) } );
-
-			expect( severityInputIn( wrapper, '.text-attributes__unique-items' ).exists() ).toBe( true );
-		} );
-
-		it( 'emits the changed severity of unique values', async () => {
-			const wrapper = newWrapper( { property: newTextProperty( { multiple: true, uniqueItems: true } ) } );
-
-			await severityInputIn( wrapper, '.text-attributes__unique-items' ).vm.$emit( 'update:modelValue', 'error' );
-
-			expect( wrapper.emitted( 'update:property' ) ).toEqual( [ [ { constraintSeverities: { uniqueItems: 'error' } } ] ] );
+			expect( editing.changes ).toEqual( [ [ constraint, 'error' ] ] );
 		} );
 
 		it( 'offers no severity for allowing multiple values, a shape field', () => {
 			const wrapper = newWrapper( { property: newTextProperty( { multiple: true, uniqueItems: false } ) } );
 
-			expect( wrapper.findAllComponents( SeverityInput ) ).toHaveLength( 0 );
+			expect( offeredSeverities( wrapper ) ).toEqual( [] );
 		} );
 	} );
 
@@ -317,7 +302,7 @@ describe( 'TextAttributesEditor', () => {
 
 			await reportUnparseableNumber( wrapper.find( `${ field } input` ) );
 
-			expect( ( wrapper.findComponent( field ) as VueWrapper ).props() ).toMatchObject( {
+			expect( fieldPropsAt( wrapper, field ) ).toMatchObject( {
 				status: 'error',
 				messages: { error: 'neowiki-field-invalid-number' },
 			} );

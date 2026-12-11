@@ -1,7 +1,7 @@
 import type { PropertyDefinition } from '@/domain/PropertyDefinition';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import { newStringValue, type StringValue, ValueType } from '@/domain/Value';
-import { BasePropertyType } from '@/domain/PropertyType';
+import { activeConstraintsAmong, BasePropertyType } from '@/domain/PropertyType';
 
 export interface DateTimeProperty extends PropertyDefinition {
 
@@ -110,6 +110,13 @@ export class DateTimeType extends BasePropertyType<DateTimeProperty, StringValue
 			minimum: json.minimum ?? undefined,
 			maximum: json.maximum ?? undefined,
 		} as DateTimeProperty;
+	}
+
+	public getActiveConstraints( property: DateTimeProperty ): string[] {
+		return activeConstraintsAmong( {
+			minimum: property.minimum !== undefined,
+			maximum: property.maximum !== undefined,
+		} );
 	}
 
 }

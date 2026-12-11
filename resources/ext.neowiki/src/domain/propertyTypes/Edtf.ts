@@ -34,6 +34,10 @@ export class EdtfType extends BasePropertyType<EdtfProperty, StringValue> {
 		} as EdtfProperty;
 	}
 
+	public getActiveConstraints(): string[] {
+		return [];
+	}
+
 }
 
 /**

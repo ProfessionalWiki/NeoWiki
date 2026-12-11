@@ -612,7 +612,7 @@ describe( 'SchemaEditorDialog', () => {
 				global: {
 					plugins: [ pinia ],
 					mocks: { $i18n },
-					stubs: { ...stubs, SchemaEditor: RelationEditorStub, SchemaCreatorDialog: SchemaCreatorDialogStub, SeverityInput: true },
+					stubs: { ...stubs, SchemaEditor: RelationEditorStub, SchemaCreatorDialog: SchemaCreatorDialogStub, ConstraintSeverityInput: true },
 					provide: {
 						[ Service.SchemaPermissionHints ]: { canCreateSchemas: async () => true },
 						[ Service.SubjectSummaryLookup ]: subjectSummaryLookup,

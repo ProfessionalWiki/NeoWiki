@@ -15,12 +15,19 @@ class DateProperty extends PropertyDefinition {
 
 	private const string EXPECTED_MIN_PRECISION = '"year", "month" or "day"';
 
+	private readonly DatePrecision $minPrecision;
+
+	/**
+	 * @param ?DatePrecision $minPrecision Null for a Schema that leaves it out, which asks for a full date.
+	 */
 	public function __construct(
 		PropertyCore $core,
 		private readonly ?string $minimum,
 		private readonly ?string $maximum,
-		private readonly ?DatePrecision $minPrecision,
+		?DatePrecision $minPrecision,
 	) {
+		$this->minPrecision = $minPrecision ?? DatePrecision::Day;
+
 		self::ensureValidDateOrNull( 'minimum', $minimum );
 		self::ensureValidDateOrNull( 'maximum', $maximum );
 
@@ -62,7 +69,7 @@ class DateProperty extends PropertyDefinition {
 	}
 
 	public function getMinPrecision(): DatePrecision {
-		return $this->minPrecision ?? DatePrecision::Day;
+		return $this->minPrecision;
 	}
 
 	public static function fromPartialJson( PropertyCore $core, array $property ): self {
@@ -87,7 +94,7 @@ class DateProperty extends PropertyDefinition {
 		return [
 			'minimum' => $this->getMinimum(),
 			'maximum' => $this->getMaximum(),
-			'minPrecision' => $this->minPrecision?->value,
+			'minPrecision' => $this->minPrecision->value,
 		];
 	}
 

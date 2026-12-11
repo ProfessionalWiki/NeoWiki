@@ -318,7 +318,7 @@ those are set. Beyond that core, the fields depend on `type`:
 | `monolingualText` | `multiple`, `uniqueLanguages` | `minLength`, `maxLength` |
 | `url` | `multiple`, `uniqueItems` | — |
 | `number` | — | `precision`, `minimum`, `maximum` |
-| `date` | — | `minimum`, `maximum`, `minPrecision` (absent means `"day"`) |
+| `date` | `minPrecision` | `minimum`, `maximum` |
 | `dateTime` | — | `minimum`, `maximum` |
 | `edtf` | — | `showAs` (absent means `"words"`) |
 | `select` | `multiple`, `options` (1-indexed list of `{ id, label }` entries) | — |

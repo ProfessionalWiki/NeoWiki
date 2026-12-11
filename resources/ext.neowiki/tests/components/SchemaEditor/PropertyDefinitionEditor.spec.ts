@@ -1,5 +1,5 @@
 import { DOMWrapper, flushPromises, VueWrapper } from '@vue/test-utils';
-import { ref } from 'vue';
+import { defineComponent, markRaw, ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -23,11 +23,13 @@ import { newDateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
 import NumberAttributesEditor from '@/components/SchemaEditor/Property/NumberAttributesEditor.vue';
-import SeverityInput from '@/components/SchemaEditor/Property/SeverityInput.vue';
+import ConstraintField from '@/components/SchemaEditor/Property/ConstraintField.vue';
+import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
+import { ValueType } from '@/domain/Value';
 import { newSelectProperty, SelectProperty } from '@/domain/propertyTypes/Select';
 import SelectAttributesEditor from '@/components/SchemaEditor/Property/SelectAttributesEditor.vue';
 import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
-import { PropertyDefinition } from '@/domain/PropertyDefinition';
+import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
 import { newNumberValue, newStringValue } from '@/domain/Value';
 import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import {
@@ -38,12 +40,14 @@ import {
 	labelRows,
 	labelTextInputs,
 	offeredInfo,
+	pickSeverity,
 	precedes,
 	reportPartlyClearedDate,
 	reportUnparseableNumber,
 	searchLanguageFromHandle,
 	selectedText,
 	setupMwMock,
+	shownSeverity,
 } from '../../VueTestHelpers.ts';
 
 describe( 'PropertyDefinitionEditor', () => {
@@ -420,21 +424,91 @@ describe( 'PropertyDefinitionEditor', () => {
 			expect( property.constraintSeverities ).toBeUndefined();
 		} );
 	} );
-	describe( 'required Constraint severity', () => {
-		function requiredSeverityInput( wrapper: VueWrapper ): VueWrapper<InstanceType<typeof SeverityInput>> {
-			return ( wrapper.findComponent( '.ext-neowiki-property-editor__required' ) as VueWrapper ).findComponent( SeverityInput );
+
+	describe( 'a Constraint of an extension type', () => {
+		const PaletteAttributesEditor = markRaw( defineComponent( {
+			components: { ConstraintField },
+			template: '<ConstraintField constraint="colors" label="Colors"><span /></ConstraintField>',
+		} ) );
+
+		const paletteRegistration: PropertyTypeRegistration = {
+			typeName: 'palette',
+			valueType: ValueType.String,
+			displayAttributeNames: [],
+			createPropertyDefinitionFromJson: ( base ) => ( { ...base, colors: [] } ),
+			getExampleValue: () => newStringValue( '#ff5733' ),
+			activeConstraints: ( property ) => ( property as PropertyDefinition & { colors: string[] } ).colors.length > 0 ? [ 'colors' ] : [],
+			displayComponent: markRaw( { render: () => null } ),
+			inputComponent: markRaw( { render: () => null } ),
+			attributesEditor: PaletteAttributesEditor,
+			label: 'palette',
+			icon: 'palette' as never,
+		};
+
+		function newPaletteWrapper( colors: string[] ): VueWrapper {
+			const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
+			const propertyTypeRegistry = new PropertyTypeRegistry();
+			new FrontendRegistrar( componentRegistry, propertyTypeRegistry, new ViewTypeRegistry() ).registerPropertyType( paletteRegistration );
+
+			const property = { name: new PropertyName( 'Colour' ), type: 'palette', description: '', required: false, colors };
+
+			return createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property, otherPropertyNames: [], savedName: null },
+				{ [ Service.ComponentRegistry ]: componentRegistry, [ Service.PropertyTypeRegistry ]: propertyTypeRegistry },
+			);
 		}
+
+		it( 'offers the severity of a Constraint that the definition sets', () => {
+			const wrapper = newPaletteWrapper( [ '#ff5733' ] );
+
+			expect( shownSeverity( wrapper, 'Colors' ) ).toBe( 'Warning' );
+		} );
+
+		it( 'applies the changed severity of the Constraint', async () => {
+			const wrapper = newPaletteWrapper( [ '#ff5733' ] );
+
+			await pickSeverity( wrapper, 'Colors', 'Error' );
+
+			expect( lastEmittedProperty( wrapper ).constraintSeverities ).toEqual( { colors: 'error' } );
+		} );
+	} );
+
+	describe( 'required Constraint severity', () => {
+		const REQUIRED = 'neowiki-property-editor-required';
+
+		it( 'shows a required value ticked', () => {
+			const wrapper = newWrapper( newTextProperty( { name: 'Status', required: true } ) );
+
+			expect( wrapper.findComponent( '.ext-neowiki-property-editor__required' ).findComponent( CdxCheckbox ).props( 'modelValue' ) ).toBe( true );
+		} );
 
 		it( 'shows the current severity of required', () => {
 			const wrapper = newWrapper( { ...newTextProperty( { name: 'Status', required: true } ), constraintSeverities: { required: 'error' } } );
 
-			expect( requiredSeverityInput( wrapper ).props( 'modelValue' ) ).toBe( 'error' );
+			expect( shownSeverity( wrapper, REQUIRED ) ).toBe( 'Error' );
 		} );
 
 		it( 'offers no severity while a value is not required', () => {
 			const wrapper = newWrapper( newTextProperty( { name: 'Status', required: false } ) );
 
-			expect( requiredSeverityInput( wrapper ).exists() ).toBe( false );
+			expect( shownSeverity( wrapper, REQUIRED ) ).toBeUndefined();
+		} );
+
+		it( 'offers a severity once a value is required', async () => {
+			const wrapper = newWrapper( newTextProperty( { name: 'Status', required: false } ) );
+
+			await setRequired( wrapper, true );
+
+			expect( shownSeverity( wrapper, REQUIRED ) ).toBe( 'Warning' );
+		} );
+
+		it( 'shows the severity picked for required', async () => {
+			const wrapper = newWrapper( newTextProperty( { name: 'Status', required: true } ) );
+
+			await pickSeverity( wrapper, REQUIRED, 'Error' );
+
+			expect( shownSeverity( wrapper, REQUIRED ) ).toBe( 'Error' );
 		} );
 
 		it( 'applies the changed severity of required, keeping the other annotations', async () => {
@@ -443,7 +517,7 @@ describe( 'PropertyDefinitionEditor', () => {
 				constraintSeverities: { minLength: 'error' },
 			} );
 
-			await requiredSeverityInput( wrapper ).vm.$emit( 'update:modelValue', 'error' );
+			await pickSeverity( wrapper, REQUIRED, 'Error' );
 
 			expect( lastEmittedProperty( wrapper ).constraintSeverities ).toEqual( { minLength: 'error', required: 'error' } );
 		} );
@@ -454,7 +528,7 @@ describe( 'PropertyDefinitionEditor', () => {
 				constraintSeverities: { required: 'error' },
 			} );
 
-			await requiredSeverityInput( wrapper ).vm.$emit( 'update:modelValue', 'warning' );
+			await pickSeverity( wrapper, REQUIRED, 'Warning' );
 
 			expect( lastEmittedProperty( wrapper ).constraintSeverities ).toBeUndefined();
 		} );
