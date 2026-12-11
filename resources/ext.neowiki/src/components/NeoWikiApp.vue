@@ -104,7 +104,7 @@ onMounted( async (): Promise<void> => {
 	const views = collectViews( document.querySelectorAll( '.ext-neowiki-view' ) );
 	const storeStateLoader = NeoWikiExtension.getInstance().getStoreStateLoader();
 
-	await Promise.all( [
+	const [ loadedSubjectIds ] = await Promise.all( [
 		storeStateLoader.loadSubjectsAndSchemas(
 			new Set( views.map( ( view ) => view.subjectId.text ) ),
 			new Set( views.filter( ( view ) => view.layoutName !== undefined ).map( ( view ) => view.subjectId.text ) )
@@ -114,22 +114,14 @@ onMounted( async (): Promise<void> => {
 		)
 	] );
 
-	// Each View is told about the page holding its own Subject, which a View can render from
-	// anywhere, so the Subjects have to be loaded before there is a page to ask about.
-	viewsData.value = await Promise.all( views.filter( subjectAndSchemaLoaded ).map( withEditPermission ) );
+	// A View Type renders its Subject and Schema from the Pinia stores, so the placeholder of a View
+	// whose data did not load stays empty while the page's other Views render. Each View is told about
+	// the page holding its own Subject, which a View can render from anywhere, so the Subjects have
+	// to be loaded before there is a page to ask about.
+	viewsData.value = await Promise.all(
+		views.filter( ( view ) => loadedSubjectIds.has( view.subjectId.text ) ).map( withEditPermission )
+	);
 } );
-
-/**
- * A View Type renders the Subject and its Schema from the Pinia stores, so a View is mounted only
- * when both are there: the placeholder of one whose data did not load stays empty while the page's
- * other Views render. The Subject store alone does not settle it, since it can hold a Subject
- * without its Schema: one whose Schema read failed, or the target of another Subject's relations.
- */
-function subjectAndSchemaLoaded( view: View ): boolean {
-	const subject = useSubjectStore().findSubject( view.subjectId );
-
-	return subject !== undefined && useSchemaStore().schemas.has( subject.getSchemaName() );
-}
 
 function findMainSubjectInFull(): { element: HTMLElement; subjectId: string } | null {
 	// Wikitext can give an element this id, but not a data-mw-* attribute.

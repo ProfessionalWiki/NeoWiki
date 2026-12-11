@@ -271,7 +271,7 @@ describe( 'StoreStateLoader', () => {
 			warn.mockRestore();
 		} );
 
-		function loadReadableAndUnloadable(): Promise<void> {
+		function loadReadableAndUnloadable(): Promise<Set<string>> {
 			return newLoader( new StubSubjectRepository( [ readable ] ) )
 				.loadSubjectsAndSchemas( new Set( [ mainId.text, unloadableId.text ] ), new Set() );
 		}
@@ -311,6 +311,21 @@ describe( 'StoreStateLoader', () => {
 				.loadSubjectsAndSchemas( new Set( [ schemalessId.text ] ), new Set() );
 
 			expectSkipLogged( schemalessId );
+		} );
+
+		it( 'resolves to the ids whose Subject and Schema both loaded', async () => {
+			const schemalessId = new SubjectId( 's55555555555555' );
+			const loader = newLoader( new StubSubjectRepository( [
+				readable,
+				newSubject( { id: schemalessId, schemaName: 'Ghost' } ),
+			] ) );
+
+			const loaded = await loader.loadSubjectsAndSchemas(
+				new Set( [ unloadableId.text, mainId.text, schemalessId.text ] ),
+				new Set(),
+			);
+
+			expect( loaded ).toEqual( new Set( [ mainId.text ] ) );
 		} );
 
 	} );

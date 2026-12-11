@@ -34,13 +34,16 @@ export class StoreStateLoader {
 	/**
 	 * Loads each Subject independently and never rejects: one that does not load is logged, so
 	 * neither a denied read nor a failed request blanks the page's other Views. A Subject the
-	 * viewer may not read is answered as an absent one (ADR 27). A Subject whose Schema does not
-	 * load stays in the Subject store without it.
+	 * viewer may not read is answered as an absent one (ADR 27).
+	 *
+	 * Resolves to the ids whose Subject and Schema the stores then hold, the ones a View can render: the Subject
+	 * store can also hold a Subject without its Schema, one whose Schema read failed or the target of another
+	 * Subject's relations.
 	 *
 	 * Only the Subjects in subjectIdsWithLayout get the Schemas of their Dependent Subjects loaded: a View shows a
 	 * Dependent Subject only where its Layout names the property pointing at it.
 	 */
-	public async loadSubjectsAndSchemas( subjectIds: Set<string>, subjectIdsWithLayout: Set<string> ): Promise<void> {
+	public async loadSubjectsAndSchemas( subjectIds: Set<string>, subjectIdsWithLayout: Set<string> ): Promise<Set<string>> {
 		const schemaReads: SchemaReads = { reads: new Map(), epoch: useSchemaStore().mutationEpoch };
 
 		await Promise.all(
@@ -52,6 +55,14 @@ export class StoreStateLoader {
 				}
 			} ),
 		);
+
+		return new Set( Array.from( subjectIds ).filter( ( subjectId ) => this.storesHoldSubjectAndSchema( subjectId ) ) );
+	}
+
+	private storesHoldSubjectAndSchema( subjectId: string ): boolean {
+		const subject = useSubjectStore().findSubject( new SubjectId( subjectId ) );
+
+		return subject !== undefined && useSchemaStore().schemas.has( subject.getSchemaName() );
 	}
 
 	public async loadLayouts( layoutNames: Set<string> ): Promise<void> {
