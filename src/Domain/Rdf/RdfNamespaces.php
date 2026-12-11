@@ -10,7 +10,7 @@ use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
 use ProfessionalWiki\NeoWiki\Domain\Subject\SubjectId;
 
 /**
- * The IRI and prefix scheme for the native RDF projection (NativeRdfProjection.md § Namespaces).
+ * The IRI and prefix scheme for the native RDF projection (rdf-export.md § IRI scheme).
  *
  * Every NeoWiki IRI lives under a per-wiki base URI so that sibling projections (native and
  * ontology-mapped) mint identical entity IRIs. Standard vocabulary (rdf, rdfs, xsd, owl, dcterms) is
@@ -231,7 +231,7 @@ readonly class RdfNamespaces {
 	 * cosmetics: without it a name like `Rev>2020` would close the IRIREF early and a crafted name could
 	 * forge extra triples.
 	 *
-	 * The rule (NativeRdfProjection.md Q7):
+	 * The rule (rdf-export.md § IRI scheme):
 	 * 1. Spaces become underscores, keeping IRIs such as `Person:Birth_date` readable.
 	 * 2. Every character outside RFC 3987 `ipchar` is percent-encoded: `%`, the IRIREF-illegal and control
 	 *    characters, so a name can never break out of the IRI; `/`, `#`, `?`, `[` and `]`, so it can neither add a
