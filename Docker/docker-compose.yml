@@ -162,7 +162,7 @@ services:
   oxigraph:
     profiles:
       - oxigraph
-    image: ghcr.io/oxigraph/oxigraph:0.5.13
+    image: ghcr.io/oxigraph/oxigraph:0.5.14
     restart: unless-stopped
     # Parity with the qlever service, so swapping which engine a stack points at does not change
     # the stack's memory ceiling.
