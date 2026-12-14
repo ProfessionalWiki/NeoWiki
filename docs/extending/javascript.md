@@ -66,6 +66,24 @@ it is non-null. It gives the first reason not to save, as a property name and th
 always a field holding text the widget cannot turn into a Value, which `getSubjectData()` returns as a statement
 without a value, so the text would be lost on save. `nw.SubjectEditorDialog` does this for you.
 
+Save what the editor holds through the Subject store as an edit:
+
+```javascript
+const subjectRepo = nw.NeoWikiServices.getSubjectRepository(); // In setup(), where the services are injected.
+
+// Not a Subject read for display, which carries no revision to base the edit on.
+const subject = await subjectRepo.getSubjectForEditing( subjectId );
+
+subjectStore.updateSubject( subject.edit( {
+	label,
+	// Keeps the Subject's properties the Schema does not declare, which the editor does not show.
+	statements: schema.statementsAfterEdit( subject.getStatements(), editor.getSubjectData().withNonEmptyValues() )
+} ), [] );
+```
+
+`updateSubject` takes a `SubjectEdit`, the fields of the REST API's update request; `subject.edit()` builds one.
+[Edit conflicts](../api/subject-format.md#edit-conflicts) says how a change made since the Subject was read is handled.
+
 ## Authoring in TypeScript
 
 NeoWiki ships no types package ([ADR 24](../adr/024-frontend-extension-mechanism.md)); a published one is deferred

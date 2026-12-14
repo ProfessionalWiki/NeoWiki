@@ -12,6 +12,7 @@ import { InMemoryHttpClient } from '@/infrastructure/HttpClient/InMemoryHttpClie
 import { UrlType } from '@/domain/propertyTypes/Url';
 import { NeoWikiExtension } from '@/NeoWikiExtension';
 import { Subject } from '@/domain/Subject.ts';
+import { dependentSubjectsOf } from '@/domain/SubjectEdit.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
 import { EditConflictError } from '@/persistence/EditConflictError';
@@ -635,7 +636,7 @@ describe( 'RestSubjectRepository', () => {
 			const postSpy = vi.spyOn( inMemoryHttpClient, 'post' );
 
 			await newRepository( 'https://example.com/rest.php', inMemoryHttpClient )
-				.createMainSubject( 42, null, 'Employee', new StatementList( [] ), [ birth ] );
+				.createMainSubject( 42, null, 'Employee', new StatementList( [] ), dependentSubjectsOf( [ birth ] ) );
 
 			expect( postSpy.mock.calls[ 0 ][ 1 ] ).toMatchObject( { dependentSubjects: birthField } );
 		} );
@@ -744,7 +745,7 @@ describe( 'RestSubjectRepository', () => {
 			const postSpy = vi.spyOn( httpClient, 'post' );
 
 			await newRepository( 'https://example.com/rest.php', httpClient )
-				.createSubjectPage( 'John Doe', 'Employee', new StatementList( [] ), [ birth ] );
+				.createSubjectPage( 'John Doe', 'Employee', new StatementList( [] ), dependentSubjectsOf( [ birth ] ) );
 
 			expect( postSpy.mock.calls[ 0 ][ 1 ] ).toMatchObject( { dependentSubjects: birthField } );
 		} );
@@ -984,7 +985,7 @@ describe( 'RestSubjectRepository', () => {
 			const putSpy = vi.spyOn( inMemoryHttpClient, 'put' );
 
 			await newRepository( 'https://example.com/rest.php', inMemoryHttpClient )
-				.updateSubject( new SubjectId( 's11111111111111' ), 41, null, new StatementList( [] ), [ birth ] );
+				.updateSubject( new SubjectId( 's11111111111111' ), 41, null, new StatementList( [] ), dependentSubjectsOf( [ birth ] ) );
 
 			expect( putSpy.mock.calls[ 0 ][ 1 ] ).toMatchObject( { dependentSubjects: birthField } );
 		} );
@@ -1042,7 +1043,7 @@ describe( 'RestSubjectRepository', () => {
 			const refusal = newRepository( 'https://example.com/rest.php', new InMemoryHttpClient( {
 				'https://example.com/rest.php/neowiki/v0/subject/s11111111111111':
 					new Response( JSON.stringify( { status: 'error', message: 'Subject id in use' } ), { status: 409 } ),
-			} ) ).updateSubject( new SubjectId( 's11111111111111' ), 41, null, new StatementList( [] ), [ birth ] );
+			} ) ).updateSubject( new SubjectId( 's11111111111111' ), 41, null, new StatementList( [] ), dependentSubjectsOf( [ birth ] ) );
 
 			await expect( refusal ).rejects.not.toBeInstanceOf( EditConflictError );
 		} );
@@ -1167,7 +1168,7 @@ describe( 'RestSubjectRepository', () => {
 			const postSpy = vi.spyOn( inMemoryHttpClient, 'post' );
 
 			await newRepository( 'https://example.com/rest.php', inMemoryHttpClient )
-				.createOtherSubject( 42, 'John Doe', 'Employee', new StatementList( [] ), [ birth ] );
+				.createOtherSubject( 42, 'John Doe', 'Employee', new StatementList( [] ), dependentSubjectsOf( [ birth ] ) );
 
 			expect( postSpy.mock.calls[ 0 ][ 1 ] ).toMatchObject( { dependentSubjects: birthField } );
 		} );

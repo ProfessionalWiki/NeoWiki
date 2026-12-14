@@ -184,8 +184,8 @@ module.exports = exports = {
 			return componentRegistry.getValueDisplayComponent( propertyType );
 		}
 
-		function handleSaveSubject( updatedSubject, dependentSubjects, comment ) {
-			return subjectStore.updateSubject( updatedSubject, dependentSubjects, comment );
+		function handleSaveSubject( edit, dependentSubjects, comment ) {
+			return subjectStore.updateSubject( edit, dependentSubjects, comment );
 		}
 
 		function handleSaveSchema( updatedSchema, comment ) {

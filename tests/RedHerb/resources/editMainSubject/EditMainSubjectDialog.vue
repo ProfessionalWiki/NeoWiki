@@ -135,13 +135,17 @@ module.exports = exports = {
 				mw.notify( blocker.message, { title: blocker.propertyName, type: 'error' } );
 				return;
 			}
-			const newStatements = editorRef.value.getSubjectData();
-			const updatedSubject = loadedSubject.value
+			const edit = loadedSubject.value.edit( {
 				// A blank field stores no label, leaving the Subject to display its page name.
-				.withLabel( nw.enteredSubjectLabel( label.value ) )
-				.withStatements( newStatements );
+				label: nw.enteredSubjectLabel( label.value ),
+				// The form shows the properties the Schema declares; the Subject's others are kept.
+				statements: loadedSchema.value.statementsAfterEdit(
+					loadedSubject.value.getStatements(),
+					editorRef.value.getSubjectData().withNonEmptyValues()
+				)
+			} );
 
-			subjectStore.updateSubject( updatedSubject, [] )
+			subjectStore.updateSubject( edit, [] )
 				.then( () => {
 					mw.notify( mw.message( 'redherb-edit-main-subject-success' ).text() );
 					close();

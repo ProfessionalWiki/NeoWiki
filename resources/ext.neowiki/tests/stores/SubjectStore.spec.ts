@@ -13,6 +13,8 @@ import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
 import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError';
 import { afterQueuedTasks, setupMwMock } from '../VueTestHelpers.ts';
 import type { Schema } from '@/domain/Schema.ts';
+import { dependentSubjectsOf, newSubjectOf, type SubjectEdit } from '@/domain/SubjectEdit.ts';
+import type { SubjectWriteResult } from '@/domain/SubjectRepository.ts';
 import { StoreStateLoader } from '@/persistence/StoreStateLoader.ts';
 import { StubSubjectRepository, type SubjectWithReferencedSubjects } from '@/domain/SubjectRepository.ts';
 import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
@@ -117,7 +119,7 @@ describe( 'SubjectStore createSubject', () => {
 	it( 'stores the Subject on the page it was given on a page-first wiki', async () => {
 		const repository = repositoryWriting( false );
 
-		await useSubjectStore().createSubject( drafted, pageId, [], 'why' );
+		await useSubjectStore().createSubject( newSubjectOf( drafted ), pageId, [], 'why' );
 
 		expect( callsOf( repository, 'createOtherSubject' ) ).toContainEqual( expect.objectContaining( {
 			pageId,
@@ -134,7 +136,7 @@ describe( 'SubjectStore createSubject', () => {
 	it( 'gives the Subject a page of its own on a subject-first wiki', async () => {
 		const repository = repositoryWriting( true );
 
-		await useSubjectStore().createSubject( drafted, pageId, [], 'why' );
+		await useSubjectStore().createSubject( newSubjectOf( drafted ), pageId, [], 'why' );
 
 		expect( callsOf( repository, 'createSubjectPage' ) ).toContainEqual( expect.objectContaining( {
 			label: 'Anvil',
@@ -154,7 +156,7 @@ describe( 'SubjectStore createSubject', () => {
 		const repository = repositoryWriting( true );
 		repository.createSubjectPage.mockRejectedValueOnce( new PageTitleTakenError( 'Anvil' ) );
 
-		await expect( useSubjectStore().createSubject( drafted, pageId, [], 'why' ) )
+		await expect( useSubjectStore().createSubject( newSubjectOf( drafted ), pageId, [], 'why' ) )
 			.rejects.toBeInstanceOf( PageTitleTakenError );
 		expect( repository.createSubjectPage ).toHaveBeenCalledTimes( 1 );
 	} );
@@ -307,7 +309,7 @@ describe( 'SubjectStore ordering guards', () => {
 		const store = useSubjectStore();
 
 		const request = store.getOrFetchSubject( new SubjectId( 's11111111111111' ) );
-		await store.updateSubject( updated, [] );
+		await store.updateSubject( updated.edit(), [] );
 		resolveFetch( stale );
 
 		expect( await request ).toStrictEqual( updated );
@@ -342,7 +344,7 @@ describe( 'SubjectStore ordering guards', () => {
 		const store = useSubjectStore();
 
 		const request = store.loadPageSubjects( 7 );
-		await store.updateSubject( updated, [] );
+		await store.updateSubject( updated.edit(), [] );
 		resolveLoad( pageRead( 7, fromServer ) );
 		await request;
 
@@ -420,7 +422,7 @@ describe( 'SubjectStore base revision of an update', () => {
 	it( 'bases the update on the revision the Subject was read from', async () => {
 		const repository = repositoryWritingRevisions( 42 );
 
-		await useSubjectStore().updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
+		await useSubjectStore().updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41 ] );
 	} );
@@ -430,8 +432,8 @@ describe( 'SubjectStore base revision of an update', () => {
 		const repository = repositoryWritingRevisions( 42, 43 );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41, 42 ] );
 	} );
@@ -440,8 +442,8 @@ describe( 'SubjectStore base revision of an update', () => {
 		const repository = repositoryWritingRevisions( 42, 46 );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 45 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 45 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41, 45 ] );
 	} );
@@ -451,8 +453,8 @@ describe( 'SubjectStore base revision of an update', () => {
 		const repository = repositoryWritingRevisions( 50 );
 		const store = useSubjectStore();
 
-		await store.createSubject( newSubject( { id: id.text } ), 7, [] );
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 1 } ), [] );
+		await store.createSubject( newSubjectOf( newSubject( { id: id.text } ) ), 7, [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 1 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 50 ] );
 	} );
@@ -462,8 +464,8 @@ describe( 'SubjectStore base revision of an update', () => {
 		repository.updateSubject.mockReset().mockResolvedValue( { subjectId: id, subject: null, schema: null, revisionId: 42, changed: true } );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41, 42 ] );
 	} );
@@ -473,8 +475,8 @@ describe( 'SubjectStore base revision of an update', () => {
 		repository.updateSubject.mockResolvedValue( { ...writeResult( newSubject( { id: id.text, revisionId: 42 } ) ), changed: false } );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41, 41 ] );
 	} );
@@ -483,7 +485,7 @@ describe( 'SubjectStore base revision of an update', () => {
 		repositoryWritingRevisions( 42 );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, label: 'Mine', revisionId: 41 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, label: 'Mine', revisionId: 41 } ).edit(), [] );
 
 		expect( store.writtenSubject( id )?.getRevisionId() ).toBe( 42 );
 	} );
@@ -491,7 +493,7 @@ describe( 'SubjectStore base revision of an update', () => {
 	it( 'gives no written Subject once a read replaced what the write stored', async () => {
 		repositoryWritingRevisions( 42 );
 		const store = useSubjectStore();
-		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
 		store.setSubject( newSubject( { id: id.text, revisionId: 43 } ) );
 
@@ -501,7 +503,33 @@ describe( 'SubjectStore base revision of an update', () => {
 	it( 'refuses an update based on no revision, writing nothing', async () => {
 		const repository = repositoryWritingRevisions();
 
-		await expect( useSubjectStore().updateSubject( newSubject( { id: id.text } ), [] ) ).rejects.toThrow();
+		await expect( useSubjectStore().updateSubject( newSubject( { id: id.text } ).edit(), [] ) ).rejects.toThrow();
+		expect( repository.updateSubject ).not.toHaveBeenCalled();
+	} );
+
+	it( 'refuses an update that leaves its base revision out, writing nothing', async () => {
+		const repository = repositoryWritingRevisions();
+		const withoutBase = { id, label: null, statements: new StatementList( [] ) } as unknown as SubjectEdit;
+
+		await expect( useSubjectStore().updateSubject( withoutBase, [] ) ).rejects.toThrow();
+		expect( repository.updateSubject ).not.toHaveBeenCalled();
+	} );
+
+	// Sent without one, the write would store the Subject with no label.
+	it( 'refuses an update that leaves its label out, writing nothing', async () => {
+		const repository = repositoryWritingRevisions();
+		const withoutLabel = { id, baseRevisionId: 41, statements: new StatementList( [] ) } as unknown as SubjectEdit;
+
+		await expect( useSubjectStore().updateSubject( withoutLabel, [] ) ).rejects.toThrow();
+		expect( repository.updateSubject ).not.toHaveBeenCalled();
+	} );
+
+	it( 'refuses a Subject handed over in place of an edit, writing nothing', async () => {
+		const repository = repositoryWritingRevisions();
+		useSubjectStore().recordWriteResult( writeResult( newSubject( { id: id.text, revisionId: 41 } ) ) as unknown as SubjectWriteResult, 0 );
+
+		await expect( useSubjectStore().updateSubject( newSubject( { id: id.text } ) as unknown as SubjectEdit, [] ) )
+			.rejects.toThrow( 'SubjectEdit' );
 		expect( repository.updateSubject ).not.toHaveBeenCalled();
 	} );
 
@@ -534,7 +562,7 @@ describe( 'SubjectStore write results', () => {
 		} );
 		const store = useSubjectStore();
 
-		await store.updateSubject( sent, [] );
+		await store.updateSubject( sent.edit(), [] );
 
 		expect( store.getSubject( id ) ).toStrictEqual( canonical );
 	} );
@@ -546,7 +574,7 @@ describe( 'SubjectStore write results', () => {
 		} );
 		const subjectStore = useSubjectStore();
 
-		await subjectStore.updateSubject( newSubject( { id: id.text, revisionId: 1 } ), [] );
+		await subjectStore.updateSubject( newSubject( { id: id.text, revisionId: 1 } ).edit(), [] );
 
 		expect( useSchemaStore().getSchema( 'Person' ) ).toStrictEqual( schema );
 	} );
@@ -556,7 +584,7 @@ describe( 'SubjectStore write results', () => {
 			updateSubject: vi.fn().mockResolvedValue( { ...writeResult( newSubject( { id: id.text } ) ), changed } ),
 		} );
 
-		expect( await useSubjectStore().updateSubject( newSubject( { id: id.text, revisionId: 1 } ), [] ) ).toBe( changed );
+		expect( await useSubjectStore().updateSubject( newSubject( { id: id.text, revisionId: 1 } ).edit(), [] ) ).toBe( changed );
 	} );
 
 	it( 'discards the bundled Schema when a Schema mutation landed while the save was in flight', async () => {
@@ -576,7 +604,7 @@ describe( 'SubjectStore write results', () => {
 		const subjectStore = useSubjectStore();
 		const schemaStore = useSchemaStore();
 
-		const request = subjectStore.updateSubject( newSubject( { id: id.text, revisionId: 1 } ), [] );
+		const request = subjectStore.updateSubject( newSubject( { id: id.text, revisionId: 1 } ).edit(), [] );
 		await schemaStore.saveSchema( savedElsewhere );
 		resolveUpdate( writeResult( newSubject( { id: id.text } ), bundled ) );
 		await request;
@@ -588,7 +616,7 @@ describe( 'SubjectStore write results', () => {
 		const createMainSubject = vi.fn().mockResolvedValue( writeResult( newSubject( { id: id.text } ) ) );
 		withWritingRepository( { createMainSubject } );
 
-		await useSubjectStore().createMainSubject( 7, null, 'Person', new StatementList( [] ), [], 'why', id );
+		await useSubjectStore().createMainSubject( { id, schemaName: 'Person', label: null, statements: new StatementList( [] ) }, 7, [], 'why' );
 
 		expect( callsOf( { createMainSubject }, 'createMainSubject' ) ).toContainEqual(
 			expect.objectContaining( { pageId: 7, label: null, schemaName: 'Person', dependentSubjects: [], comment: 'why', id } ),
@@ -602,7 +630,7 @@ describe( 'SubjectStore write results', () => {
 		} );
 		const store = useSubjectStore();
 
-		const returnedId = await store.createMainSubject( 7, 'as typed', 'Person', new StatementList( [] ), [] );
+		const returnedId = await store.createMainSubject( { schemaName: 'Person', label: 'as typed', statements: new StatementList( [] ) }, 7, [] );
 
 		expect( returnedId ).toStrictEqual( id );
 		expect( store.getSubject( id ) ).toStrictEqual( created );
@@ -616,7 +644,7 @@ describe( 'SubjectStore write results', () => {
 		const store = useSubjectStore();
 		store.setSubject( seeded );
 
-		await store.updateSubject( newSubject( { id: id.text, label: 'as typed', revisionId: 1 } ), [] );
+		await store.updateSubject( newSubject( { id: id.text, label: 'as typed', revisionId: 1 } ).edit(), [] );
 
 		expect( store.getSubject( id ) ).toStrictEqual( seeded );
 	} );
@@ -631,7 +659,7 @@ describe( 'SubjectStore write results', () => {
 		} );
 		const store = useSubjectStore();
 
-		const result = await store.createSubjectPage( 'as typed', 'Person', new StatementList( [] ), [] );
+		const result = await store.createSubjectPage( { schemaName: 'Person', label: 'as typed', statements: new StatementList( [] ) }, [] );
 
 		expect( result.subjectId ).toStrictEqual( id );
 		expect( result.pageTitle ).toBe( 'As Persisted' );
@@ -645,7 +673,7 @@ describe( 'SubjectStore write results', () => {
 		} );
 		const store = useSubjectStore();
 
-		await store.createOtherSubject( 7, 'as typed', 'Person', new StatementList( [] ), [] );
+		await store.createOtherSubject( { schemaName: 'Person', label: 'as typed', statements: new StatementList( [] ) }, 7, [] );
 
 		expect( store.getSubject( id ) ).toStrictEqual( created );
 	} );
@@ -882,13 +910,13 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 	it( 'sends the Dependent Subjects along with the Subject it writes', async () => {
 		const repository = repositoryAnswering( pageHolding( host, birth ) );
 
-		await useSubjectStore().updateSubject( host, [ birth ], 'why' );
+		await useSubjectStore().updateSubject( host.edit(), dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( callsOf( repository, 'updateSubject' ) ).toContainEqual( expect.objectContaining( {
 			id: host.getId(),
 			label: 'Pablo Picasso',
 			statements: host.getStatements(),
-			dependentSubjects: [ birth ],
+			dependentSubjects: dependentSubjectsOf( [ birth ] ),
 			comment: 'why',
 		} ) );
 	} );
@@ -897,7 +925,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		repositoryAnswering( pageHolding( host, birth ) );
 		const store = useSubjectStore();
 
-		await store.updateSubject( host, [ birth ], 'why' );
+		await store.updateSubject( host.edit(), dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( store.findSubject( birth.getId() ) ).toStrictEqual( birth );
 	} );
@@ -907,7 +935,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		const store = useSubjectStore();
 		store.setSubject( name );
 
-		await store.updateSubject( host, [], 'why' );
+		await store.updateSubject( host.edit(), [], 'why' );
 
 		expect( store.findSubject( name.getId() ) ).toBeUndefined();
 	} );
@@ -918,7 +946,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		const store = useSubjectStore();
 		store.setSubject( elsewhere );
 
-		await store.updateSubject( host, [], 'why' );
+		await store.updateSubject( host.edit(), [], 'why' );
 
 		expect( store.findSubject( elsewhere.getId() ) ).toStrictEqual( elsewhere );
 	} );
@@ -929,7 +957,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		store.pageSubjects = new PageSubjects( pageId, host.getId(), [ host, name ] );
 		store.setSubject( name );
 
-		await store.updateSubject( host, [ birth ], 'why' );
+		await store.updateSubject( host.edit(), dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( store.pageSubjects?.getSubjects() ).toEqual( [ host, birth ] );
 	} );
@@ -939,7 +967,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		const store = useSubjectStore();
 		store.pageSubjects = new PageSubjects( otherPageId, null, [] );
 
-		await store.updateSubject( host, [ birth ], 'why' );
+		await store.updateSubject( host.edit(), dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( store.pageSubjects?.getPageId() ).toBe( otherPageId );
 	} );
@@ -951,7 +979,7 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 			getPageSubjects: vi.fn().mockRejectedValue( new Error( 'read failed' ) ),
 		} );
 
-		await expect( useSubjectStore().updateSubject( host, [ birth ], 'why' ) ).resolves.toBe( true );
+		await expect( useSubjectStore().updateSubject( host.edit(), dependentSubjectsOf( [ birth ] ), 'why' ) ).resolves.toBe( true );
 	} );
 
 	it( 'creates a Subject on a page of its own together with its Dependent Subjects, and reads that page', async () => {
@@ -962,13 +990,13 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		};
 		withSubjectRepository( repository );
 
-		await useSubjectStore().createSubject( host, pageId, [ birth ], 'why' );
+		await useSubjectStore().createSubject( newSubjectOf( host ), pageId, dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( callsOf( repository, 'createSubjectPage' ) ).toContainEqual( expect.objectContaining( {
 			label: 'Pablo Picasso',
 			schemaName: 'TestSchema',
 			statements: host.getStatements(),
-			dependentSubjects: [ birth ],
+			dependentSubjects: dependentSubjectsOf( [ birth ] ),
 			comment: 'why',
 			pageTitle: undefined,
 			id: host.getId(),
@@ -984,9 +1012,9 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		};
 		withSubjectRepository( repository );
 
-		await useSubjectStore().createSubject( host, pageId, [ birth ], 'why' );
+		await useSubjectStore().createSubject( newSubjectOf( host ), pageId, dependentSubjectsOf( [ birth ] ), 'why' );
 
-		expect( callsOf( repository, 'createOtherSubject' )[ 0 ].dependentSubjects ).toEqual( [ birth ] );
+		expect( callsOf( repository, 'createOtherSubject' )[ 0 ].dependentSubjects ).toEqual( dependentSubjectsOf( [ birth ] ) );
 		expect( useSubjectStore().findSubject( birth.getId() ) ).toStrictEqual( birth );
 	} );
 
@@ -997,14 +1025,14 @@ describe( 'SubjectStore writes of a Host Subject', () => {
 		};
 		withSubjectRepository( repository );
 
-		await useSubjectStore().createMainSubject( pageId, 'Pablo Picasso', 'TestSchema', host.getStatements(), [ birth ], 'why', host.getId() );
+		await useSubjectStore().createMainSubject( newSubjectOf( host ), pageId, dependentSubjectsOf( [ birth ] ), 'why' );
 
 		expect( callsOf( repository, 'createMainSubject' ) ).toContainEqual( expect.objectContaining( {
 			pageId,
 			label: 'Pablo Picasso',
 			schemaName: 'TestSchema',
 			statements: host.getStatements(),
-			dependentSubjects: [ birth ],
+			dependentSubjects: dependentSubjectsOf( [ birth ] ),
 			comment: 'why',
 			id: host.getId(),
 		} ) );

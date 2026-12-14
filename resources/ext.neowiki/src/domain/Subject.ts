@@ -5,6 +5,7 @@ import type { PageIdentifiers } from '@/domain/PageIdentifiers';
 import type { PropertyName } from '@/domain/PropertyDefinition';
 import type { Value } from '@/domain/Value';
 import type { HostSubject } from '@/domain/HostSubject';
+import type { SubjectEdit } from '@/domain/SubjectEdit';
 
 export class Subject {
 
@@ -27,6 +28,19 @@ export class Subject {
 
 	public getId(): SubjectId {
 		return this.id;
+	}
+
+	/**
+	 * The edit of this Subject with the changes given, based on the revision it was read at, so a Subject to edit is
+	 * read with getSubjectForEditing(). A field left out keeps the Subject's value; a label of null removes it.
+	 */
+	public edit( changes: { label?: string | null; statements?: StatementList } = {} ): SubjectEdit {
+		return {
+			id: this.id,
+			baseRevisionId: this.revisionId,
+			label: changes.label === undefined ? this.label : changes.label,
+			statements: changes.statements ?? this.statements,
+		};
 	}
 
 	/**

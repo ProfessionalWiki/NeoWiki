@@ -78,7 +78,8 @@ import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import { schemaNameToShow, subjectSchemaDisplayName } from '@/presentation/schemaNameToShow.ts';
 import { subjectDisplayName } from '@/presentation/subjectDisplayName.ts';
 import { propertyDisplayName } from '@/presentation/propertyDisplayName.ts';
-import { useSubjectStore, type DependentSubjects } from '@/stores/SubjectStore.ts';
+import { useSubjectStore } from '@/stores/SubjectStore.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { CdxButton, CdxIcon } from '@wikimedia/codex';
 import { cdxIconEdit } from '@wikimedia/codex-icons';
 import { resolveDisplayProperties, type ResolvedProperty } from '@/domain/resolveDisplayProperties.ts';
@@ -101,13 +102,13 @@ const subject = computed( () => subjectStore.getSubject( props.subjectId ) );
 const schema = computed( () => schemaStore.getSchema( subject.value.getSchemaName() ) );
 
 const handleSaveSubject = async (
-	updatedSubject: Subject,
+	edit: SubjectEdit,
 	dependentSubjects: DependentSubjects,
 	comment: string
-): Promise<boolean> => subjectStore.updateSubject( updatedSubject, dependentSubjects, comment );
+): Promise<boolean> => subjectStore.updateSubject( edit, dependentSubjects, comment );
 
 const handleCreateSubject = async (
-	subject: Subject,
+	subject: NewSubject,
 	pageId: number,
 	dependentSubjects: DependentSubjects,
 	comment: string

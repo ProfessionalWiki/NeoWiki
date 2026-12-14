@@ -233,7 +233,8 @@ import { cdxIconArrowPrevious } from '@wikimedia/codex-icons';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import type { ValidationMessages, ValidationStatusType } from '@wikimedia/codex';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
-import type { CreatedSubjectPage, DependentSubjects, SubjectCreatorTarget } from '@/stores/SubjectStore.ts';
+import type { CreatedSubjectPage, SubjectCreatorTarget } from '@/stores/SubjectStore.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { normalizeSchemaName, useSchemaStore } from '@/stores/SchemaStore.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { StatementList } from '@/domain/StatementList.ts';
@@ -864,8 +865,8 @@ function answeredPageId(): number | null {
  */
 const writtenRoot = shallowRef<{ subjectId: SubjectId; pageId: number | null; pageTitle: string | null } | null>( null );
 
-async function handleCreate( subject: Subject, pageId: number, dependentSubjects: DependentSubjects, comment: string ): Promise<void> {
-	if ( subject.getId().text === rootSubject.value?.getId().text ) {
+async function handleCreate( subject: Required<NewSubject>, pageId: number, dependentSubjects: DependentSubjects, comment: string ): Promise<void> {
+	if ( subject.id.text === rootSubject.value?.getId().text ) {
 		try {
 			await writeRootSubject( subject, dependentSubjects, comment );
 		} catch ( error ) {
@@ -899,14 +900,7 @@ function refusalOfGivenId( error: unknown ): unknown {
 	return new Error( mw.msg( 'neowiki-subject-creator-id-in-use', givenSubjectId.value.text ) );
 }
 
-async function writeRootSubject( subject: Subject, dependentSubjects: DependentSubjects, comment: string ): Promise<void> {
-	// A save that stopped part way has created it already, and the answer it got says where. Creating
-	// it again would be refused: its id, and any page title it was given, are taken now.
-	if ( writtenRoot.value !== null ) {
-		await subjectStore.updateSubject( asWrittenRoot( subject, writtenRoot.value ), dependentSubjects, comment );
-		return;
-	}
-
+async function writeRootSubject( subject: Required<NewSubject>, dependentSubjects: DependentSubjects, comment: string ): Promise<void> {
 	// The whole answer, read before the first await. The footer is frozen while the writes are
 	// out, but the guarantee is this one: the page a write lands on, and the page the dialog then
 	// says it landed on, are read once and cannot drift apart across the awaits below.
@@ -917,10 +911,6 @@ async function writeRootSubject( subject: Subject, dependentSubjects: DependentS
 		pageTitle: pageChoice.value === 'thisPage' ? null : chosenPage.value?.title ?? null,
 		besideMainSubject: targetHasMainSubject.value
 	};
-
-	const label = subject.getLabel();
-	const schemaName = subject.getSchemaName();
-	const statements = subject.getStatements();
 
 	if ( answer.goingTo === 'newPage' ) {
 		const created = await createOnNewPage( subject, dependentSubjects, comment, answer.title );
@@ -936,29 +926,10 @@ async function writeRootSubject( subject: Subject, dependentSubjects: DependentS
 	}
 
 	const subjectId = answer.besideMainSubject ?
-		await createBesideMainSubject( pageId, label, schemaName, statements, dependentSubjects, comment, subject.getId() ) :
-		await subjectStore.createMainSubject( pageId, label, schemaName, statements, dependentSubjects, comment, subject.getId() );
+		await createBesideMainSubject( pageId, subject, dependentSubjects, comment ) :
+		await subjectStore.createMainSubject( subject, pageId, dependentSubjects, comment );
 
 	writtenRoot.value = { subjectId, pageId, pageTitle: answer.pageTitle };
-}
-
-/**
- * The Subject as it now stands, placed where the first pass created it, for a second pass over
- * that root.
- */
-function asWrittenRoot( subject: Subject, written: { subjectId: SubjectId; pageId: number | null; pageTitle: string | null } ): Subject {
-	return new Subject(
-		written.subjectId,
-		subject.getLabel(),
-		subject.getDisplayName(),
-		subject.hasGeneratedDisplayName(),
-		subject.getSchemaName(),
-		subject.getStatements(),
-		new PageIdentifiers( written.pageId ?? 0, written.pageTitle ?? '' ),
-		subject.getHostSubject(),
-		subject.getSchemaLabels(),
-		subject.getRevisionId()
-	);
 }
 
 /**
@@ -969,18 +940,15 @@ function asWrittenRoot( subject: Subject, written: { subjectId: SubjectId; pageI
  */
 async function createBesideMainSubject(
 	pageId: number,
-	label: string | null,
-	schemaName: string,
-	statements: StatementList,
+	subject: Required<NewSubject>,
 	dependentSubjects: DependentSubjects,
-	comment: string,
-	id: SubjectId
+	comment: string
 ): Promise<SubjectId> {
 	try {
-		return await subjectStore.createOtherSubject( pageId, label, schemaName, statements, dependentSubjects, comment, id );
+		return await subjectStore.createOtherSubject( subject, pageId, dependentSubjects, comment );
 	} catch ( error ) {
 		if ( error instanceof SubjectIdInUseError && givenSubjectId.value === undefined ) {
-			return id;
+			return subject.id;
 		}
 
 		throw error;
@@ -992,13 +960,13 @@ async function createBesideMainSubject(
  * the save as a refusal the dialog says itself: the writes stop there, with no toast to repeat it.
  */
 async function createOnNewPage(
-	subject: Subject,
+	subject: NewSubject,
 	dependentSubjects: DependentSubjects,
 	comment: string,
 	title: string | null
 ): Promise<CreatedSubjectPage> {
 	if ( isSubjectFirst() ) {
-		return await subjectStore.createSubjectOnOwnPage( subject, dependentSubjects, comment );
+		return await subjectStore.createSubjectPage( subject, dependentSubjects, comment );
 	}
 
 	// Re-decided on each attempt, so a title given since the last one clears what it answered.
@@ -1011,15 +979,7 @@ async function createOnNewPage(
 	}
 
 	try {
-		return await subjectStore.createSubjectPage(
-			subject.getLabel(),
-			subject.getSchemaName(),
-			subject.getStatements(),
-			dependentSubjects,
-			comment,
-			title,
-			subject.getId()
-		);
+		return await subjectStore.createSubjectPage( subject, dependentSubjects, comment, title );
 	} catch ( error ) {
 		if ( error instanceof PageTitleTakenError ) {
 			// A caller that fixed a new page leaves only its title to change: that page is no answer.
@@ -1047,9 +1007,10 @@ watch( pageTitle, () => {
 	pageTitleError.value = null;
 } );
 
-// A Subject the user drilled into from a relation exists already, so the editor updates it.
-async function handleSaveExisting( subject: Subject, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
-	return subjectStore.updateSubject( subject, dependentSubjects, comment );
+// A Subject the wiki holds already, drilled into from a relation or the root once an earlier pass of
+// the save created it, is updated.
+async function handleSaveExisting( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
+	return subjectStore.updateSubject( edit, dependentSubjects, comment );
 }
 
 async function handleSchemaSave( updatedSchema: Schema, comment: string ): Promise<void> {

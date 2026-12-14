@@ -20,6 +20,7 @@ import { type SchemaReference, schemaReferenceName } from '@/domain/SchemaRefere
 import { SchemaDeserializer } from '@/persistence/SchemaDeserializer';
 import type { HttpClient } from '@/infrastructure/HttpClient/HttpClient';
 import type { Subject } from '@/domain/Subject';
+import type { DependentSubjects } from '@/domain/SubjectEdit';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
@@ -52,16 +53,16 @@ async function throwOn422IfPossible( response: Response ): Promise<void> {
 	throw new ValidationFailedError( violations );
 }
 
-function dependentSubjectsField( subjects: readonly Subject[] ): { dependentSubjects?: Record<string, unknown>[] } {
+function dependentSubjectsField( subjects: DependentSubjects ): { dependentSubjects?: Record<string, unknown>[] } {
 	if ( subjects.length === 0 ) {
 		return {};
 	}
 
 	return {
 		dependentSubjects: subjects.map( ( subject ) => ( {
-			id: subject.getId().text,
-			schema: subject.getSchemaName(),
-			statements: statementsToJson( subject.getStatements() ),
+			id: subject.id.text,
+			schema: subject.schemaName,
+			statements: statementsToJson( subject.statements ),
 		} ) ),
 	};
 }
@@ -307,7 +308,7 @@ export class RestSubjectRepository implements SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		id?: SubjectId,
 	): Promise<SubjectWriteResult> {
@@ -339,7 +340,7 @@ export class RestSubjectRepository implements SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		id?: SubjectId,
 	): Promise<SubjectWriteResult> {
@@ -374,7 +375,7 @@ export class RestSubjectRepository implements SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		pageTitle?: string,
 		id?: SubjectId,
@@ -455,7 +456,7 @@ export class RestSubjectRepository implements SubjectRepository {
 		baseRevisionId: number,
 		label: string | null,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 	): Promise<SubjectUpdateResult> {
 		const response = await this.httpClient.put(

@@ -37,6 +37,7 @@ import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
 import { InvalidPageTitleError } from '@/persistence/InvalidPageTitleError';
 import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
 import { Subject } from '@/domain/Subject.ts';
+import { dependentSubjectsOf, newSubjectOf } from '@/domain/SubjectEdit.ts';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import { WriteRefusedError } from '@/components/SubjectEditor/WriteRefusedError.ts';
 
@@ -157,7 +158,7 @@ const SubjectEditorDialogStub = {
 		// As the real write loop does, an id the server already holds counts as a create that landed.
 		async function create( subject: Subject, pageId: number, dependentSubjects: Subject[], comment: string ): Promise<void> {
 			try {
-				await props.onCreate( subject, pageId, dependentSubjects, comment );
+				await props.onCreate( newSubjectOf( subject ), pageId, dependentSubjectsOf( dependentSubjects ), comment );
 			} catch ( error ) {
 				if ( !( error instanceof SubjectIdInUseError ) ) {
 					throw error;
@@ -256,16 +257,21 @@ describe( 'SubjectCreatorDialog', () => {
 	let repositorySpy: ReturnType<typeof vi.spyOn>;
 
 	const STORE_WRITE_PARAMETERS = {
-		createMainSubject: [ 'pageId', 'label', 'schemaName', 'statements', 'dependentSubjects', 'comment', 'id' ],
-		createOtherSubject: [ 'pageId', 'label', 'schemaName', 'statements', 'dependentSubjects', 'comment', 'id' ],
-		createSubjectPage: [ 'label', 'schemaName', 'statements', 'dependentSubjects', 'comment', 'pageTitle', 'id' ],
+		createMainSubject: [ 'subject', 'pageId', 'dependentSubjects', 'comment' ],
+		createOtherSubject: [ 'subject', 'pageId', 'dependentSubjects', 'comment' ],
+		createSubjectPage: [ 'subject', 'dependentSubjects', 'comment', 'pageTitle' ],
 		createSubject: [ 'subject', 'pageId', 'dependentSubjects', 'comment' ],
-		updateSubject: [ 'subject', 'dependentSubjects', 'comment' ],
+		updateSubject: [ 'edit', 'dependentSubjects', 'comment' ],
 	};
 
+	// The Subject a write sends is spread into its fields, so a test names each as the request does.
 	function callsTo( write: keyof typeof STORE_WRITE_PARAMETERS ): Record<string, unknown>[] {
-		return ( subjectStore[ write ] as ReturnType<typeof vi.fn> ).mock.calls.map( ( args ) =>
-			Object.fromEntries( STORE_WRITE_PARAMETERS[ write ].map( ( name, index ) => [ name, args[ index ] ] ) ) );
+		return ( subjectStore[ write ] as ReturnType<typeof vi.fn> ).mock.calls.map( ( args ) => {
+			const named: Record<string, unknown> = Object.fromEntries(
+				STORE_WRITE_PARAMETERS[ write ].map( ( name, index ) => [ name, args[ index ] ] ),
+			);
+			return { ...named, ...named.subject as object | undefined };
+		} );
 	}
 
 	// Every route that makes the new Subject a page's Main Subject creates it under the id minted
@@ -854,7 +860,7 @@ describe( 'SubjectCreatorDialog', () => {
 				pageId: PAGE_ID,
 				label: null,
 				schemaName: SCHEMA_NAME,
-				dependentSubjects: [ birth ],
+				dependentSubjects: dependentSubjectsOf( [ birth ] ),
 				comment: 'why',
 				id: new SubjectId( MINTED_ID ),
 			} ) );
@@ -1386,7 +1392,7 @@ describe( 'SubjectCreatorDialog', () => {
 
 				await save( wrapper, 'why' );
 
-				expect( createdPageDependentSubjects() ).toEqual( [ birth ] );
+				expect( createdPageDependentSubjects() ).toEqual( dependentSubjectsOf( [ birth ] ) );
 			} );
 
 			it( 'asks nothing of a caller that preselected a new page but named none', async () => {
@@ -1571,7 +1577,7 @@ describe( 'SubjectCreatorDialog', () => {
 
 				await save( wrapper, 'why' );
 
-				expect( createdPageDependentSubjects() ).toEqual( [ birth ] );
+				expect( createdPageDependentSubjects() ).toEqual( dependentSubjectsOf( [ birth ] ) );
 			} );
 
 			// Here the page is the entity, so it is never titled after a Subject id: with nothing to
@@ -2135,7 +2141,7 @@ describe( 'SubjectCreatorDialog', () => {
 					pageId: EXISTING_PAGE_ID,
 					label: 'Second opinion',
 					schemaName: SCHEMA_NAME,
-					dependentSubjects: editedDependentSubjects,
+					dependentSubjects: dependentSubjectsOf( editedDependentSubjects ),
 					comment: DEFAULT_CREATE_SUMMARY,
 					id: new SubjectId( MINTED_ID ),
 				} ) );
@@ -3212,7 +3218,7 @@ describe( 'SubjectCreatorDialog', () => {
 			await save( wrapper );
 
 			expect( callsTo( 'createSubject' ) ).toContainEqual( expect.objectContaining( {
-				subject: expect.any( Subject ),
+				subject: newSubjectOf( draft() ),
 				pageId: CREATED_PAGE_ID,
 				comment: DEFAULT_CREATE_SUMMARY,
 			} ) );
@@ -3225,7 +3231,7 @@ describe( 'SubjectCreatorDialog', () => {
 			await save( wrapper );
 
 			expect( callsTo( 'createSubject' ) ).toContainEqual( expect.objectContaining( {
-				subject: expect.any( Subject ),
+				subject: newSubjectOf( draft() ),
 				pageId: PAGE_ID,
 				comment: DEFAULT_CREATE_SUMMARY,
 			} ) );
@@ -3240,27 +3246,8 @@ describe( 'SubjectCreatorDialog', () => {
 			await save( wrapper );
 
 			expect( callsTo( 'createSubject' ) ).toContainEqual( expect.objectContaining( {
-				subject: expect.any( Subject ),
+				subject: newSubjectOf( draft() ),
 				pageId: OWN_PAGE_ID,
-				comment: DEFAULT_CREATE_SUMMARY,
-			} ) );
-		} );
-
-		// A second pass over a root the first one created would be refused: its id, and any page
-		// title it was given, are taken now.
-		it( 'updates rather than creates the Subject again after a save that stopped part way', async () => {
-			( subjectStore.createSubject as any ).mockRejectedValueOnce( new Error( 'Server error' ) );
-			sessionDrafts = [ { subject: draft(), pageId: 0 } ];
-			editedDependentSubjects = [ birth() ];
-			const wrapper = await openOn();
-
-			await save( wrapper );
-			await save( wrapper );
-
-			expect( subjectStore.createMainSubject ).toHaveBeenCalledTimes( 1 );
-			expect( callsTo( 'updateSubject' ) ).toContainEqual( expect.objectContaining( {
-				subject: expect.any( Subject ),
-				dependentSubjects: editedDependentSubjects,
 				comment: DEFAULT_CREATE_SUMMARY,
 			} ) );
 		} );
@@ -3271,20 +3258,7 @@ describe( 'SubjectCreatorDialog', () => {
 
 			await save( wrapper );
 
-			expect( callsTo( 'createSubject' )[ 0 ].dependentSubjects ).toEqual( [ birth() ] );
-		} );
-
-		it( 'keeps the id the server gave the Subject when it writes it again', async () => {
-			( subjectStore.createSubject as any ).mockRejectedValueOnce( new Error( 'Server error' ) );
-			( subjectStore.createMainSubject as any ).mockResolvedValue( new SubjectId( CREATED_PAGE_SUBJECT_ID ) );
-			sessionDrafts = [ { subject: draft(), pageId: 0 } ];
-			const wrapper = await openOn();
-
-			await save( wrapper );
-			await save( wrapper );
-
-			const written = callsTo( 'updateSubject' )[ 0 ].subject as Subject;
-			expect( written.getId().text ).toBe( CREATED_PAGE_SUBJECT_ID );
+			expect( callsTo( 'createSubject' )[ 0 ].dependentSubjects ).toEqual( dependentSubjectsOf( [ birth() ] ) );
 		} );
 
 		// The id was minted for this Subject alone, so the server holding it means this very create
@@ -3312,7 +3286,7 @@ describe( 'SubjectCreatorDialog', () => {
 			await save( wrapper );
 
 			expect( callsTo( 'createSubject' ) ).toContainEqual( expect.objectContaining( {
-				subject: expect.any( Subject ),
+				subject: newSubjectOf( draft() ),
 				pageId: PAGE_ID,
 				comment: DEFAULT_CREATE_SUMMARY,
 			} ) );

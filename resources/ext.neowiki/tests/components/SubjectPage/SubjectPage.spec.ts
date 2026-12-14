@@ -14,6 +14,7 @@ import { CdxDialogStub, createI18nMock, setupMwMock } from '../../VueTestHelpers
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { Subject } from '@/domain/Subject.ts';
+import { dependentSubjectsOf, newSubjectOf } from '@/domain/SubjectEdit.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { StatementList } from '@/domain/StatementList.ts';
@@ -1070,10 +1071,10 @@ describe( 'SubjectPage', () => {
 			getSubjectWithReferencedSubjectsMock.mockClear();
 
 			const dependent = subject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth' } );
-			await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( freshSubject, [ dependent ], 'a comment' );
+			await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( freshSubject.edit(), dependentSubjectsOf( [ dependent ] ), 'a comment' );
 			await flushPromises();
 
-			expect( updateSubject ).toHaveBeenCalledWith( freshSubject, [ dependent ], 'a comment' );
+			expect( updateSubject ).toHaveBeenCalledWith( freshSubject.edit(), dependentSubjectsOf( [ dependent ] ), 'a comment' );
 			expect( getSubjectWithReferencedSubjectsMock ).toHaveBeenCalledTimes( 1 );
 		} );
 
@@ -1090,10 +1091,10 @@ describe( 'SubjectPage', () => {
 
 			const onCreate = wrapper.findComponent( SubjectEditorDialog ).props( 'onCreate' );
 			const dependent = subject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth' } );
-			await onCreate!( created, REFERENCED_PAGE_ID, [ dependent ], 'a comment' );
+			await onCreate!( newSubjectOf( created ), REFERENCED_PAGE_ID, dependentSubjectsOf( [ dependent ] ), 'a comment' );
 			await flushPromises();
 
-			expect( createSubject ).toHaveBeenCalledWith( created, REFERENCED_PAGE_ID, [ dependent ], 'a comment' );
+			expect( createSubject ).toHaveBeenCalledWith( newSubjectOf( created ), REFERENCED_PAGE_ID, dependentSubjectsOf( [ dependent ] ), 'a comment' );
 			expect( getSubjectWithReferencedSubjectsMock ).not.toHaveBeenCalled();
 		} );
 
@@ -1107,7 +1108,7 @@ describe( 'SubjectPage', () => {
 			await openEditorOn( wrapper.find( EDIT_CONTROL ) );
 			getSubjectWithReferencedSubjectsMock.mockRejectedValue( new SubjectNotFoundError( SUBJECT_ID ) );
 
-			await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( freshSubject, [], 'a comment' );
+			await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( freshSubject.edit(), [], 'a comment' );
 			await flushPromises();
 
 			expect( wrapper.find( `${ REQUESTED_ROW } ${ ROW_LABEL }` ).text() ).toBe( 'ACME Inc' );

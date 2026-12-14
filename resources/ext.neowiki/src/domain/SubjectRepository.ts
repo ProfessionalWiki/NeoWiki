@@ -3,6 +3,7 @@ import type { StatementList } from '@/domain/StatementList';
 import type { Schema, SchemaName } from '@/domain/Schema';
 import { PageSubjects } from '@/domain/PageSubjects';
 import { Subject } from '@/domain/Subject';
+import type { DependentSubjects } from '@/domain/SubjectEdit';
 import { PageIdentifiers } from '@/domain/PageIdentifiers';
 import type { DeserializedPageSubjects } from '@/persistence/PageSubjectsDeserializer';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -113,7 +114,7 @@ export interface SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		id?: SubjectId
 	): Promise<SubjectWriteResult>;
@@ -128,7 +129,7 @@ export interface SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		id?: SubjectId
 	): Promise<SubjectWriteResult>;
@@ -147,7 +148,7 @@ export interface SubjectRepository {
 		label: string | null,
 		schemaName: SchemaName,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string,
 		pageTitle?: string,
 		id?: SubjectId
@@ -171,7 +172,7 @@ export interface SubjectRepository {
 		baseRevisionId: number,
 		label: string | null,
 		statements: StatementList,
-		dependentSubjects: readonly Subject[],
+		dependentSubjects: DependentSubjects,
 		comment?: string
 	): Promise<SubjectUpdateResult>;
 
@@ -253,15 +254,15 @@ export class StubSubjectRepository implements SubjectRepository {
 		return Promise.resolve();
 	}
 
-	public createMainSubject( pageId: number, label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: readonly Subject[], _comment?: string, id?: SubjectId ): Promise<SubjectWriteResult> {
+	public createMainSubject( pageId: number, label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: DependentSubjects, _comment?: string, id?: SubjectId ): Promise<SubjectWriteResult> {
 		return Promise.resolve( this.newWriteResult( id ?? new SubjectId( 's11111111111111' ), pageId, label, schemaName, statements, 1 ) );
 	}
 
-	public createOtherSubject( pageId: number, label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: readonly Subject[], _comment?: string, id?: SubjectId ): Promise<SubjectWriteResult> {
+	public createOtherSubject( pageId: number, label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: DependentSubjects, _comment?: string, id?: SubjectId ): Promise<SubjectWriteResult> {
 		return Promise.resolve( this.newWriteResult( id ?? new SubjectId( 's11111111111112' ), pageId, label, schemaName, statements, 1 ) );
 	}
 
-	public createSubjectPage( label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: readonly Subject[], _comment?: string, pageTitle?: string, id?: SubjectId ): Promise<SubjectPageWriteResult> {
+	public createSubjectPage( label: string | null, schemaName: string, statements: StatementList, _dependentSubjects: DependentSubjects, _comment?: string, pageTitle?: string, id?: SubjectId ): Promise<SubjectPageWriteResult> {
 		const createdId = id ?? new SubjectId( 's11111111111113' );
 
 		return Promise.resolve( {
@@ -275,7 +276,7 @@ export class StubSubjectRepository implements SubjectRepository {
 		return Promise.resolve( new SubjectId( 'smintedAAAAAAA1' ) );
 	}
 
-	public async updateSubject( id: SubjectId, baseRevisionId: number, label: string | null, statements: StatementList, _dependentSubjects: readonly Subject[], _comment?: string ): Promise<SubjectUpdateResult> {
+	public async updateSubject( id: SubjectId, baseRevisionId: number, label: string | null, statements: StatementList, _dependentSubjects: DependentSubjects, _comment?: string ): Promise<SubjectUpdateResult> {
 		const existing = await this.getSubject( id );
 
 		return { ...this.newWriteResult( id, 0, label, existing.getSchemaName(), statements, baseRevisionId + 1 ), changed: true };
