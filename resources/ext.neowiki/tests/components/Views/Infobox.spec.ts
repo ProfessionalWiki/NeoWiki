@@ -2,6 +2,7 @@ import { mount, VueWrapper, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Infobox from '@/components/Views/Infobox.vue';
 import { Subject } from '@/domain/Subject.ts';
+import type { DependentSubjects, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { StatementList } from '@/domain/StatementList.ts';
 import { Statement } from '@/domain/Statement.ts';
 import { createPropertyDefinitionFromJson, PropertyName } from '@/domain/PropertyDefinition.ts';
@@ -258,7 +259,7 @@ describe( 'Infobox', () => {
 		await wrapper.findComponent( { name: 'CdxButton', props: { 'aria-label': 'neowiki-infobox-edit-link' } } ).trigger( 'click' );
 		await flushPromises();
 
-		const changed = await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( mockSubject, [], 'a summary' );
+		const changed = await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( mockSubject.edit(), [], 'a summary' );
 
 		expect( changed ).toBe( false );
 	} );
@@ -332,8 +333,8 @@ describe( 'Infobox', () => {
 			await flushPromises();
 
 			const onSave = wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' ) as
-				( subject: Subject, dependentSubjects: Subject[] | null, comment: string ) => Promise<boolean | void>;
-			await onSave( clientCopy, null, 'summary' );
+				( edit: SubjectEdit, dependentSubjects: DependentSubjects | null, comment: string ) => Promise<boolean | void>;
+			await onSave( clientCopy.edit(), null, 'summary' );
 			await flushPromises();
 		}
 

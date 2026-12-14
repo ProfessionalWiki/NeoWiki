@@ -117,7 +117,8 @@
 <script setup lang="ts">
 import { computed, onMounted, provide, ref, shallowRef } from 'vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
-import { useSubjectStore, type DependentSubjects } from '@/stores/SubjectStore.ts';
+import { useSubjectStore } from '@/stores/SubjectStore.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useSubjectPermissions } from '@/composables/useSubjectPermissions.ts';
 import { subjectDisplayName } from '@/presentation/subjectDisplayName.ts';
@@ -423,8 +424,8 @@ function editSubject( edited: Subject ): void {
 
 // Re-read rather than patch: a save can add or drop relations, so the referenced Subjects below are
 // no longer the ones the page was built from.
-async function handleEditSave( updatedSubject: Subject, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
-	const changed = await subjectStore.updateSubject( updatedSubject, dependentSubjects, comment );
+async function handleEditSave( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
+	const changed = await subjectStore.updateSubject( edit, dependentSubjects, comment );
 	await reloadSubject();
 	return changed;
 }
@@ -432,7 +433,7 @@ async function handleEditSave( updatedSubject: Subject, dependentSubjects: Depen
 // No reload of its own: a created Subject always comes with the update that points at it, and that
 // goes through handleEditSave.
 async function handleEditCreate(
-	subject: Subject,
+	subject: NewSubject,
 	targetPageId: number,
 	dependentSubjects: DependentSubjects,
 	comment: string

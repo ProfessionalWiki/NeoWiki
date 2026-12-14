@@ -16,6 +16,7 @@ import { createPropertyDefinitionFromJson } from '@/domain/PropertyDefinition.ts
 import { TextType } from '@/domain/propertyTypes/Text.ts';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
 import SchemaEditorDialog from '@/components/SchemaEditor/SchemaEditorDialog.vue';
@@ -167,7 +168,7 @@ describe( 'SubjectEditorDialog', () => {
 	const mountComponent = (
 		canEditSchema: boolean,
 		stubs: Record<string, any>,
-		onSave?: ( subject: any, dependentSubjects: readonly Subject[], comment: string ) => Promise<boolean | void>,
+		onSave?: ( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ) => Promise<boolean | void>,
 		schema: Schema = mockSchema,
 		provide: Record<string, unknown> = {},
 		subject: Subject = mockSubject,
@@ -176,7 +177,7 @@ describe( 'SubjectEditorDialog', () => {
 		// Left out by every host that cannot create Subjects, which is what the dialog reads
 		// to decide whether the relation fields are offered creation at all.
 		onCreate: (
-			( subject: any, pageId: number, dependentSubjects: readonly Subject[], comment: string ) => Promise<void>
+			( subject: Required<NewSubject>, pageId: number, dependentSubjects: DependentSubjects, comment: string ) => Promise<void>
 		) | undefined = undefined,
 		extraProps: Record<string, unknown> = {},
 		slots: Record<string, string> = {},
@@ -231,7 +232,7 @@ describe( 'SubjectEditorDialog', () => {
 	} );
 
 	const HANDLER_PARAMETERS = {
-		save: [ 'subject', 'dependentSubjects', 'comment' ],
+		save: [ 'edit', 'dependentSubjects', 'comment' ],
 		create: [ 'subject', 'pageId', 'dependentSubjects', 'comment' ],
 	};
 
@@ -936,9 +937,9 @@ describe( 'SubjectEditorDialog', () => {
 
 			await saveAgain( wrapper );
 
-			const saved = onSave.mock.calls[ 1 ][ 0 ] as Subject;
-			expect( saved.getLabel() ).toBe( 'Their label' );
-			expect( saved.getRevisionId() ).toBe( 43 );
+			const saved = onSave.mock.calls[ 1 ][ 0 ] as SubjectEdit;
+			expect( saved.label ).toBe( 'Their label' );
+			expect( saved.baseRevisionId ).toBe( 43 );
 		} );
 
 		it( 'puts their changes into the form, ready to save, on Edit in the form', async () => {
@@ -1018,7 +1019,7 @@ describe( 'SubjectEditorDialog', () => {
 			await mountAndSaveIntoAConflict( { onSave } );
 
 			expect( onSave ).toHaveBeenCalledTimes( 2 );
-			expect( ( onSave.mock.calls[ 1 ][ 0 ] as Subject ).getRevisionId() ).toBe( 43 );
+			expect( ( onSave.mock.calls[ 1 ][ 0 ] as SubjectEdit ).baseRevisionId ).toBe( 43 );
 		} );
 
 		it( 'keeps a Dependent Subject added in the editor new once the choices go into the form', async () => {
@@ -1392,7 +1393,7 @@ describe( 'SubjectEditorDialog', () => {
 			await wrapper.findComponent( SummaryAction ).vm.$emit( 'save', '' );
 			await flushPromises();
 
-			expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBe( 'Renamed Subject' );
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBe( 'Renamed Subject' );
 		} );
 
 		it( 'trims the label on save', async () => {
@@ -1404,7 +1405,7 @@ describe( 'SubjectEditorDialog', () => {
 			await wrapper.findComponent( SummaryAction ).vm.$emit( 'save', '' );
 			await flushPromises();
 
-			expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBe( 'Renamed Subject' );
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBe( 'Renamed Subject' );
 		} );
 
 		it( 'saves without a label when the label is blanked', async () => {
@@ -1416,7 +1417,7 @@ describe( 'SubjectEditorDialog', () => {
 			await wrapper.findComponent( SummaryAction ).vm.$emit( 'save', '' );
 			await flushPromises();
 
-			expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBeNull();
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBeNull();
 		} );
 
 		// PUT replaces the whole Subject, so an untouched label has to be sent back verbatim.
@@ -1430,7 +1431,7 @@ describe( 'SubjectEditorDialog', () => {
 			await wrapper.findComponent( SummaryAction ).vm.$emit( 'save', '' );
 			await flushPromises();
 
-			expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBe( 'Test Subject' );
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBe( 'Test Subject' );
 		} );
 
 		it( 'keeps a label-less subject label-less when only a statement was edited', async () => {
@@ -1443,7 +1444,7 @@ describe( 'SubjectEditorDialog', () => {
 			await wrapper.findComponent( SummaryAction ).vm.$emit( 'save', '' );
 			await flushPromises();
 
-			expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBeNull();
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBeNull();
 		} );
 
 		it( 'names a label-less subject by its display name when the save succeeds', async () => {
@@ -1750,7 +1751,7 @@ describe( 'SubjectEditorDialog', () => {
 			target: Subject;
 		}
 
-		type SaveHandler = ( subject: any, dependentSubjects: readonly Subject[], comment: string ) => Promise<boolean | void>;
+		type SaveHandler = ( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ) => Promise<boolean | void>;
 
 		interface PaneStackOptions {
 			onSave?: SaveHandler;
@@ -1969,7 +1970,7 @@ describe( 'SubjectEditorDialog', () => {
 			await triggerSave( wrapper, '' );
 
 			expect( onSave ).toHaveBeenCalledTimes( 1 );
-			expect( onSave.mock.calls[ 0 ][ 0 ].getId().text ).toBe( rootSubjectId );
+			expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).id.text ).toBe( rootSubjectId );
 		} );
 
 		it( 'resets to a single visible pane for the new root when the host replaces the subject', async () => {
@@ -2187,8 +2188,8 @@ describe( 'SubjectEditorDialog', () => {
 				await triggerSave( wrapper, 'my summary' );
 
 				expect( onSave ).toHaveBeenCalledTimes( 2 );
-				expect( onSave.mock.calls[ 0 ][ 0 ].getId().text ).toBe( rootSubjectId );
-				expect( onSave.mock.calls[ 1 ][ 0 ].getId().text ).toBe( 's22222222222222' );
+				expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).id.text ).toBe( rootSubjectId );
+				expect( ( onSave.mock.calls[ 1 ][ 0 ] as SubjectEdit ).id.text ).toBe( 's22222222222222' );
 			} );
 
 			it( 'does not call onSave for a clean pane', async () => {
@@ -2199,7 +2200,7 @@ describe( 'SubjectEditorDialog', () => {
 				await triggerSave( wrapper, '' );
 
 				expect( onSave ).toHaveBeenCalledTimes( 1 );
-				expect( onSave.mock.calls[ 0 ][ 0 ].getId().text ).toBe( 's22222222222222' );
+				expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).id.text ).toBe( 's22222222222222' );
 			} );
 
 			it( 'notifies success with the saved pane\'s own label when only that pane was dirty', async () => {
@@ -2279,7 +2280,7 @@ describe( 'SubjectEditorDialog', () => {
 				await triggerSave( wrapper, '' );
 
 				expect( onSave ).toHaveBeenCalledTimes( 3 );
-				expect( onSave.mock.calls[ 2 ][ 0 ].getId().text ).toBe( 's22222222222222' );
+				expect( ( onSave.mock.calls[ 2 ][ 0 ] as SubjectEdit ).id.text ).toBe( 's22222222222222' );
 			} );
 
 			// The loop harvests every dirty pane up front and marks each one clean as its write
@@ -2544,16 +2545,16 @@ describe( 'SubjectEditorDialog', () => {
 				await makePaneDirty( wrapper, 0 );
 				await triggerSave( wrapper, '' );
 
-				const retried = onSave.mock.calls.slice( 2 ).map( ( call ) => call[ 0 ].getId().text );
+				const retried = onSave.mock.calls.slice( 2 ).map( ( call ) => ( call[ 0 ] as SubjectEdit ).id.text );
 				expect( retried ).toContain( rootSubjectId );
 			} );
 
 			it( 'keeps a change the server merged into a written subject when it is saved again after a partial failure', async () => {
 				const onSave = vi.fn()
-					.mockImplementationOnce( async ( written: Subject ) => {
+					.mockImplementationOnce( async ( written: SubjectEdit ) => {
 						useSubjectStore().recordWriteResult( {
-							subjectId: written.getId(),
-							subject: newSubject( { id: written.getId().text, label: 'Renamed meanwhile', revisionId: 50 } ),
+							subjectId: written.id,
+							subject: newSubject( { id: written.id.text, label: 'Renamed meanwhile', revisionId: 50 } ),
 							schema: null,
 							revisionId: 50,
 						}, 0 );
@@ -2568,8 +2569,8 @@ describe( 'SubjectEditorDialog', () => {
 				await makePaneDirty( wrapper, 0 );
 				await triggerSave( wrapper, '' );
 
-				const retriedRoot = onSave.mock.calls.slice( 2 ).find( ( call ) => call[ 0 ].getId().text === rootSubjectId );
-				expect( ( retriedRoot?.[ 0 ] as Subject ).getLabel() ).toBe( 'Renamed meanwhile' );
+				const retriedRoot = onSave.mock.calls.slice( 2 ).find( ( call ) => ( call[ 0 ] as SubjectEdit ).id.text === rootSubjectId );
+				expect( ( retriedRoot?.[ 0 ] as SubjectEdit ).label ).toBe( 'Renamed meanwhile' );
 			} );
 
 			// A Subject may store no label (ADR 31), so what a blanked field writes is no label
@@ -2583,8 +2584,8 @@ describe( 'SubjectEditorDialog', () => {
 				await triggerSave( wrapper, '' );
 
 				expect( onSave ).toHaveBeenCalledTimes( 1 );
-				expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getId().text ).toBe( 's22222222222222' );
-				expect( ( onSave.mock.calls[ 0 ][ 0 ] as Subject ).getLabel() ).toBeNull();
+				expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).id.text ).toBe( 's22222222222222' );
+				expect( ( onSave.mock.calls[ 0 ][ 0 ] as SubjectEdit ).label ).toBeNull();
 			} );
 
 			// Leaves the dialog open with one pane written and one still dirty: the state each
@@ -3542,7 +3543,7 @@ describe( 'SubjectEditorDialog', () => {
 			}
 
 			function subjectIdsPassedTo( handler: Mock ): string[] {
-				return handler.mock.calls.map( ( call ) => ( call[ 0 ] as Subject ).getId().text );
+				return handler.mock.calls.map( ( call ) => ( call[ 0 ] as { id: SubjectId } ).id.text );
 			}
 
 			beforeEach( () => {
@@ -3659,8 +3660,19 @@ describe( 'SubjectEditorDialog', () => {
 				await triggerSave( wrapper, 'my summary' );
 
 				expect( onCreate ).toHaveBeenCalledTimes( 1 );
-				expect( ( onCreate.mock.calls[ 0 ][ 0 ] as Subject ).getId().text ).toBe( mintedId );
+				expect( ( onCreate.mock.calls[ 0 ][ 0 ] as Required<NewSubject> ).id.text ).toBe( mintedId );
 				expect( callsTo( onCreate, 'create' )[ 0 ].pageId ).toBe( hostPage.getPageId() );
+			} );
+
+			it( 'creates the draft with the label typed into its pane', async () => {
+				const onCreate = vi.fn().mockResolvedValue( undefined );
+				const { wrapper } = await mountReadyForCreation( { onCreate } );
+
+				await createReferencedTarget( wrapper );
+				( wrapper.findAllComponents( SubjectEditPane )[ 1 ].vm as unknown as SubjectEditPaneExposes ).setLabel( 'Ada Lovelace' );
+				await triggerSave( wrapper, 'my summary' );
+
+				expect( ( onCreate.mock.calls[ 0 ][ 0 ] as NewSubject ).label ).toBe( 'Ada Lovelace' );
 			} );
 
 			// The host's create handler, after a draft was created from a stored target on the given
@@ -4070,6 +4082,25 @@ describe( 'SubjectEditorDialog', () => {
 					expect( onSave ).not.toHaveBeenCalled();
 				} );
 
+				it( 'writes the root as an update once its create landed, though a later write of that save failed', async () => {
+					const onSave = vi.fn().mockResolvedValue( undefined );
+					const onCreate = vi.fn( async ( subject: Required<NewSubject> ) => {
+						if ( subject.id.text !== rootSubjectId ) {
+							throw new Error( 'Server error' );
+						}
+					} );
+					const { wrapper } = await mountCreating( { onSave, onCreate } );
+					await createReferencedTarget( wrapper );
+					await triggerSave( wrapper, '' );
+
+					( wrapper.findAllComponents( SubjectEditPane )[ 0 ].vm as unknown as SubjectEditPaneExposes ).setLabel( 'Renamed root' );
+					await makePaneDirty( wrapper, 0 );
+					await triggerSave( wrapper, '' );
+
+					expect( subjectIdsPassedTo( onCreate ).filter( ( id ) => id === rootSubjectId ) ).toHaveLength( 1 );
+					expect( subjectIdsPassedTo( onSave ) ).toEqual( [ rootSubjectId ] );
+				} );
+
 				// The root anchors the walk itself. Without that there is nothing the wiki holds
 				// to justify a draft, and the whole save would come to nothing.
 				it( 'writes a draft the root points at, although the wiki holds nothing that does', async () => {
@@ -4200,8 +4231,8 @@ describe( 'SubjectEditorDialog', () => {
 					const onSaved = vi.fn( () => {
 						order.push( 'saved' );
 					} );
-					const onCreate = vi.fn( async ( subject: Subject ) => {
-						order.push( subject.getId().text );
+					const onCreate = vi.fn( async ( subject: Required<NewSubject> ) => {
+						order.push( subject.id.text );
 					} );
 					const { wrapper } = await mountCreating( { onCreate, extraProps: { onSaved } } );
 
@@ -4692,11 +4723,11 @@ describe( 'SubjectEditorDialog', () => {
 			}
 
 			function idsWrittenAlong( onSave: Mock ): string[] {
-				return ( callsTo( onSave, 'save' )[ 0 ].dependentSubjects as Subject[] ).map( ( subject ) => subject.getId().text );
+				return ( callsTo( onSave, 'save' )[ 0 ].dependentSubjects as DependentSubjects ).map( ( subject ) => subject.id.text );
 			}
 
 			function birthsSaved( onSave: Mock ): string[] {
-				const births = ( callsTo( onSave, 'save' )[ 0 ].subject as Subject ).getStatementValue( new PropertyName( 'Births' ) );
+				const births = ( callsTo( onSave, 'save' )[ 0 ].edit as SubjectEdit ).statements.get( new PropertyName( 'Births' ) ).value;
 
 				return births instanceof RelationValue ? births.relations.map( ( relation ) => relation.target.text ) : [];
 			}
@@ -4755,9 +4786,9 @@ describe( 'SubjectEditorDialog', () => {
 
 				await save( wrapper );
 
-				const written = callsTo( onSave, 'save' )[ 1 ].dependentSubjects as Subject[];
-				expect( written.map( ( subject ) => subject.getId().text ) ).toEqual( [ BIRTH_ID ] );
-				expect( written[ 0 ].getStatementValue( new PropertyName( 'Date' ) ) ).toEqual( newStringValue( '25 October 1881' ) );
+				const written = callsTo( onSave, 'save' )[ 1 ].dependentSubjects as DependentSubjects;
+				expect( written.map( ( subject ) => subject.id.text ) ).toEqual( [ BIRTH_ID ] );
+				expect( written[ 0 ].statements.get( new PropertyName( 'Date' ) ).value ).toEqual( newStringValue( '25 October 1881' ) );
 			} );
 
 			it( 'writes a Dependent Subject edited inside one left as it was, without the one around it', async () => {
@@ -4825,8 +4856,8 @@ describe( 'SubjectEditorDialog', () => {
 				await undoRemoval( wrapper );
 				await save( wrapper );
 
-				const [ written ] = callsTo( onSave, 'save' )[ 0 ].dependentSubjects as Subject[];
-				expect( written.getStatementValue( new PropertyName( 'Date' ) ) ).toEqual( newStringValue( '25 October 1881' ) );
+				const [ written ] = callsTo( onSave, 'save' )[ 0 ].dependentSubjects as DependentSubjects;
+				expect( written.statements.get( new PropertyName( 'Date' ) ).value ).toEqual( newStringValue( '25 October 1881' ) );
 			} );
 
 			describe( 'showing an error the edit introduces', () => {
@@ -4950,7 +4981,7 @@ describe( 'SubjectEditorDialog', () => {
 				}
 
 				function schemasCreated( onCreate: Mock ): string[] {
-					return callsTo( onCreate, 'create' ).map( ( call ) => ( call.subject as Subject ).getSchemaName() );
+					return callsTo( onCreate, 'create' ).map( ( call ) => ( call.subject as NewSubject ).schemaName );
 				}
 
 				beforeEach( () => {
@@ -5187,7 +5218,9 @@ describe( 'SubjectEditorDialog', () => {
 
 				await saveAfterAChange( wrapper );
 
-				expect( callsTo( onCreate, 'create' )[ 0 ].dependentSubjects ).toEqual( [ birth ] );
+				expect( callsTo( onCreate, 'create' )[ 0 ].dependentSubjects ).toEqual( [
+					{ id: new SubjectId( MINTED_ID ), schemaName: 'Birth', statements: birth.getStatements() },
+				] );
 			} );
 
 			it( 'withholds the complaint about a relation to a Dependent Subject it starts with', async () => {

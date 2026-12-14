@@ -235,14 +235,21 @@ import { PropertyName, type PropertyDefinition } from '@/domain/PropertyDefiniti
 import { useDependentSubjectEditing } from '@/composables/useDependentSubjectEditing.ts';
 import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
-import { useSubjectStore, type DependentSubjects } from '@/stores/SubjectStore.ts';
+import { useSubjectStore } from '@/stores/SubjectStore.ts';
+import {
+	dependentSubjectsOf,
+	newSubjectOf,
+	type DependentSubjects,
+	type NewSubject,
+	type SubjectEdit
+} from '@/domain/SubjectEdit.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 
 /**
- * Writes a Subject the wiki holds and its `dependentSubjects` in one write. Resolves to false when the write changed
- * nothing.
+ * Writes the edit of a Subject the wiki holds and its `dependentSubjects` in one write. Resolves to false when the
+ * write changed nothing.
  */
-type SubjectSaveHandler = ( subject: Subject, dependentSubjects: DependentSubjects, comment: string ) => Promise<boolean | void>;
+type SubjectSaveHandler = ( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ) => Promise<boolean | void>;
 
 /**
  * Writes a Subject this session invented, carrying the id minted for it, as a Subject of the
@@ -251,7 +258,7 @@ type SubjectSaveHandler = ( subject: Subject, dependentSubjects: DependentSubjec
  * dialog.
  */
 type SubjectCreateHandler = (
-	subject: Subject,
+	subject: Required<NewSubject>,
 	pageId: number,
 	dependentSubjects: DependentSubjects,
 	comment: string
@@ -296,8 +303,8 @@ interface EditPane {
 	id: string;
 	subject: Subject;
 	schema: Schema;
-	// Holds a Subject the server has never seen. Cleared as soon as its create lands, so a save
-	// that fails further down re-runs as an update rather than offering the same id twice.
+	// Holds a Subject the server had not seen when the pane opened. A draft's is cleared as soon as
+	// its create lands; the root's stays for its form, and createdPaneIds turns its writes into updates.
 	isNew: boolean;
 }
 
@@ -340,6 +347,9 @@ function setPaneRef( id: string, el: unknown ): void {
 // The root Subject as its pane edits it; for a new root, pointing at the Dependent Subjects it starts with. Null
 // until what the root's form needs has loaded.
 const loadedRoot = shallowRef<Subject | null>( null );
+// The panes whose Subject this session created, written as updates from then on. The root's pane
+// stays new to the form.
+const createdPaneIds = new Set<string>();
 
 // Once reading what the form needs takes a while, the dialog shows that it is reading, rather than leave the control
 // that opened it looking inert.
@@ -484,7 +494,7 @@ const referencedDraftIds = computed( (): Set<string> =>
 // write carries.
 interface WriteTarget extends HeldSubject {
 	pane: EditPane;
-	dependentSubjectsToWrite: DependentSubjects;
+	dependentSubjectsToWrite: readonly Subject[];
 }
 
 interface DirtyPane {
@@ -846,6 +856,7 @@ function startSession(): void {
 	conflictBases.clear();
 	paneReloads.clear();
 	loadedRoot.value = null;
+	createdPaneIds.clear();
 	readingLong.value = false;
 	clearTimeout( pendingTimer );
 	pendingTimer = setTimeout( () => {
@@ -984,9 +995,10 @@ const saveScopeText = computed( (): string => {
 	return mw.message( 'neowiki-subject-editor-save-scope', dirty.length, dirtyPageCount.value ).text();
 } );
 
-// A pane stops being new the moment its Subject exists on the wiki, so a save that fails further
+// A Subject stops being written as new the moment it exists on the wiki, so a save that fails further
 // down re-runs as an update rather than offering the same id to the server a second time.
 function markPaneWritten( id: string ): void {
+	createdPaneIds.add( id );
 	changeExtraPane( id, { isNew: false } );
 }
 
@@ -1000,11 +1012,11 @@ function changeExtraPane( id: string, change: Partial<EditPane> ): void {
 async function writeSubject(
 	pane: EditPane,
 	subject: Subject,
-	dependentSubjects: DependentSubjects,
+	dependentSubjects: readonly Subject[],
 	comment: string
 ): Promise<boolean> {
-	if ( !pane.isNew ) {
-		const changed = await props.onSave( subject, dependentSubjects, comment );
+	if ( !pane.isNew || createdPaneIds.has( pane.id ) ) {
+		const changed = await props.onSave( subject.edit(), dependentSubjectsOf( dependentSubjects ), comment );
 		dependentSubjectEditing.markWritten( dependentSubjects );
 		return changed !== false;
 	}
@@ -1014,7 +1026,12 @@ async function writeSubject(
 	}
 
 	try {
-		await props.onCreate( subject, pane.subject.getPageIdentifiers().getPageId(), dependentSubjects, comment );
+		await props.onCreate(
+			newSubjectOf( subject ),
+			pane.subject.getPageIdentifiers().getPageId(),
+			dependentSubjectsOf( dependentSubjects ),
+			comment
+		);
 	} catch ( error ) {
 		// The id was minted for this Subject alone, so the server holding it already means this
 		// very create landed and only its answer was lost. Retrying the create would refuse

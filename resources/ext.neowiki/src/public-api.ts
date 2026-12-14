@@ -39,7 +39,7 @@ export { useStringValueInput } from './composables/useStringValueInput';
 export { useSortable } from './composables/useSortable';
 
 // Displaying Subjects and their values.
-export { useSubjectStore, type DependentSubjects } from './stores/SubjectStore';
+export { useSubjectStore } from './stores/SubjectStore';
 export { useSchemaStore } from './stores/SchemaStore';
 export { useLayoutStore } from './stores/LayoutStore';
 export { resolveDisplayProperties, type ResolvedProperty } from './domain/resolveDisplayProperties';
@@ -53,6 +53,7 @@ export { default as SubjectEditorDialog } from './components/SubjectEditor/Subje
 export { default as SubjectEditor } from './components/SubjectEditor/SubjectEditor.vue';
 export { default as SubjectPicker } from './components/common/SubjectPicker.vue';
 export { useSubjectEditor } from './composables/useSubjectEditor';
+export type { SubjectEdit, NewSubject, DependentSubjects } from './domain/SubjectEdit';
 export { enteredSubjectLabel } from './domain/enteredSubjectLabel';
 
 // Used across the tasks above.

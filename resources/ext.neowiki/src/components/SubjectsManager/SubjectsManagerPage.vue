@@ -195,7 +195,8 @@ import {
 	cdxIconPushPin
 } from '@wikimedia/codex-icons';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
-import { useSubjectStore, type DependentSubjects } from '@/stores/SubjectStore.ts';
+import { useSubjectStore } from '@/stores/SubjectStore.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useSubjectPermissions } from '@/composables/useSubjectPermissions.ts';
 import { useSubjectDrag } from '@/composables/useSubjectDrag.ts';
@@ -510,12 +511,12 @@ async function demoteFromMain(): Promise<void> {
 }
 
 // No listing refresh of their own: the store reads the page again after each write.
-async function handleEditSave( updatedSubject: Subject, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
-	return subjectStore.updateSubject( updatedSubject, dependentSubjects, comment );
+async function handleEditSave( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment: string ): Promise<boolean> {
+	return subjectStore.updateSubject( edit, dependentSubjects, comment );
 }
 
 async function handleEditCreate(
-	subject: Subject,
+	subject: NewSubject,
 	targetPageId: number,
 	dependentSubjects: DependentSubjects,
 	comment: string

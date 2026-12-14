@@ -8,6 +8,7 @@ import { PageSubjects } from '@/domain/PageSubjects.ts';
 import { SubjectViolation } from '@/domain/SubjectViolation.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import type { SubjectWriteResult } from '@/domain/SubjectRepository.ts';
+import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
 import { isSubjectFirst } from '@/wikiMode.ts';
 import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError.ts';
 
@@ -45,25 +46,34 @@ function recordBundledSchema( schema: Schema | null, epochBeforeRequest: number 
 }
 
 /**
- * The later of the revision the Subject was read from and the one this session's own last write of it left it at:
- * an editor that wrote a Subject, and edits it on, holds what it wrote.
+ * Refuses what an extension in plain JavaScript can send by mistake: a Subject in place of an edit, or an edit
+ * that leaves its label out, which the write would store as no label at all.
  */
-function baseRevisionOf( subject: Subject, writtenRevisionIds: ReadonlyMap<string, number> ): number {
-	const read = subject.getRevisionId();
-	const written = writtenRevisionIds.get( subject.getId().text );
+function assertIsEdit( edit: SubjectEdit ): void {
+	if ( edit instanceof Subject ) {
+		throw new Error( 'updateSubject takes a SubjectEdit, { id, baseRevisionId, label, statements }, not a Subject' );
+	}
+
+	if ( edit.label === undefined ) {
+		throw new Error( `The edit of ${ edit.id.text } leaves its label out; null stores no label` );
+	}
+}
+
+/**
+ * The later of the revision the edit starts from and the one this session's own last write of the Subject left it
+ * at: an editor that wrote a Subject, and edits it on, holds what it wrote.
+ */
+function baseRevisionOf( edit: SubjectEdit, writtenRevisionIds: ReadonlyMap<string, number> ): number {
+	// An extension in plain JavaScript can leave the field out, which reads no revision either.
+	const read = edit.baseRevisionId ?? null;
+	const written = writtenRevisionIds.get( edit.id.text );
 
 	if ( read === null && written === undefined ) {
-		throw new Error( `No revision to base the edit of ${ subject.getId().text } on` );
+		throw new Error( `No revision to base the edit of ${ edit.id.text } on` );
 	}
 
 	return Math.max( read ?? 0, written ?? 0 );
 }
-
-/**
- * The Dependent Subjects a write creates or replaces with the Subject it names; the wiki keeps the others that
- * Subject still reaches.
- */
-export type DependentSubjects = readonly Subject[];
 
 export const useSubjectStore = defineStore( 'subject', {
 	state: () => ( {
@@ -154,14 +164,15 @@ export const useSubjectStore = defineStore( 'subject', {
 		/**
 		 * Resolves to whether the write changed anything; see SubjectUpdateResult.
 		 */
-		async updateSubject( subject: Subject, dependentSubjects: DependentSubjects, comment?: string ): Promise<boolean> {
+		async updateSubject( edit: SubjectEdit, dependentSubjects: DependentSubjects, comment?: string ): Promise<boolean> {
+			assertIsEdit( edit );
 			const schemaEpoch = useSchemaStore().mutationEpoch;
 
 			const result = await NeoWikiExtension.getInstance().getSubjectRepository().updateSubject(
-				subject.getId(),
-				baseRevisionOf( subject, this.writtenRevisionIds ),
-				subject.getLabel(),
-				subject.getStatements(),
+				edit.id,
+				baseRevisionOf( edit, this.writtenRevisionIds ),
+				edit.label,
+				edit.statements,
 				dependentSubjects,
 				comment,
 			);
@@ -176,26 +187,18 @@ export const useSubjectStore = defineStore( 'subject', {
 			return result.changed;
 		},
 		/**
-		 * Writes a Subject the client built, under the id it already carries. The counterpart to
-		 * updateSubject for one the wiki does not have yet.
+		 * Writes a Subject the wiki does not have yet, under the id it carries where it carries one. The
+		 * counterpart to updateSubject.
 		 *
 		 * Where it lands is the wiki's mode (ADR 33): a page-first wiki stores it on the page given,
 		 * a subject-first one gives it a page of its own and ignores that page.
 		 */
-		async createSubject( subject: Subject, pageId: number, dependentSubjects: DependentSubjects, comment?: string ): Promise<SubjectId> {
+		async createSubject( subject: NewSubject, pageId: number, dependentSubjects: DependentSubjects, comment?: string ): Promise<SubjectId> {
 			if ( isSubjectFirst() ) {
-				return ( await this.createSubjectOnOwnPage( subject, dependentSubjects, comment ) ).subjectId;
+				return ( await this.createSubjectPage( subject, dependentSubjects, comment ) ).subjectId;
 			}
 
-			return this.createOtherSubject(
-				pageId,
-				subject.getLabel(),
-				subject.getSchemaName(),
-				subject.getStatements(),
-				dependentSubjects,
-				comment,
-				subject.getId(),
-			);
+			return this.createOtherSubject( subject, pageId, dependentSubjects, comment );
 		},
 		async deleteSubject( subjectId: SubjectId, comment?: string ): Promise<void> {
 			await NeoWikiExtension.getInstance().getSubjectRepository().deleteSubject( subjectId, comment );
@@ -267,24 +270,21 @@ export const useSubjectStore = defineStore( 'subject', {
 			return NeoWikiExtension.getInstance().getSubjectRepository().validateSubjectUpdate( id, label, statements );
 		},
 		async createMainSubject(
+			subject: NewSubject,
 			pageId: number,
-			label: string | null,
-			schemaName: SchemaName,
-			statements: StatementList,
 			dependentSubjects: DependentSubjects,
 			comment?: string,
-			id?: SubjectId,
 		): Promise<SubjectId> {
 			const schemaEpoch = useSchemaStore().mutationEpoch;
 
 			const result = await NeoWikiExtension.getInstance().getSubjectRepository().createMainSubject(
 				pageId,
-				label,
-				schemaName,
-				statements,
+				subject.label,
+				subject.schemaName,
+				subject.statements,
 				dependentSubjects,
 				comment,
-				id,
+				subject.id,
 			);
 
 			this.recordWriteResult( result, schemaEpoch );
@@ -293,24 +293,21 @@ export const useSubjectStore = defineStore( 'subject', {
 			return result.subjectId;
 		},
 		async createOtherSubject(
+			subject: NewSubject,
 			pageId: number,
-			label: string | null,
-			schemaName: SchemaName,
-			statements: StatementList,
 			dependentSubjects: DependentSubjects,
 			comment?: string,
-			id?: SubjectId,
 		): Promise<SubjectId> {
 			const schemaEpoch = useSchemaStore().mutationEpoch;
 
 			const result = await NeoWikiExtension.getInstance().getSubjectRepository().createOtherSubject(
 				pageId,
-				label,
-				schemaName,
-				statements,
+				subject.label,
+				subject.schemaName,
+				subject.statements,
 				dependentSubjects,
 				comment,
-				id,
+				subject.id,
 			);
 
 			this.recordWriteResult( result, schemaEpoch );
@@ -319,41 +316,26 @@ export const useSubjectStore = defineStore( 'subject', {
 			return result.subjectId;
 		},
 
-		async createSubjectOnOwnPage( subject: Subject, dependentSubjects: DependentSubjects, comment?: string ): Promise<CreatedSubjectPage> {
-			return this.createSubjectPage(
-				subject.getLabel(),
-				subject.getSchemaName(),
-				subject.getStatements(),
-				dependentSubjects,
-				comment,
-				undefined,
-				subject.getId(),
-			);
-		},
-
 		/**
 		 * Creates a Subject together with a page of its own, and reports where it landed: the page
 		 * is the server's to title, so the caller learns its name only from the answer.
 		 */
 		async createSubjectPage(
-			label: string | null,
-			schemaName: SchemaName,
-			statements: StatementList,
+			subject: NewSubject,
 			dependentSubjects: DependentSubjects,
 			comment?: string,
 			pageTitle?: string,
-			id?: SubjectId,
 		): Promise<CreatedSubjectPage> {
 			const schemaEpoch = useSchemaStore().mutationEpoch;
 
 			const result = await NeoWikiExtension.getInstance().getSubjectRepository().createSubjectPage(
-				label,
-				schemaName,
-				statements,
+				subject.label,
+				subject.schemaName,
+				subject.statements,
 				dependentSubjects,
 				comment,
 				pageTitle,
-				id,
+				subject.id,
 			);
 
 			this.recordWriteResult( result, schemaEpoch );

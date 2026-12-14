@@ -1025,7 +1025,7 @@ describe( 'SubjectsManagerPage saves from the editor', () => {
 		await flushPromises();
 		getPageSubjectsRepoMock.mockClear();
 
-		await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( host, [], 'why' );
+		await wrapper.findComponent( SubjectEditorDialog ).props( 'onSave' )( host.edit(), [], 'why' );
 		await flushPromises();
 
 		expect( getPageSubjectsRepoMock ).toHaveBeenCalledOnce();
