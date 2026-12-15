@@ -100,7 +100,7 @@ export interface SubjectEditPaneExposes {
 </script>
 
 <script setup lang="ts">
-import { ref, shallowRef, computed, watch, provide } from 'vue';
+import { ref, shallowRef, computed, watch, provide, onMounted } from 'vue';
 import { CdxField, CdxTextInput } from '@wikimedia/codex';
 import SubjectEditor from '@/components/SubjectEditor/SubjectEditor.vue';
 import type { SubjectEditorExposes } from '@/components/SubjectEditor/SubjectEditor.vue';
@@ -178,9 +178,10 @@ const labelField = ref<InstanceType<typeof EditableText> | null>( null );
 
 const hasChanged = computed( (): boolean => committed.value || labelDirty.value );
 
-// Refreshed when a relation field changes and on nothing else: the dialog's draft graph is its
-// only consumer and reads only relation statements, and harvesting per keystroke would re-walk
-// that graph per character. Its other statements therefore lag; never save or validate from it.
+// Refreshed when the pane mounts and when a relation field changes, and on nothing else: the
+// dialog's draft graph is its only consumer and reads only relation statements, and harvesting
+// per keystroke would re-walk that graph per character. Its other statements therefore lag;
+// never save or validate from it.
 const editedSubject = shallowRef<Subject>( props.subject );
 const editedDependentSubjects = shallowRef<readonly Subject[]>( [] );
 
@@ -188,6 +189,11 @@ function handleRelationChange(): void {
 	editedSubject.value = buildUpdatedSubject() ?? props.subject;
 	editedDependentSubjects.value = buildDependentSubjects();
 }
+
+// A pane mounted again holds Dependent Subjects that can point at drafts still to be written.
+onMounted( () => {
+	editedDependentSubjects.value = buildDependentSubjects();
+} );
 
 const subjectsAreDependent = computed( (): boolean => props.schema.subjectsAreDependent() );
 

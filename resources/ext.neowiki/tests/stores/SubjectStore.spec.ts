@@ -481,23 +481,16 @@ describe( 'SubjectStore base revision of an update', () => {
 		expect( baseRevisionsSent( repository ) ).toEqual( [ 41, 41 ] );
 	} );
 
-	it( 'gives the Subject as the session\'s write stored it', async () => {
-		repositoryWritingRevisions( 42 );
+	it( 'gives the Subject as the session\'s write stored it, though the write read its page again', async () => {
+		withSubjectRepository( {
+			updateSubject: vi.fn().mockResolvedValue( writeResult( newSubject( { id: id.text, revisionId: 42 } ) ) ),
+			getPageSubjects: vi.fn().mockResolvedValue( pageRead( 0, newSubject( { id: id.text, revisionId: null } ) ) ),
+		} );
 		const store = useSubjectStore();
 
-		await store.updateSubject( newSubject( { id: id.text, label: 'Mine', revisionId: 41 } ).edit(), [] );
-
-		expect( store.writtenSubject( id )?.getRevisionId() ).toBe( 42 );
-	} );
-
-	it( 'gives no written Subject once a read replaced what the write stored', async () => {
-		repositoryWritingRevisions( 42 );
-		const store = useSubjectStore();
 		await store.updateSubject( newSubject( { id: id.text, revisionId: 41 } ).edit(), [] );
 
-		store.setSubject( newSubject( { id: id.text, revisionId: 43 } ) );
-
-		expect( store.writtenSubject( id ) ).toBeUndefined();
+		expect( store.writtenSubject( id )?.getRevisionId() ).toBe( 42 );
 	} );
 
 	it( 'refuses an update based on no revision, writing nothing', async () => {

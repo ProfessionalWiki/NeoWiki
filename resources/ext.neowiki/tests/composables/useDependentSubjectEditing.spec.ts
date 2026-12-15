@@ -92,6 +92,16 @@ describe( 'useDependentSubjectEditing', () => {
 		expect( editing.isNew( MINTED_ID ) ).toBe( false );
 	} );
 
+	it( 'holds a Dependent Subject as its write sent it', () => {
+		const { composable, editing } = mountEditor();
+		composable.startFrom( { subjects: [ newSubject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth' } ) ], schemas: [ birthSchema ] }, false );
+		const written = newSubject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth', revisionId: 7 } );
+
+		composable.markWritten( [ written ] );
+
+		expect( editing.subject( 's1birthAAAAAAA1' ) ).toEqual( written );
+	} );
+
 	it( 'counts the other Subjects the editor holds unsaved among the unsaved targets', async () => {
 		const { editing } = mountEditor();
 

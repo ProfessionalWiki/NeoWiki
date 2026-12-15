@@ -89,6 +89,11 @@ export const useSubjectStore = defineStore( 'subject', {
 		mutationEpoch: 0, // See SchemaStore.mutationEpoch — same guard contract.
 		/** The revision this session's own last write of each Subject left it at, by id. */
 		writtenRevisionIds: new Map<string, number>(),
+		/**
+		 * What this session's own last write of each Subject stored, by id, kept apart from subjects: the read of the
+		 * page that follows a write replaces the copy there.
+		 */
+		writtenSubjects: new Map<string, Subject>(),
 	} ),
 	getters: {
 		getSubject: ( state ) => function ( id: SubjectId ): Subject {
@@ -107,14 +112,8 @@ export const useSubjectStore = defineStore( 'subject', {
 		findSubject: ( state ) => function ( id: SubjectId ): Subject | undefined {
 			return state.subjects.get( id.text ) as Subject | undefined;
 		},
-		/**
-		 * The Subject as this session's last write of it stored it, until a read replaces that copy.
-		 */
 		writtenSubject: ( state ) => function ( id: SubjectId ): Subject | undefined {
-			const subject = state.subjects.get( id.text ) as Subject | undefined;
-			const writtenRevisionId = state.writtenRevisionIds.get( id.text );
-
-			return writtenRevisionId !== undefined && subject?.getRevisionId() === writtenRevisionId ? subject : undefined;
+			return state.writtenSubjects.get( id.text ) as Subject | undefined;
 		},
 		/**
 		 * Whether a read found no Subject under this id. A Subject the registry holds under the id
@@ -367,6 +366,7 @@ export const useSubjectStore = defineStore( 'subject', {
 
 			if ( result.subject !== null ) {
 				this.setSubject( result.subject );
+				this.writtenSubjects.set( result.subjectId.text, result.subject );
 			}
 
 			if ( result.revisionId !== null ) {

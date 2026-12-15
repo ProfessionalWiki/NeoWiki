@@ -118,7 +118,8 @@ const subjectEditorRef = ref<SubjectEditorExposes | null>( null );
 const subjectStore = useSubjectStore();
 const editing = inject( DependentSubjectEditingKey, undefined );
 
-// Read once: a group is keyed by its Subject's id, and the fields keep what the user typed.
+// A group is keyed by its Subject's id, and the fields keep what the user typed: the Subject held for it changes only
+// to what a write sent from them, or before its pane mounts again.
 const statements = computed( (): StatementList =>
 	props.schema === undefined || props.subject === undefined ?
 		new StatementList( [] ) :

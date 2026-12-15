@@ -257,6 +257,14 @@ describe( 'SubjectEditorDialog', () => {
 		} );
 	}
 
+	// What a host whose onSave or onCreate writes through the Subject store leaves there.
+	function storeAsWritten( subject: Subject ): void {
+		useSubjectStore().recordWriteResult(
+			{ subjectId: subject.getId(), subject, schema: null, revisionId: subject.getRevisionId() },
+			0,
+		);
+	}
+
 	function controlOf( wrapper: VueWrapper, fieldName: string, selector: string ): Element {
 		const field = wrapper.findAll( '.cdx-field' )
 			.find( ( candidate ) => candidate.find( '.cdx-label__label__text' ).text() === fieldName );
@@ -2488,25 +2496,6 @@ describe( 'SubjectEditorDialog', () => {
 		} );
 
 		describe( 'Written subjects', () => {
-			// A written pane's values live in its inputs, so they survive exactly as long as the
-			// form stays mounted; the label lives beside them.
-			it( 'keeps a written subject\'s form mounted, with its label, when a later subject\'s save fails', async () => {
-				const onSave = vi.fn()
-					.mockResolvedValueOnce( undefined )
-					.mockRejectedValueOnce( new ValidationFailedError( [] ) );
-				const { wrapper } = await mountWithSecondPaneOpen( { onSave } );
-				await editLabel( wrapper, 'Written root' );
-				await makePaneDirty( wrapper, 1 );
-				const formBefore = paneFor( wrapper, rootSubjectId ).findComponent( SubjectEditor ).element;
-
-				await triggerSave( wrapper, '' );
-
-				const root = paneFor( wrapper, rootSubjectId );
-				expect( root.findComponent( SubjectEditor ).element ).toBe( formBefore );
-				expect( ( root.vm as any ).label ).toBe( 'Written root' );
-				expect( ( root.vm as any ).hasChanged ).toBe( false );
-			} );
-
 			it( 'clears the unsaved dot on a written subject and keeps the failed one\'s', async () => {
 				useSubjectStore().setSubject( targetSubject( 's22222222222222', 'Target subject' ) );
 				// The root's form holds the relation its stored Subject holds, so the write still
@@ -2552,12 +2541,7 @@ describe( 'SubjectEditorDialog', () => {
 			it( 'keeps a change the server merged into a written subject when it is saved again after a partial failure', async () => {
 				const onSave = vi.fn()
 					.mockImplementationOnce( async ( written: SubjectEdit ) => {
-						useSubjectStore().recordWriteResult( {
-							subjectId: written.id,
-							subject: newSubject( { id: written.id.text, label: 'Renamed meanwhile', revisionId: 50 } ),
-							schema: null,
-							revisionId: 50,
-						}, 0 );
+						storeAsWritten( newSubject( { id: written.id.text, label: 'Renamed meanwhile', revisionId: 50 } ) );
 					} )
 					.mockRejectedValueOnce( new ValidationFailedError( [] ) )
 					.mockResolvedValue( undefined );
@@ -2571,6 +2555,57 @@ describe( 'SubjectEditorDialog', () => {
 
 				const retriedRoot = onSave.mock.calls.slice( 2 ).find( ( call ) => ( call[ 0 ] as SubjectEdit ).id.text === rootSubjectId );
 				expect( ( retriedRoot?.[ 0 ] as SubjectEdit ).label ).toBe( 'Renamed meanwhile' );
+			} );
+
+			it( 'leaves a subject it wrote before as typed when a later save fails on it', async () => {
+				const onSave = vi.fn()
+					.mockImplementationOnce( async ( written: SubjectEdit ) => {
+						storeAsWritten( newSubject( { id: written.id.text, label: 'Stored', revisionId: 50 } ) );
+					} )
+					.mockRejectedValueOnce( new ValidationFailedError( [] ) )
+					.mockRejectedValueOnce( new ValidationFailedError( [] ) );
+				const { wrapper } = await mountWithSecondPaneOpen( { onSave } );
+				await makePaneDirty( wrapper, 0 );
+				await makePaneDirty( wrapper, 1 );
+				await triggerSave( wrapper, '' );
+
+				await editLabel( wrapper, 'Typed again' );
+				await triggerSave( wrapper, '' );
+
+				expect( ( paneFor( wrapper, rootSubjectId ).vm as any ).label ).toBe( 'Typed again' );
+			} );
+
+			it( 'judges the next conflict over a subject it wrote against what that write stored', async () => {
+				const rootAt = ( label: string, revisionId: number ): Subject =>
+					newSubject( { id: rootSubjectId, label, schemaName: 'TestSchema', pageIdentifiers: unresolvedPage(), revisionId } );
+				const onSave = vi.fn()
+					.mockRejectedValueOnce( new EditConflictError( rootSubjectId ) )
+					.mockImplementationOnce( async () => {
+						storeAsWritten( rootAt( 'Merged', 12 ) );
+					} )
+					.mockRejectedValueOnce( new ValidationFailedError( [] ) )
+					.mockRejectedValueOnce( new EditConflictError( rootSubjectId ) )
+					.mockResolvedValue( undefined );
+				const { wrapper, mockSubjectRepository, target } = await mountWithSecondPaneOpen( { onSave, rootSubject: rootAt( 'Before', 10 ) } );
+				const theirReads = [ rootAt( 'Theirs', 11 ), rootAt( 'Theirs', 13 ) ];
+				mockSubjectRepository.getSubjectForEditing.mockImplementation( ( id: SubjectId ) =>
+					Promise.resolve( id.text === rootSubjectId ? theirReads.shift() : target ) );
+				// A conflict over the label, settled with theirs.
+				await editLabel( wrapper, 'Mine' );
+				await triggerSave( wrapper, '' );
+				const editor = wrapper.findComponent( EditConflictEditor );
+				const label = ( editor.props( 'conflict' ) as EditConflict ).bothChanged.find( ( change ) => change.kind === 'label' );
+				await editor.vm.$emit( 'choose', label?.key, 'theirs' );
+				// The root is written, stored with a rename the server merged in, and the second pane fails.
+				await makePaneDirty( wrapper, 1 );
+				await triggerSave( wrapper, '' );
+
+				// A conflict in which only they changed the label since that write.
+				await makePaneDirty( wrapper, 0 );
+				await triggerSave( wrapper, '' );
+
+				const rootWrites = onSave.mock.calls.map( ( call ) => call[ 0 ] as SubjectEdit ).filter( ( edit ) => edit.id.text === rootSubjectId );
+				expect( rootWrites[ rootWrites.length - 1 ].label ).toBe( 'Theirs' );
 			} );
 
 			// A Subject may store no label (ADR 31), so what a blanked field writes is no label
@@ -4007,15 +4042,15 @@ describe( 'SubjectEditorDialog', () => {
 						.toEqual( new RelationValue( [ newRelation( undefined, BIRTH_ID ) ] ) );
 				} );
 
-				it( 'writes a draft that only a Dependent Subject points at', async () => {
-					const onCreate = vi.fn().mockResolvedValue( undefined );
-					const hostOfBirthSchema = newSchema( {
-						title: 'TestSchema',
-						description: 'A test schema',
-						properties: new PropertyDefinitionList( [
-							createPropertyDefinitionFromJson( 'Birth', { type: 'relation', targetSchemas: [ 'Birth' ] } ),
-						] ),
-					} );
+				const hostOfBirthSchema = newSchema( {
+					title: 'TestSchema',
+					description: 'A test schema',
+					properties: new PropertyDefinitionList( [
+						createPropertyDefinitionFromJson( 'Birth', { type: 'relation', targetSchemas: [ 'Birth' ] } ),
+					] ),
+				} );
+
+				async function mountHostOfBirth( root: Subject, onCreate: Mock, extraProps: Record<string, unknown> = {} ): Promise<VueWrapper> {
 					const wrapper = mountComponent(
 						true,
 						{ ...paneStackStubs, SubjectEditor: CreationAwareSubjectEditorStub },
@@ -4027,13 +4062,17 @@ describe( 'SubjectEditorDialog', () => {
 								[ hostOfBirthSchema, birthSchema, personCreationSchema, employerSchema ],
 							),
 						},
-						rootOnHostPage,
+						root,
 						undefined,
 						onCreate,
+						extraProps,
 					);
 					await flushPromises();
-					const draft = await createTarget( wrapper );
+					return wrapper;
+				}
 
+				// The root's Birth names the draft as its Midwife, as the stubbed editor reports it.
+				async function birthOfTheRootPointsAt( wrapper: VueWrapper, draft: Subject ): Promise<void> {
 					editorDependentSubjectsBySchema = { TestSchema: [ newSubject( {
 						id: BIRTH_ID,
 						label: null,
@@ -4041,14 +4080,41 @@ describe( 'SubjectEditorDialog', () => {
 						statements: new StatementList( [ new Statement(
 							new PropertyName( 'Midwife' ),
 							'relation',
-							new RelationValue( [ newRelation( undefined, draft!.getId().text ) ] ),
+							new RelationValue( [ newRelation( undefined, draft.getId().text ) ] ),
 						) ] ),
 					} ) ] };
 					wrapper.findAllComponents( SubjectEditPane )[ 0 ].findComponent( SubjectEditor ).vm.$emit( 'relation-change' );
 					await nextTick();
+				}
+
+				it( 'writes a draft that only a Dependent Subject points at', async () => {
+					const onCreate = vi.fn().mockResolvedValue( undefined );
+					const wrapper = await mountHostOfBirth( rootOnHostPage, onCreate );
+					await birthOfTheRootPointsAt( wrapper, ( await createTarget( wrapper ) )! );
+
 					await triggerSave( wrapper, '' );
 
 					expect( subjectIdsPassedTo( onCreate ) ).toEqual( [ mintedId ] );
+				} );
+
+				it( 'writes a draft that only a Dependent Subject points at, once the root its save created starts over', async () => {
+					const onCreate = vi.fn()
+						.mockImplementationOnce( async () => {
+							storeAsWritten( newSubject( { id: rootSubjectId, label: 'New company', pageIdentifiers: hostPage, revisionId: 50 } ) );
+						} )
+						.mockRejectedValueOnce( new Error( 'Server error' ) )
+						.mockResolvedValue( undefined );
+					const wrapper = await mountHostOfBirth(
+						newSubject( { id: rootSubjectId, label: 'New company', pageIdentifiers: PageIdentifiers.notYetCreated() } ),
+						onCreate,
+						{ rootIsNew: true },
+					);
+					await birthOfTheRootPointsAt( wrapper, ( await createTarget( wrapper ) )! );
+					await triggerSave( wrapper, '' );
+
+					await triggerSave( wrapper, '' );
+
+					expect( subjectIdsPassedTo( onCreate ) ).toEqual( [ rootSubjectId, mintedId, mintedId ] );
 				} );
 			} );
 
@@ -4844,6 +4910,157 @@ describe( 'SubjectEditorDialog', () => {
 
 				expect( birthsSaved( onSave ) ).toEqual( [ BIRTH_ID ] );
 				expect( idsWrittenAlong( onSave ) ).toEqual( [] );
+			} );
+
+			describe( 'once a later write of the save failed', () => {
+				const FRIEND_ID = 's1friendAAAAAA1';
+				const FRIENDS_BIRTH_ID = 's1birthCCCCCCC1';
+				const WRITTEN_LABEL = 'Renamed meanwhile';
+				const TYPED_DATE = '25 October 1881';
+				const friendSchema = newSchema( {
+					title: 'Person',
+					description: 'A person',
+					properties: new PropertyDefinitionList( [
+						createPropertyDefinitionFromJson( 'Births', { type: 'relation', targetSchemas: [ 'Birth' ], multiple: true } ),
+					] ),
+				} );
+				const birthWithPlaceSchema = newSchema( {
+					title: 'Birth',
+					description: 'A birth',
+					properties: new PropertyDefinitionList( [
+						createPropertyDefinitionFromJson( 'Date', { type: TextType.typeName } ),
+						createPropertyDefinitionFromJson( 'Place', { type: TextType.typeName } ),
+					] ),
+					subjectsAreDependent: true,
+				} );
+				const hostWithFriendSchema = newSchema( {
+					title: 'TestSchema',
+					description: 'A test schema',
+					properties: new PropertyDefinitionList( [
+						createPropertyDefinitionFromJson( 'Births', { type: 'relation', targetSchemas: [ 'Birth' ], multiple: true } ),
+						createPropertyDefinitionFromJson( 'Friend', { type: 'relation', targetSchemas: [ 'Person' ] } ),
+					] ),
+				} );
+
+				function hostAt( revisionId: number | null, label: string, birthIds: string[] = [ BIRTH_ID ] ): Subject {
+					return newSubject( {
+						id: rootSubjectId,
+						label,
+						statements: new StatementList( [ relationTo( 'Births', ...birthIds ), relationTo( 'Friend', FRIEND_ID ) ] ),
+						pageIdentifiers: hostPage,
+						revisionId,
+					} );
+				}
+
+				function birthAt( date: string, place: string, id = BIRTH_ID ): Subject {
+					return newSubject( {
+						id,
+						label: null,
+						schemaName: 'Birth',
+						statements: new StatementList( [
+							new Statement( new PropertyName( 'Date' ), TextType.typeName, newStringValue( date ) ),
+							new Statement( new PropertyName( 'Place' ), TextType.typeName, newStringValue( place ) ),
+						] ),
+					} );
+				}
+
+				function pageAfterTheWrite( ...births: Subject[] ): ( wiki: Wiki ) => void {
+					return ( wiki ) => wiki.getPageSubjects.mockImplementation( ( pageId: number ) => Promise.resolve( pageHolding( pageId, births ) ) );
+				}
+
+				// `whenTheHostIsWritten` changes what the wiki holds as the host's write lands.
+				async function saveFailingAfterTheHost(
+					onSave: Mock,
+					whenTheHostIsWritten: ( wiki: Wiki ) => void,
+					written = hostAt( 50, WRITTEN_LABEL ),
+				): Promise<VueWrapper> {
+					const wiki = wikiHolding(
+						[ hostWithFriendSchema, birthWithPlaceSchema, friendSchema ],
+						[ hostAt( null, 'Test Subject' ), birthAt( '1881', 'Malaga' ), birthAt( '1700', 'Lisbon', FRIENDS_BIRTH_ID ) ],
+					);
+					wiki.getSubjectForEditing.mockResolvedValue( newSubject( {
+						id: FRIEND_ID,
+						label: 'Friend',
+						schemaName: 'Person',
+						statements: new StatementList( [ relationTo( 'Births', FRIENDS_BIRTH_ID ) ] ),
+					} ) );
+					onSave
+						.mockImplementationOnce( async () => {
+							storeAsWritten( written );
+							whenTheHostIsWritten( wiki );
+						} )
+						.mockRejectedValueOnce( new ValidationFailedError( [] ) );
+					const wrapper = mountComponent( true, {}, onSave, hostWithFriendSchema, wiki.provide, hostAt( 41, 'Test Subject' ) );
+					await flushPromises();
+					wrapper.findComponent( SubjectEditPane ).vm.$emit( 'edit-relation-target', new SubjectId( FRIEND_ID ) );
+					await flushPromises();
+					await typeInto( controlOf( wrapper, 'Date', 'input' ), TYPED_DATE );
+					wrapper.findAllComponents( SubjectEditPane )[ 1 ].findComponent( SubjectEditor ).vm.$emit( 'change' );
+
+					await save( wrapper );
+
+					return wrapper;
+				}
+
+				function datesShown( wrapper: VueWrapper ): string[] {
+					return wrapper.findAll( '.cdx-field' )
+						.filter( ( field ) => field.find( '.cdx-label__label__text' ).text() === 'Date' )
+						.map( ( field ) => ( field.get( 'input' ).element as HTMLInputElement ).value );
+				}
+
+				it( 'keeps a change merged into a Dependent Subject when it is edited and saved again', async () => {
+					const onSave = vi.fn().mockResolvedValue( undefined );
+					const wrapper = await saveFailingAfterTheHost( onSave, pageAfterTheWrite( birthAt( TYPED_DATE, 'Málaga, Spain' ) ) );
+
+					await typeInto( controlOf( wrapper, 'Date', 'input' ), '26 October 1881' );
+					await save( wrapper );
+
+					const [ birth ] = callsTo( onSave, 'save' )[ 2 ].dependentSubjects as DependentSubjects;
+					expect( birth.statements.get( new PropertyName( 'Place' ) ).value ).toEqual( newStringValue( 'Málaga, Spain' ) );
+				} );
+
+				// The friend's Birth, whose write failed, stays as it was beside them.
+				it( 'shows a Dependent Subject the write merged in, which the form did not hold', async () => {
+					const SECOND_BIRTH_ID = 's1birthBBBBBBB1';
+
+					const wrapper = await saveFailingAfterTheHost(
+						vi.fn().mockResolvedValue( undefined ),
+						pageAfterTheWrite( birthAt( TYPED_DATE, 'Malaga' ), birthAt( '1900', 'Paris', SECOND_BIRTH_ID ) ),
+						hostAt( 50, WRITTEN_LABEL, [ BIRTH_ID, SECOND_BIRTH_ID ] ),
+					);
+
+					expect( datesShown( wrapper ) ).toEqual( [ TYPED_DATE, '1900', '1700' ] );
+				} );
+
+				it( 'writes along no Dependent Subject it read again that nobody edited since', async () => {
+					const onSave = vi.fn().mockResolvedValue( undefined );
+					const wrapper = await saveFailingAfterTheHost( onSave, pageAfterTheWrite( birthAt( TYPED_DATE, 'Malaga' ) ) );
+
+					await wrapper.findComponent( SubjectEditor ).vm.$emit( 'change' );
+					await save( wrapper );
+
+					expect( callsTo( onSave, 'save' )[ 2 ].dependentSubjects ).toEqual( [] );
+				} );
+
+				it( 'holds the next save back while the Subjects it wrote start over', async () => {
+					const wrapper = await saveFailingAfterTheHost(
+						vi.fn().mockResolvedValue( undefined ),
+						( wiki ) => wiki.getPageSubjects.mockReturnValue( new Promise( () => {
+							// Intentionally never settles.
+						} ) ),
+					);
+
+					expect( wrapper.findComponent( SummaryAction ).props( 'saveDisabled' ) ).toBe( true );
+				} );
+
+				it( 'shows what it wrote when the Dependent Subjects cannot be read again', async () => {
+					vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+
+					const wrapper = await saveFailingAfterTheHost( vi.fn(), ( wiki ) => wiki.getPageSubjects.mockRejectedValue( new Error( 'read failed' ) ) );
+
+					expect( ( wrapper.findAllComponents( SubjectEditPane )[ 0 ].vm as any ).label ).toBe( WRITTEN_LABEL );
+					expect( datesShown( wrapper ) ).toEqual( [ TYPED_DATE, '1700' ] );
+				} );
 			} );
 
 			it( 'writes what was typed into a Dependent Subject whose removal was undone', async () => {
