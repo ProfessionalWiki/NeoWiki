@@ -92,3 +92,4 @@ server only after the reader's checks.
 - [ADR 27: Access Control](027-access-control.md)
 - [ADR 18: Views and Layouts](018-views.md)
 - [#785](https://github.com/ProfessionalWiki/NeoWiki/issues/785) (server-side rendering of Views)
+- [#1059](https://github.com/ProfessionalWiki/NeoWiki/issues/1059) (permission checks at parse time)
