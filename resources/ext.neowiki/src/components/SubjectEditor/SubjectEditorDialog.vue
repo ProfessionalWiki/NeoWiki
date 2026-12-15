@@ -49,8 +49,9 @@
 			</template>
 
 			<!-- The panes container is deliberately unkeyed: a pane must never unmount, because its
-				unsaved values live in the ValueInput refs inside it. Putting the choices made in an edit
-				conflict into it is the exception: they replace what was typed. -->
+				unsaved values live in the ValueInput refs inside it. The exceptions replace what was
+				typed: the choices made in an edit conflict, and what a pane's write stored once a later
+				write of its save failed. -->
 			<div
 				ref="content"
 				class="ext-neowiki-subject-editor-dialog__content"
@@ -1152,7 +1153,7 @@ async function writePanes( summary: string, mayWriteUnasked: boolean ): Promise<
 			partialSave.value = { written: savedNames.length, attempted: targets.length };
 		}
 
-		startOverFromWhatTheWritesStored( writtenPaneIds );
+		await startOverFromWhatTheWritesStored( writtenPaneIds );
 
 		if ( mayWriteUnasked && conflict.value?.editConflict.bothChanged.length === 0 ) {
 			await writePanes( summary, false );
@@ -1186,16 +1187,36 @@ async function writePanes( summary: string, mayWriteUnasked: boolean ): Promise<
 }
 
 // A write the server merged holds what changed since beside the pane's edit, which the pane's form lacks: a pane left
-// open after a partial save starts over from what its write stored, so a later save of it keeps that.
-function startOverFromWhatTheWritesStored( paneIds: readonly string[] ): void {
+// open after a partial save starts over from what its write stored, so a later save of it keeps that, and its next
+// conflict is judged against that. The write answers with its Subject alone, so its Dependent Subjects are read again.
+async function startOverFromWhatTheWritesStored( paneIds: readonly string[] ): Promise<void> {
 	for ( const paneId of paneIds ) {
 		const pane = panes.value.find( ( candidate ) => candidate.id === paneId );
 		const written = pane === undefined ? undefined : useSubjectStore().writtenSubject( pane.subject.getId() );
 
-		if ( written !== undefined ) {
-			replacePaneSubject( paneId, written );
-			paneReloads.set( paneId, ( paneReloads.get( paneId ) ?? 0 ) + 1 );
+		if ( pane === undefined || written === undefined ) {
+			continue;
 		}
+
+		const dependentSubjects = await dependentSubjectsNow( written, pane.schema );
+
+		if ( dependentSubjects !== null ) {
+			dependentSubjectEditing.include( dependentSubjects, false );
+		}
+
+		conflictBases.delete( paneId );
+		replacePaneSubject( paneId, written );
+		paneReloads.set( paneId, ( paneReloads.get( paneId ) ?? 0 ) + 1 );
+	}
+}
+
+// The write has committed, so a failed read leaves the pane with them as it wrote them.
+async function dependentSubjectsNow( subject: Subject, schema: Schema ): Promise<DependentSubjectsForEditing | null> {
+	try {
+		return await dependentSubjectLoader.loadFor( subject, schema, dependentSubjectEditing.schemas );
+	} catch ( error ) {
+		console.error( 'Failed to read the Dependent Subjects of a written Subject again:', error );
+		return null;
 	}
 }
 
@@ -1226,7 +1247,7 @@ async function reportWriteFailure( error: unknown, paneId: string, subjectName: 
 }
 
 // Their version, read again, beside the form's and the one the editor started from. The Dependent Subjects the
-// editor started from are those it read, which it still holds as they were.
+// editor started from are those it holds: as it read them, or as a write of this session left them.
 async function reviewConflict( paneId: string, subjectName: string ): Promise<void> {
 	const pane = panes.value.find( ( candidate ) => candidate.id === paneId );
 	const instance = paneRefs.get( paneId );
