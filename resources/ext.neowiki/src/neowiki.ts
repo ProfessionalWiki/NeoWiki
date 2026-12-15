@@ -75,6 +75,7 @@ function newFrontendRegistrar(): FrontendRegistrar {
 		ext.getViewTypeRegistry(),
 		ext.getOverviewNotices(),
 		ext.getSchemasNotices(),
+		ext.getOverviewCardStatuses(),
 	);
 }
 
@@ -287,8 +288,16 @@ function initializeOverviewPage(): void {
 		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
 		const extensionLinks = JSON.parse( overviewPage.dataset.mwNeowikiExtensionLinks ?? '[]' );
 		const notices = ext.getOverviewNotices();
+		const cardStatuses = ext.getOverviewCardStatuses();
 
-		const app = createMwApp( OverviewPage, { canManageGraphStores, canEditConfiguration, wikiHasSubjects, extensionLinks, notices } );
+		const app = createMwApp( OverviewPage, {
+			canManageGraphStores,
+			canEditConfiguration,
+			wikiHasSubjects,
+			extensionLinks,
+			notices,
+			cardStatuses,
+		} );
 		app.use( ext.getPinia() );
 		NeoWikiServices.registerServices( app );
 		mountNeoWikiApp( app, overviewPage );

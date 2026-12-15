@@ -1,9 +1,5 @@
 <template>
 	<div class="ext-neowiki-bundle-export">
-		<h2 class="ext-neowiki-bundle-export__title">
-			{{ $i18n( 'neowiki-bundle-export-title' ).text() }}
-		</h2>
-
 		<CdxMessage
 			v-if="error !== null"
 			type="error"
@@ -11,107 +7,37 @@
 			{{ error }}
 		</CdxMessage>
 
-		<p v-if="schemas === null">
-			<CdxProgressBar :inline="true" />
-		</p>
-
-		<template v-else>
-			<section class="ext-neowiki-bundle-export__section">
-				<h3>{{ $i18n( 'neowiki-bundle-type-schema' ).text() }}</h3>
-				<CdxCheckbox
-					:model-value="chosen.length === schemas.length && schemas.length > 0"
-					:indeterminate="chosen.length > 0 && chosen.length < schemas.length"
-					:disabled="exporting"
-					@update:model-value="chosen = $event ? schemas.map( ( schema ) => schema.name ) : []"
+		<CdxField :is-fieldset="true">
+			<template #label>
+				{{ $i18n( 'neowiki-bundle-export-kind' ).text() }}
+			</template>
+			<div class="ext-neowiki-bundle-export__kinds">
+				<div
+					v-for="option in KINDS"
+					:key="option.kind"
+					class="ext-neowiki-bundle-export__kind"
+					:class="{ 'ext-neowiki-bundle-export__kind--selected': kind === option.kind }"
 				>
-					<strong>{{ $i18n( 'neowiki-bundle-preview-all', schemas.length ).text() }}</strong>
-				</CdxCheckbox>
-				<div class="ext-neowiki-bundle-export__schemas">
-					<div
-						v-for="schema in schemas"
-						:key="schema.name"
-						class="ext-neowiki-bundle-export__schema"
-					>
-						<CdxCheckbox
-							v-model="chosen"
-							:input-value="schema.name"
-							:disabled="exporting"
-						>
-							{{ schema.name }}
-						</CdxCheckbox>
-						<span
-							v-if="schema.subjectsAreDependent"
-							class="ext-neowiki-bundle-export__note"
-						>
-							{{ $i18n( 'neowiki-bundle-export-dependent-subjects' ).text() }}
-						</span>
-						<span
-							v-else-if="subjectCountOf( schema.name ) === 0"
-							class="ext-neowiki-bundle-export__note"
-						>
-							{{ $i18n( 'neowiki-bundle-export-no-subjects' ).text() }}
-						</span>
-						<CdxToggleSwitch
-							v-else
-							v-model="withSubjects"
-							:input-value="schema.name"
-							:disabled="exporting || !chosen.includes( schema.name )"
-						>
-							{{ subjectToggleLabel( schema.name ) }}
-						</CdxToggleSwitch>
-						<span
-							v-if="addedSchemasNote( schema.name ) !== null"
-							class="ext-neowiki-bundle-export__note"
-						>
-							{{ addedSchemasNote( schema.name ) }}
-						</span>
-					</div>
-				</div>
-			</section>
-
-			<section class="ext-neowiki-bundle-export__section">
-				<CdxCheckbox
-					v-model="layouts"
-					:disabled="exporting"
-				>
-					{{ $i18n( 'neowiki-bundle-export-layouts' ).text() }}
-				</CdxCheckbox>
-			</section>
-
-			<section
-				v-if="mappingNames.length > 0"
-				class="ext-neowiki-bundle-export__section"
-			>
-				<h3>{{ $i18n( 'neowiki-bundle-type-mapping' ).text() }}</h3>
-				<CdxCheckbox
-					:model-value="chosenMappings.length === mappingNames.length"
-					:indeterminate="chosenMappings.length > 0 && chosenMappings.length < mappingNames.length"
-					:disabled="exporting"
-					@update:model-value="chosenMappings = $event ? [ ...mappingNames ] : []"
-				>
-					<strong>{{ $i18n( 'neowiki-bundle-preview-all', mappingNames.length ).text() }}</strong>
-				</CdxCheckbox>
-				<div class="ext-neowiki-bundle-export__mappings">
-					<CdxCheckbox
-						v-for="name in mappingNames"
-						:key="name"
-						v-model="chosenMappings"
-						:input-value="name"
+					<CdxRadio
+						v-model="kind"
+						:input-value="option.kind"
+						name="ext-neowiki-bundle-export-kind"
 						:disabled="exporting"
 					>
-						{{ name }}
-					</CdxCheckbox>
+						{{ $i18n( option.label ).text() }}
+						<template #description>
+							{{ $i18n( option.description ).text() }}
+						</template>
+					</CdxRadio>
 				</div>
-			</section>
+			</div>
+		</CdxField>
 
-			<section class="ext-neowiki-bundle-export__section">
-				<h3>{{ $i18n( 'neowiki-bundle-export-metadata' ).text() }}</h3>
-				<p class="ext-neowiki-bundle-export__note">
-					{{ $i18n( 'neowiki-bundle-export-metadata-help' ).text() }}
-				</p>
+		<template v-if="kind === 'bundle'">
+			<div class="ext-neowiki-bundle-export__name">
 				<CdxField
-					:status="nameIsUsable ? 'default' : 'error'"
-					:messages="nameIsUsable ? {} : { error: $i18n( 'neowiki-bundle-name-unusable' ).text() }"
+					:status="nameError ? 'error' : 'default'"
+					:messages="nameError ? { error: $i18n( 'neowiki-bundle-name-unusable' ).text() } : {}"
 				>
 					<template #label>
 						{{ $i18n( 'neowiki-bundle-name' ).text() }}
@@ -127,18 +53,123 @@
 					</template>
 					<CdxTextInput
 						v-model="version"
-						:disabled="exporting || bundleName.trim() === ''"
+						:disabled="exporting"
 					/>
 				</CdxField>
-				<CdxField>
-					<template #label>
-						{{ $i18n( 'neowiki-bundle-export-description' ).text() }}
-					</template>
-					<CdxTextArea
-						v-model="description"
-						:disabled="exporting || bundleName.trim() === ''"
-					/>
-				</CdxField>
+			</div>
+			<CdxField>
+				<template #label>
+					{{ $i18n( 'neowiki-bundle-export-description' ).text() }}
+				</template>
+				<CdxTextArea
+					v-model="description"
+					:disabled="exporting"
+				/>
+			</CdxField>
+		</template>
+
+		<p v-if="schemas === null">
+			<CdxProgressBar :inline="true" />
+		</p>
+
+		<template v-else>
+			<section class="ext-neowiki-bundle-export__section">
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-schema' ).text() }}
+				</h3>
+				<div class="ext-neowiki-bundle-export__row">
+					<CdxCheckbox
+						:model-value="chosen.length === schemas.length && schemas.length > 0"
+						:indeterminate="chosen.length > 0 && chosen.length < schemas.length"
+						:inline="true"
+						:disabled="exporting"
+						@update:model-value="chosen = $event ? schemas.map( ( schema ) => schema.name ) : []"
+					>
+						<strong>{{ $i18n( 'neowiki-bundle-preview-all', schemas.length ).text() }}</strong>
+					</CdxCheckbox>
+				</div>
+				<div>
+					<div
+						v-for="schema in schemas"
+						:key="schema.name"
+						class="ext-neowiki-bundle-export__row ext-neowiki-bundle-export__schema"
+					>
+						<CdxCheckbox
+							v-model="chosen"
+							:input-value="schema.name"
+							:inline="true"
+							:disabled="exporting"
+						>
+							{{ schema.name }}
+						</CdxCheckbox>
+						<template v-if="chosen.includes( schema.name )">
+							<span
+								v-if="schema.subjectsAreDependent"
+								class="ext-neowiki-bundle-export__note"
+							>
+								{{ $i18n( 'neowiki-bundle-export-dependent-subjects' ).text() }}
+							</span>
+							<span
+								v-else-if="subjectCountOf( schema.name ) === 0"
+								class="ext-neowiki-bundle-export__note"
+							>
+								{{ $i18n( 'neowiki-bundle-export-no-subjects' ).text() }}
+							</span>
+							<CdxToggleSwitch
+								v-else
+								v-model="withSubjects"
+								:input-value="schema.name"
+								:disabled="exporting"
+							>
+								{{ subjectToggleLabel( schema.name ) }}
+							</CdxToggleSwitch>
+							<span
+								v-if="addedSchemasNote( schema.name ) !== null"
+								class="ext-neowiki-bundle-export__note"
+							>
+								{{ addedSchemasNote( schema.name ) }}
+							</span>
+						</template>
+					</div>
+				</div>
+			</section>
+
+			<section class="ext-neowiki-bundle-export__section">
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-layout' ).text() }}
+				</h3>
+				<div class="ext-neowiki-bundle-export__row">
+					<CdxCheckbox
+						v-model="layouts"
+						:inline="true"
+						:disabled="exporting"
+					>
+						{{ $i18n( 'neowiki-bundle-export-layouts' ).text() }}
+					</CdxCheckbox>
+				</div>
+			</section>
+
+			<section
+				v-if="mappingNames.length > 0"
+				class="ext-neowiki-bundle-export__section"
+			>
+				<h3 class="ext-neowiki-bundle-export__heading">
+					{{ $i18n( 'neowiki-bundle-type-mapping' ).text() }}
+				</h3>
+				<div
+					v-for="name in mappingNames"
+					:key="name"
+					class="ext-neowiki-bundle-export__row"
+				>
+					<CdxCheckbox
+						v-model="chosenMappings"
+						:input-value="name"
+						:inline="true"
+						:disabled="exporting"
+					>
+						{{ name }}
+					</CdxCheckbox>
+				</div>
 			</section>
 
 			<p v-if="exporting">
@@ -147,6 +178,14 @@
 		</template>
 
 		<div class="ext-neowiki-bundle-export__actions">
+			<a
+				class="cdx-button cdx-button--fake-button cdx-button--weight-quiet"
+				:class="exporting ? 'cdx-button--fake-button--disabled' : 'cdx-button--fake-button--enabled'"
+				:href="exporting ? undefined : dataModelUrl"
+				:aria-disabled="exporting ? 'true' : undefined"
+			>
+				{{ $i18n( 'cancel' ).text() }}
+			</a>
 			<CdxButton
 				action="progressive"
 				weight="primary"
@@ -155,12 +194,6 @@
 			>
 				<CdxIcon :icon="cdxIconDownload" />
 				{{ $i18n( 'neowiki-bundle-export-button' ).text() }}
-			</CdxButton>
-			<CdxButton
-				:disabled="exporting"
-				@click="emit( 'close' )"
-			>
-				{{ $i18n( 'cancel' ).text() }}
 			</CdxButton>
 		</div>
 	</div>
@@ -175,6 +208,7 @@ import {
 	CdxIcon,
 	CdxMessage,
 	CdxProgressBar,
+	CdxRadio,
 	CdxTextArea,
 	CdxTextInput,
 	CdxToggleSwitch
@@ -186,11 +220,13 @@ import { dependentSchemasOf, exportBundle } from '../application/bundleExport.ts
 import { serializeBundleFile } from '../persistence/bundleFile.ts';
 import { isUsableBundleName, normalizeBundleName } from '../application/bundleName.ts';
 
-const emit = defineEmits<{
-	close: [];
-}>();
+const KINDS = [
+	{ kind: 'bundle', label: 'neowiki-bundle-export-kind-bundle', description: 'neowiki-bundle-export-kind-bundle-description' },
+	{ kind: 'plain', label: 'neowiki-bundle-export-kind-plain', description: 'neowiki-bundle-export-kind-plain-description' }
+] as const;
 
 const repository = ModelBundleServices.getDataModelRepository();
+const dataModelUrl = mw.util.getUrl( 'Special:DataModel' );
 const { subjectCountOf, loadSubjectCounts } = useSubjectCounts();
 
 const schemas = ref<SchemaSummary[] | null>( null );
@@ -199,6 +235,7 @@ const withSubjects = ref<string[]>( [] );
 const layouts = ref( true );
 const mappingNames = ref<string[]>( [] );
 const chosenMappings = ref<string[]>( [] );
+const kind = ref<'bundle' | 'plain'>( 'bundle' );
 const bundleName = ref( '' );
 const version = ref( '' );
 const description = ref( '' );
@@ -208,8 +245,9 @@ const error = ref<string | null>( null );
 const addedSchemas = ref<Record<string, string[]>>( {} );
 const schemasRead = new Set<string>();
 
-// Without a name the file is a plain export, which takes no bundle name.
-const nameIsUsable = computed( () => bundleName.value.trim() === '' || isUsableBundleName( bundleName.value ) );
+const nameIsUsable = computed( () => kind.value === 'plain' || isUsableBundleName( bundleName.value ) );
+// Not before a name is typed.
+const nameError = computed( () => bundleName.value.trim() !== '' && !nameIsUsable.value );
 
 function subjectToggleLabel( schemaName: string ): string {
 	const count = subjectCountOf( schemaName );
@@ -250,8 +288,11 @@ async function exportFile(): Promise<void> {
 	error.value = null;
 
 	try {
-		const name = normalizeBundleName( bundleName.value );
-		const metadata = name === '' ? null : { name, version: version.value.trim(), description: description.value.trim() };
+		const metadata = kind.value === 'plain' ? null : {
+			name: normalizeBundleName( bundleName.value ),
+			version: version.value.trim(),
+			description: description.value.trim()
+		};
 		const bundle = await exportBundle( {
 			schemas: ( schemas.value ?? [] )
 				.filter( ( schema ) => chosen.value.includes( schema.name ) )
@@ -297,29 +338,62 @@ onMounted( async () => {
 
 <style lang="less">
 @import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
+@import ( reference ) '@/assets/mixins.less';
 
 .ext-neowiki-bundle-export {
-	&__title {
-		margin-top: 0;
+	&__kinds {
+		display: grid;
+		grid-template-columns: repeat( auto-fit, minmax( @size-1600, 1fr ) );
+		gap: @spacing-75;
 	}
 
-	&__section + &__section {
+	&__kind {
+		.ext-neowiki-control-card();
+	}
+
+	&__name {
+		display: flex;
+		flex-wrap: wrap;
+		gap: @spacing-100;
+		margin: @spacing-100 0;
+
+		> .cdx-field {
+			flex: 0 1 @size-2400;
+			margin-top: 0;
+		}
+
+		> .cdx-field + .cdx-field {
+			flex-basis: @size-800;
+		}
+	}
+
+	&__section {
 		margin-top: @spacing-150;
 	}
 
-	&__schemas,
-	&__mappings {
-		padding-inline-start: calc( @min-size-input-binary + @spacing-50 );
+	& &__heading {
+		.ext-neowiki-interface-heading();
+		margin-bottom: @spacing-50;
 	}
 
-	&__schema {
+	&__row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		column-gap: @spacing-200;
+		min-height: @min-size-interactive-pointer;
+		border-bottom: @border-subtle;
+		padding: @spacing-35 0;
+	}
 
+	&__schema {
 		.cdx-checkbox {
 			min-width: @size-1600;
+		}
+
+		// Codex spaces stacked controls apart, which would lift the switch off its row's centre.
+		.cdx-toggle-switch {
+			margin-bottom: 0;
 		}
 	}
 
@@ -329,6 +403,7 @@ onMounted( async () => {
 
 	&__actions {
 		display: flex;
+		justify-content: flex-end;
 		gap: @spacing-50;
 		margin-top: @spacing-150;
 	}

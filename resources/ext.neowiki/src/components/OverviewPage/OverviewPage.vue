@@ -40,6 +40,11 @@
 				</template>
 				<template #description>
 					{{ link.description }}
+					<component
+						:is="status.component"
+						v-for="( status, index ) in link.statuses"
+						:key="index"
+					/>
 				</template>
 			</CdxCard>
 		</div>
@@ -56,7 +61,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import type { RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
+import type { RegisteredCardStatus, RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
 import { CdxButton, CdxCard, CdxIcon, CdxMessage } from '@wikimedia/codex';
 import {
 	cdxIconAdd,
@@ -131,6 +136,8 @@ const props = defineProps<{
 	extensionLinks: { page: string; label: string; description: string }[];
 	/** What other extensions show above the cards. */
 	notices: RegisteredNotice[];
+	/** What other extensions show in the cards of their pages. */
+	cardStatuses: RegisteredCardStatus[];
 }>();
 
 const subjectStore = useSubjectStore();
@@ -156,7 +163,11 @@ const pageLinks = computed( () => [
 	...props.extensionLinks.map( ( link ) => ( { ...link, icon: cdxIconPuzzle } ) ),
 	...( props.canManageGraphStores ? [ inReaderLanguage( GRAPH_STORES_LINK ) ] : [] ),
 	...( props.canEditConfiguration ? [ inReaderLanguage( CONFIGURATION_LINK ) ] : [] )
-] );
+].map( ( link ) => ( { ...link, statuses: statusesOf( link.page ) } ) ) );
+
+function statusesOf( page: string ): RegisteredCardStatus[] {
+	return props.cardStatuses.filter( ( status ) => status.page === page );
+}
 
 function inReaderLanguage( link: PageLink ): PageLink {
 	return { ...link, label: mw.msg( link.label ), description: mw.msg( link.description ) };

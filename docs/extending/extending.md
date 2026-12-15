@@ -135,6 +135,13 @@ Schemas, Ontology mappings and Layouts cards, and before Graph stores and Settin
 }
 ```
 
+In the `neowiki.registration` hook, `registrar.registerOverviewCardStatus( page, component )` shows the component in
+that page's card, below its description. The card is a link, so give the component text, not links or buttons. Load
+its module on Special:NeoWiki through the `NeoWikiGetFrontendModules` hook. Example:
+[`modelBundles.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/modelBundles/src/modelBundles.ts)
+registers
+[`DataModelCardStatus.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/modelBundles/src/components/DataModelCardStatus.vue).
+
 ## Internal surfaces
 
 Not for extensions to build on, however reachable:

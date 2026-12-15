@@ -14,7 +14,7 @@ export type RecordedItem =
 	| { readonly type: 'subject'; readonly key: string; readonly hash: string; readonly label: string | null; readonly schema: string };
 
 /**
- * An item of the bundle that an install or update left unticked, which later updates offer unticked.
+ * An item of the bundle that an install or update left out, which later updates ask whether to install.
  */
 export interface DeclinedItem {
 	readonly type: ItemType;

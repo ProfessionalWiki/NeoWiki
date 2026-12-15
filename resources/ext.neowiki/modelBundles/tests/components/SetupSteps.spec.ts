@@ -44,6 +44,14 @@ describe( 'SetupSteps', () => {
 		] );
 	} );
 
+	it( 'shows a tick in place of the number of a completed step', () => {
+		const wrapper = mountSteps( 'destinations', false );
+
+		expect( wrapper.findAll( '.ext-neowiki-setup-steps__number' ).map(
+			( number ) => number.find( '.cdx-icon' ).exists() ? 'tick' : number.text(),
+		) ).toEqual( [ 'tick', 'tick', '3', '4' ] );
+	} );
+
 	it( 'offers no step back while disabled', () => {
 		const wrapper = mountSteps( 'review', true );
 

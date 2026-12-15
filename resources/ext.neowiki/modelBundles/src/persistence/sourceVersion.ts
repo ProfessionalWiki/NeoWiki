@@ -4,6 +4,17 @@ import { parseBundleMetadata } from './bundleFile';
 import { fetchBundleFile } from './fetchBundleFile';
 
 /**
+ * By bundle name, the other version at the URL each bundle was installed from, for those that have one.
+ */
+export async function availableVersionsOf( records: readonly InstallRecord[] ): Promise<Map<string, string>> {
+	const versions = await Promise.all( records.map( otherVersionAtSource ) );
+
+	return new Map( records
+		.map( ( record, index ): [ string, string | null ] => [ record.name, versions[ index ] ] )
+		.filter( ( pair ): pair is [ string, string ] => pair[ 1 ] !== null ) );
+}
+
+/**
  * The version of the bundle at the URL it was installed from, when that is another than the one installed, whether
  * or not this wiki can install it. Null for a source that is no URL, cannot be reached, holds another bundle, or
  * gives no version.

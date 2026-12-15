@@ -4,7 +4,7 @@ import { markRaw } from 'vue';
 import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
-import { ViewTypeRegistry } from '@/ViewTypeRegistry';
+import { newFrontendRegistrar } from '../presentation/newFrontendRegistrar';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 import { ValueType, newStringValue } from '@/domain/Value';
 
@@ -57,7 +57,7 @@ describe( 'neowiki.registration hook end-to-end', () => {
 	it( 'lets a subscriber register a type visible via the component registry', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
 		const typeRegistry = new PropertyTypeRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { components: componentRegistry, propertyTypes: typeRegistry } );
 
 		( globalThis as any ).mw.hook( 'neowiki.registration' ).add( ( r: FrontendRegistrar ) => {
 			r.registerPropertyType( fakeRegistration( 'fake' ) );
@@ -70,9 +70,8 @@ describe( 'neowiki.registration hook end-to-end', () => {
 	} );
 
 	it( 'invokes handlers that subscribe AFTER fire via replay', () => {
-		const componentRegistry = new TypeSpecificComponentRegistry();
 		const typeRegistry = new PropertyTypeRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { propertyTypes: typeRegistry } );
 
 		( globalThis as any ).mw.hook( 'neowiki.registration' ).fire( registrar );
 		( globalThis as any ).mw.hook( 'neowiki.registration' ).add( ( r: FrontendRegistrar ) => {
@@ -111,6 +110,8 @@ describe( 'ext.neowiki module load', () => {
 		receivedRegistrar!.registerOverviewNotice( notice, true );
 		const schemasNotice = { render: (): null => null };
 		receivedRegistrar!.registerSchemasNotice( schemasNotice, false );
+		const cardStatus = { render: (): null => null };
+		receivedRegistrar!.registerOverviewCardStatus( 'Special:DataModel', cardStatus );
 
 		const ext = NeoWikiExtension.getInstance();
 		expect( ext.getPropertyTypeRegistry().getTypeNames() ).toContain( 'boot-fake' );
@@ -118,6 +119,7 @@ describe( 'ext.neowiki module load', () => {
 		expect( ext.getViewTypeRegistry().hasType( 'boot-fake-view' ) ).toBe( true );
 		expect( ext.getOverviewNotices() ).toContainEqual( { component: notice, replacesNote: true } );
 		expect( ext.getSchemasNotices() ).toContainEqual( { component: schemasNotice, replacesNote: false } );
+		expect( ext.getOverviewCardStatuses() ).toContainEqual( { page: 'Special:DataModel', component: cardStatus } );
 	} );
 
 	async function loadNeoWikiAndLetItsUiStart(): Promise<void> {

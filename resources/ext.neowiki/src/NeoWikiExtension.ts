@@ -1,4 +1,4 @@
-import type { RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
+import type { RegisteredCardStatus, RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
 import { RightsBasedSubjectPermissionHints } from '@/persistence/RightsBasedSubjectPermissionHints.ts';
 import { CurrentPageSubjectPermissionHints } from '@/persistence/CurrentPageSubjectPermissionHints.ts';
 import { SubjectPermissionHints } from '@/application/SubjectPermissionHints.ts';
@@ -229,6 +229,12 @@ export class NeoWikiExtension {
 
 	public getSchemasNotices(): RegisteredNotice[] {
 		return this.schemasNotices;
+	}
+
+	private readonly overviewCardStatuses: RegisteredCardStatus[] = [];
+
+	public getOverviewCardStatuses(): RegisteredCardStatus[] {
+		return this.overviewCardStatuses;
 	}
 
 	private pinia: Pinia | undefined;

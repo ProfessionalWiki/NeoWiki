@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defaultChoice, type InstallPlan } from '../../src/application/installPlan';
-import { runInstall, runInstalls, type InstallOutcome } from '../../src/application/installRun';
+import { changesNothing, nothingToRun, runInstall, runInstalls, type InstallOutcome } from '../../src/application/installRun';
 import { itemHash, schemaItem, subjectItem } from '../../src/application/canonical';
 import { FILE_SOURCE, recordedHash } from '../../src/application/InstallRecord';
 import { itemId, type SubjectEntry } from '../../src/application/ModelBundle';
 import { newSchema } from '@/TestHelpers';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
 import { InMemoryDataModel } from './InMemoryDataModel';
-import { bundleOf, installed, planAllOn, planOn, schemaJson, subjectEntry } from './builders';
+import { bundleOf, installed, planAllOn, planOn, schemaJson, subjectEntry, VOCABULARIES } from './builders';
 
 const ID_1 = 's1demo1aaaaaaa1';
 const ID_2 = 's1demo1aaaaaaa2';
 const ID_3 = 's1demo1aaaaaaa3';
 const FEMALE = subjectEntry( { label: 'female' } );
 const WOMAN = subjectEntry( { label: 'woman' } );
+const EDITED = subjectEntry( { label: 'edited' } );
 
 let wiki: InMemoryDataModel;
 
@@ -97,6 +98,25 @@ describe( 'runInstall', () => {
 
 		expect( results( outcome ) ).toEqual( [ 'failed Person: Edit conflict' ] );
 		expect( wiki.schemas.get( 'Person' ) ).toEqual( edited );
+	} );
+
+	it( 'does not replace a Subject edited since the preview', async () => {
+		wiki.withSubject( ID_1, FEMALE );
+		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) );
+		await wiki.replaceSubject( ID_1, EDITED, 'Edit', ( await wiki.getSubject( ID_1 ) )?.revisionId ?? null );
+
+		const outcome = await run( installPlan, [ itemId( 'subject', ID_1 ) ] );
+
+		expect( results( outcome ) ).toEqual( [ `failed ${ ID_1 }: Edit conflict` ] );
+		expect( wiki.subjects.get( ID_1 )?.label ).toBe( 'edited' );
+	} );
+
+	it( 'replaces a Subject the wiki has, on the revision it was read from', async () => {
+		wiki.withSubject( ID_1, FEMALE );
+
+		await run( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) ), [ itemId( 'subject', ID_1 ) ] );
+
+		expect( wiki.subjects.get( ID_1 )?.label ).toBe( 'woman' );
 	} );
 
 	it( 'saves over a Schema the wiki has, on the revision it was read from', async () => {
@@ -414,6 +434,92 @@ describe( 'runInstall', () => {
 			expect( outcome.record ).toEqual( { saved: false, reason: 'You do not have permission' } );
 		} );
 
+	} );
+
+} );
+
+describe( 'changesNothing', () => {
+
+	const SOURCE = 'https://example.org/vocabularies.json';
+
+	// The record installing the file of the given Subjects from SOURCE would save.
+	function recordOf( subjects: [ string, SubjectEntry ][] ): ReturnType<typeof installed> {
+		return installed( subjects, [], { version: VOCABULARIES.version, description: VOCABULARIES.description, source: SOURCE } );
+	}
+
+	beforeEach( () => {
+		setupMwMock();
+		wiki = new InMemoryDataModel();
+		wiki.withSubject( ID_1, FEMALE );
+		wiki.records = [ recordOf( [ [ ID_1, FEMALE ] ] ) ];
+	} );
+
+	it( 'holds for the installed version with nothing to write', async () => {
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ) ).toBe( true );
+	} );
+
+	it( 'does not hold for another version', async () => {
+		wiki.records = [ { ...recordOf( [ [ ID_1, FEMALE ] ] ), version: '1' } ];
+
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold for the installed version with something to write', async () => {
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold when the record would take the URL of a bundle installed from a file', async () => {
+		wiki.records = [ { ...recordOf( [ [ ID_1, FEMALE ] ] ), source: FILE_SOURCE } ];
+
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold when the record keeps another version of an item than the file, which the wiki has', async () => {
+		wiki.withSubject( ID_1, WOMAN );
+
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold for an install', async () => {
+		wiki.records = [];
+
+		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ) ).toBe( false );
+	} );
+
+} );
+
+describe( 'nothingToRun', () => {
+
+	beforeEach( () => {
+		setupMwMock();
+		wiki = new InMemoryDataModel();
+		wiki.withSubject( ID_1, FEMALE );
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ], [], {
+			version: VOCABULARIES.version,
+			description: VOCABULARIES.description,
+			source: 'https://example.org/vocabularies.json',
+		} ) ];
+	} );
+
+	function unchanged(): Promise<InstallPlan> {
+		return planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) );
+	}
+
+	it( 'holds when no bundle would change', async () => {
+		expect( nothingToRun( [ await unchanged() ] ) ).toBe( true );
+	} );
+
+	it( 'does not hold when another bundle would change', async () => {
+		const other = await planOn( wiki, bundleOf( [ [ ID_2, WOMAN ] ], [], { metadata: { ...VOCABULARIES, name: 'Others' } } ), 'Others' );
+
+		expect( nothingToRun( [ await unchanged(), other ] ) ).toBe( false );
+	} );
+
+	it( 'holds when a bundle would hold nothing, whatever the others do', async () => {
+		const owned = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ], [], { metadata: { ...VOCABULARIES, name: 'Others' } } ), 'Others' );
+		const other = await planOn( wiki, bundleOf( [ [ ID_2, WOMAN ] ], [], { metadata: { ...VOCABULARIES, name: 'More' } } ), 'More' );
+
+		expect( nothingToRun( [ owned, other ] ) ).toBe( true );
 	} );
 
 } );

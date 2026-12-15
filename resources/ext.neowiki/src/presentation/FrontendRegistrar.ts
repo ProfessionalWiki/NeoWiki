@@ -7,12 +7,6 @@ import { ViewTypeRegistry } from '@/ViewTypeRegistry';
 import { PropertyTypeAdapter } from '@/presentation/PropertyTypeAdapter';
 
 /**
- * Handed to subscribers of `mw.hook('neowiki.registration')`. Each
- * register*() call mutates the registries that NeoWikiServices will
- * provide() to the Vue app — the same registry instances, guaranteed by
- * memoization on NeoWikiExtension / Neo.
- */
-/**
  * A component another extension shows on one of NeoWiki's pages, and whether it takes the place of the note the page
  * shows otherwise.
  */
@@ -21,6 +15,20 @@ export interface RegisteredNotice {
 	readonly replacesNote: boolean;
 }
 
+/**
+ * A component another extension shows in the card of one of its pages on Special:NeoWiki.
+ */
+export interface RegisteredCardStatus {
+	readonly page: string;
+	readonly component: Component;
+}
+
+/**
+ * Handed to subscribers of `mw.hook('neowiki.registration')`. Each
+ * register*() call mutates the registries that NeoWikiServices will
+ * provide() to the Vue app — the same registry instances, guaranteed by
+ * memoization on NeoWikiExtension / Neo.
+ */
 export class FrontendRegistrar {
 
 	private uiStarted = false;
@@ -31,6 +39,7 @@ export class FrontendRegistrar {
 		private readonly viewTypeRegistry: ViewTypeRegistry,
 		private readonly overviewNotices: RegisteredNotice[],
 		private readonly schemasNotices: RegisteredNotice[],
+		private readonly overviewCardStatuses: RegisteredCardStatus[],
 	) {
 	}
 
@@ -64,6 +73,14 @@ export class FrontendRegistrar {
 	 */
 	public registerOverviewNotice( component: Component, replacesFirstSteps: boolean ): void {
 		this.overviewNotices.push( { component: markRaw( component ), replacesNote: replacesFirstSteps } );
+	}
+
+	/**
+	 * Shows the component in the card of the page on Special:NeoWiki, below its description: a page the extension lists
+	 * under OverviewLinks.
+	 */
+	public registerOverviewCardStatus( page: string, component: Component ): void {
+		this.overviewCardStatuses.push( { page, component: markRaw( component ) } );
 	}
 
 	/**

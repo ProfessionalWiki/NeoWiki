@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { markRaw } from 'vue';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
-import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
+import { newFrontendRegistrar } from './newFrontendRegistrar';
 import { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
-import { ViewTypeRegistry } from '@/ViewTypeRegistry';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 import { ValueType, newStringValue } from '@/domain/Value';
 import { setupMwMock } from '../VueTestHelpers';
@@ -29,7 +28,7 @@ function typeNamesRegisteredFrom( optionalTypes: readonly PropertyTypeRegistrati
 	const typeRegistry = new PropertyTypeRegistry();
 
 	registerEnabledPropertyTypes(
-		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry(), [], [] ),
+		newFrontendRegistrar( { propertyTypes: typeRegistry } ),
 		optionalTypes,
 	);
 
@@ -54,7 +53,7 @@ describe( 'registerEnabledPropertyTypes', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
 
 		registerEnabledPropertyTypes(
-			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] ),
+			newFrontendRegistrar( { components: componentRegistry } ),
 			OPTIONAL_PROPERTY_TYPES,
 		);
 
