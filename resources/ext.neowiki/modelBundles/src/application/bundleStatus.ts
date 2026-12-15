@@ -18,6 +18,14 @@ export interface DataModelItem {
 	readonly status?: OwnedItemStatus;
 }
 
+/**
+ * Whether the wiki changed or deleted an item a bundle owns since the bundle installed it, or could not read it to
+ * tell.
+ */
+export function changedSinceInstall( item: DataModelItem ): item is DataModelItem & { status: Exclude<OwnedItemStatus, 'unchanged'> } {
+	return item.status !== undefined && item.status !== 'unchanged';
+}
+
 export async function readOwnedItems( record: InstallRecord, reader: CurrentStateReader ): Promise<DataModelItem[]> {
 	const states = await reader.readAll( record.items );
 

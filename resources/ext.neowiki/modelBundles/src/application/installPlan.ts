@@ -23,7 +23,7 @@ import { sameBundleName } from './bundleName';
 
 /**
  * - new: the wiki does not have it
- * - declined: the wiki does not have it, and an earlier install or update left it unticked
+ * - declined: the wiki does not have it, and an earlier install or update left it out
  * - unchanged: the wiki has it as the file does
  * - differs: the wiki has it otherwise, and no record says where that version came from
  * - changed-upstream: the bundle changed it since the installed version, and this wiki did not
@@ -65,8 +65,15 @@ export interface InstallItem {
 	readonly upstreamRecord: RecordedItem | null;
 	/** The bundle's version of the item when it was last installed or updated. */
 	readonly recorded: RecordedItem | null;
-	/** Of the page of a Schema, Layout or Mapping the wiki has, as the plan read it, for the write to save over. */
+	/** Of the page that holds the item, as the plan read it, for the write to save over. */
 	readonly revisionId: number | null;
+}
+
+/**
+ * Whether installing the bundle would leave it holding nothing on this wiki: every item of its file is in conflict.
+ */
+export function installsNothing( plan: InstallPlan ): boolean {
+	return plan.items.filter( ( item ) => item.upstreamRecord !== null ).every( ( item ) => item.status === 'conflict' );
 }
 
 /**

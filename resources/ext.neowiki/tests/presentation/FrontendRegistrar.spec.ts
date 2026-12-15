@@ -4,6 +4,7 @@ import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
 import { ViewTypeRegistry } from '@/ViewTypeRegistry';
+import { newFrontendRegistrar } from './newFrontendRegistrar';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 import { ValueType, newStringValue } from '@/domain/Value';
 
@@ -25,9 +26,8 @@ function registration( typeName: string ): PropertyTypeRegistration {
 
 describe( 'FrontendRegistrar', () => {
 	it( 'inserts a registered type into the property type registry', () => {
-		const componentRegistry = new TypeSpecificComponentRegistry();
 		const typeRegistry = new PropertyTypeRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { propertyTypes: typeRegistry } );
 
 		registrar.registerPropertyType( registration( 'foo' ) );
 
@@ -37,8 +37,7 @@ describe( 'FrontendRegistrar', () => {
 
 	it( 'inserts components, label and icon into the component registry', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
-		const typeRegistry = new PropertyTypeRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { components: componentRegistry } );
 
 		const reg = registration( 'bar' );
 		registrar.registerPropertyType( reg );
@@ -53,7 +52,7 @@ describe( 'FrontendRegistrar', () => {
 
 	it( 'inserts the Display Attributes editor a type gives into the component registry', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { components: componentRegistry } );
 		const displayAttributesEditor = markRaw( { render: (): null => null } );
 
 		registrar.registerPropertyType( { ...registration( 'gauge' ), displayAttributesEditor } );
@@ -63,7 +62,7 @@ describe( 'FrontendRegistrar', () => {
 
 	it( 'inserts the value text a type gives into the component registry', () => {
 		const componentRegistry = new TypeSpecificComponentRegistry();
-		const registrar = new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] );
+		const registrar = newFrontendRegistrar( { components: componentRegistry } );
 		const valueText = (): string => 'a year';
 
 		registrar.registerPropertyType( { ...registration( 'year' ), valueText } );
@@ -73,13 +72,7 @@ describe( 'FrontendRegistrar', () => {
 
 	it( 'inserts a registered view type into the view type registry', () => {
 		const viewTypeRegistry = new ViewTypeRegistry();
-		const registrar = new FrontendRegistrar(
-			new TypeSpecificComponentRegistry(),
-			new PropertyTypeRegistry(),
-			viewTypeRegistry,
-			[],
-			[],
-		);
+		const registrar = newFrontendRegistrar( { viewTypes: viewTypeRegistry } );
 
 		const component = markRaw( { render: (): null => null } );
 		registrar.registerViewType( { typeName: 'card', component } );
@@ -92,7 +85,7 @@ describe( 'FrontendRegistrar after the UI has started', () => {
 	const warn = vi.fn();
 
 	function newRegistrar( typeRegistry = new PropertyTypeRegistry() ): FrontendRegistrar {
-		return new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry(), [], [] );
+		return newFrontendRegistrar( { propertyTypes: typeRegistry } );
 	}
 
 	beforeEach( () => {

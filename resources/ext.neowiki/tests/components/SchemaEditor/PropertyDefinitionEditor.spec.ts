@@ -15,10 +15,9 @@ import { DateType, newDateProperty } from '@/domain/propertyTypes/Date';
 import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import { NeoWikiExtension } from '@/NeoWikiExtension';
 import { Service } from '@/NeoWikiServices';
-import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
-import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
+import { newFrontendRegistrar } from '../../presentation/newFrontendRegistrar';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
-import { ViewTypeRegistry } from '@/ViewTypeRegistry';
+import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
 import { newDateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
 import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
@@ -90,7 +89,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		// A registry of its own, since registering EDTF date in the shared one would offer it to every other test.
 		const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 		registerEnabledPropertyTypes(
-			new FrontendRegistrar( componentRegistry, new PropertyTypeRegistry(), new ViewTypeRegistry(), [], [] ),
+			newFrontendRegistrar( { components: componentRegistry } ),
 			OPTIONAL_PROPERTY_TYPES,
 		);
 
@@ -451,7 +450,7 @@ describe( 'PropertyDefinitionEditor', () => {
 		function newPaletteWrapper( colors: string[] ): VueWrapper {
 			const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 			const propertyTypeRegistry = new PropertyTypeRegistry();
-			new FrontendRegistrar( componentRegistry, propertyTypeRegistry, new ViewTypeRegistry(), [], [] ).registerPropertyType( paletteRegistration );
+			newFrontendRegistrar( { components: componentRegistry, propertyTypes: propertyTypeRegistry } ).registerPropertyType( paletteRegistration );
 
 			const property = { name: new PropertyName( 'Colour' ), type: 'palette', description: '', required: false, colors };
 

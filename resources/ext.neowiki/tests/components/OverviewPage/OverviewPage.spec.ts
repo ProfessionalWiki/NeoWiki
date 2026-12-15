@@ -4,7 +4,7 @@ import { h, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { CdxButton, CdxCard, CdxMessage } from '@wikimedia/codex';
 import OverviewPage from '@/components/OverviewPage/OverviewPage.vue';
-import type { RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
+import type { RegisteredCardStatus, RegisteredNotice } from '@/presentation/FrontendRegistrar.ts';
 import RecentSubjectsTable from '@/components/SubjectsTable/RecentSubjectsTable.vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import { createI18nMock, precedes, setupMwMock } from '../../VueTestHelpers.ts';
@@ -45,11 +45,12 @@ interface OverviewProps {
 	wikiHasSubjects: boolean;
 	extensionLinks: { page: string; label: string; description: string }[];
 	notices: RegisteredNotice[];
+	cardStatuses: RegisteredCardStatus[];
 }
 
 function mountPage( offered: Partial<OverviewProps> = {} ): VueWrapper {
 	return mount( OverviewPage, {
-		props: { canManageGraphStores: false, canEditConfiguration: false, wikiHasSubjects: true, extensionLinks: [], notices: [], ...offered },
+		props: { canManageGraphStores: false, canEditConfiguration: false, wikiHasSubjects: true, extensionLinks: [], notices: [], cardStatuses: [], ...offered },
 		global: {
 			plugins: [ pinia ],
 			mocks: { $i18n: createI18nMock() },
@@ -188,6 +189,39 @@ describe( 'OverviewPage', () => {
 		await flushPromises();
 
 		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /Data model.*Install model bundles\./s );
+	} );
+
+	it( 'shows the status an extension registers for its page below the description of that page\'s card', async () => {
+		const wrapper = mountPage( {
+			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			cardStatuses: [ { page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } } ],
+		} );
+		await flushPromises();
+
+		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /Install model bundles\..*Updates available/s );
+	} );
+
+	it( 'shows every status registered for a page, in the order they were registered', async () => {
+		const wrapper = mountPage( {
+			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			cardStatuses: [
+				{ page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } },
+				{ page: 'Special:DataModel', component: { render: () => h( 'span', 'Checked today' ) } },
+			],
+		} );
+		await flushPromises();
+
+		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /Updates available.*Checked today/s );
+	} );
+
+	it( 'shows a status in no card but that of the page it is registered for', async () => {
+		const wrapper = mountPage( {
+			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			cardStatuses: [ { page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } } ],
+		} );
+		await flushPromises();
+
+		expect( wrapper.findAllComponents( CdxCard ).filter( ( card ) => card.text().includes( 'Updates available' ) ) ).toHaveLength( 1 );
 	} );
 
 	it( 'offers a card that leads to the schemas, in the reader\'s language', async () => {

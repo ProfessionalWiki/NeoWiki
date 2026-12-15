@@ -14,8 +14,8 @@ use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\LikeValue;
 
 /**
- * To a user who may install model bundles, Special:NeoWiki shows the setup of the data model while it is offered,
- * and how many installed bundles have another version, as a notice of this extension's module. Special:Schemas
+ * To a user who may install model bundles, Special:NeoWiki shows the setup of the data model while it is offered, as a
+ * notice of this extension's module, and on the Data model card whether installed bundles have updates. Special:Schemas
  * shows the setup while it is offered.
  */
 class ModelBundlesNoticeHook implements NeoWikiGetFrontendModulesHook {

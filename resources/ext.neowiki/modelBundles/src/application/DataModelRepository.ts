@@ -18,6 +18,8 @@ export interface CurrentSubject {
 	readonly entry: SubjectEntry;
 	/** For a Dependent Subject, the standalone Subject its chain of Host Subjects starts at; null otherwise. */
 	readonly hostRootId: string | null;
+	/** Of the page that holds the Subject, to replace it over, so that a change made since it was read is not overwritten. */
+	readonly revisionId: number;
 }
 
 /**
@@ -63,7 +65,7 @@ export interface DataModelRepository {
 	 * Subjects and is no redirect, as deleting the Subject leaves it. False, writing nothing, for any other page.
 	 */
 	addSubjectToEmptyPage( pageTitle: string, id: string, entry: SubjectEntry, comment: string ): Promise<boolean>;
-	replaceSubject( id: string, entry: SubjectEntry, comment: string ): Promise<void>;
+	replaceSubject( id: string, entry: SubjectEntry, comment: string, baseRevisionId: number | null ): Promise<void>;
 	deleteSchema( name: string, comment: string ): Promise<void>;
 	deleteLayout( name: string, comment: string ): Promise<void>;
 	deleteMapping( name: string, comment: string ): Promise<void>;

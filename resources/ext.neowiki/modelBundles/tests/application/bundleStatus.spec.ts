@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readOwnedItems } from '../../src/application/bundleStatus';
+import { changedSinceInstall, type OwnedItemStatus, readOwnedItems } from '../../src/application/bundleStatus';
 import { CurrentStateReader } from '../../src/application/CurrentStateReader';
 import type { InstallRecord } from '../../src/application/InstallRecord';
 import type { JsonObject } from '../../src/application/ModelBundle';
@@ -60,6 +60,20 @@ describe( 'readOwnedItems', () => {
 		const items = await readOwnedItems( installed( [], [], { items: [ { type: 'schema', key: 'Person', item: olderOrder } ] } ), new CurrentStateReader( wiki ) );
 
 		expect( items.map( ( item ) => item.status ) ).toEqual( [ 'unchanged' ] );
+	} );
+
+} );
+
+describe( 'changedSinceInstall', () => {
+
+	it.each( [
+		[ 'changed-here', true ],
+		[ 'deleted-here', true ],
+		[ 'unreadable', true ],
+		[ 'unchanged', false ],
+		[ undefined, false ],
+	] as [ OwnedItemStatus | undefined, boolean ][] )( 'holds for an item of status %s: %s', ( status, changed ) => {
+		expect( changedSinceInstall( { type: 'schema', key: 'Agent', name: 'Agent', schema: null, status } ) ).toBe( changed );
 	} );
 
 } );

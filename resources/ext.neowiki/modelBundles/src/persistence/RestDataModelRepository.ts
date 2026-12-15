@@ -128,7 +128,7 @@ export class RestDataModelRepository implements DataModelRepository {
 	public async getSubject( id: string ): Promise<CurrentSubject | null> {
 		const data = await this.getJson(
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/${ encodeURIComponent( id ) }?latest=1&expand=page`,
-		) as { subjects?: Record<string, SubjectJson> };
+		) as { subjects?: Record<string, SubjectJson>; revisionId: number };
 		const subject = data.subjects?.[ id ];
 
 		if ( subject === undefined ) {
@@ -136,14 +136,14 @@ export class RestDataModelRepository implements DataModelRepository {
 		}
 
 		if ( subject.hostSubject !== undefined ) {
-			return { entry: entryOf( subject, [], null ), hostRootId: rootOf( subject.hostSubject ) };
+			return { entry: entryOf( subject, [], null ), hostRootId: rootOf( subject.hostSubject ), revisionId: data.revisionId };
 		}
 
 		const dependents = hasRelations( subject ) && subject.pageId !== undefined ?
 			dependentsOf( id, await this.getPageSubjects( subject.pageId ) ) :
 			[];
 
-		return { entry: entryOf( subject, dependents, null ), hostRootId: null };
+		return { entry: entryOf( subject, dependents, null ), hostRootId: null, revisionId: data.revisionId };
 	}
 
 	private async getPageSubjects( pageId: number ): Promise<PageSubjectsJson> {
@@ -329,10 +329,10 @@ export class RestDataModelRepository implements DataModelRepository {
 		return Object.keys( subjects.subjects ).length === 0 ? page.pageid : null;
 	}
 
-	public async replaceSubject( id: string, entry: SubjectEntry, comment: string ): Promise<void> {
+	public async replaceSubject( id: string, entry: SubjectEntry, comment: string, baseRevisionId: number | null ): Promise<void> {
 		const response = await this.httpClient.put(
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/${ encodeURIComponent( id ) }`,
-			{ ...writeBody( entry ), comment },
+			{ ...writeBody( entry ), comment, baseRevisionId },
 		);
 
 		failUnlessOk( response, await bodyOf( response ) );
