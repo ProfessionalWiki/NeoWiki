@@ -1,18 +1,15 @@
-import {
-	LayoutDeserializer,
-	LayoutSerializer,
-	normalizeSchemaName,
-	PageTitleTakenError,
-	parseViolations,
-	SchemaDeserializer,
-	schemaReferenceName,
-	SchemaSerializer,
-	type HttpClient,
-	type PageRevisionSaver,
-	type SchemaReference,
-	type SchemaRepository,
-	type SchemaSummary,
-} from 'ext.neowiki';
+import { LayoutDeserializer } from '@/persistence/LayoutDeserializer';
+import { LayoutSerializer } from '@/persistence/LayoutSerializer';
+import { normalizeSchemaName } from '@/stores/SchemaStore';
+import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
+import { parseViolations } from '@/persistence/violationParsing';
+import { SchemaDeserializer } from '@/persistence/SchemaDeserializer';
+import { schemaReferenceName, type SchemaReference } from '@/domain/SchemaReference';
+import { SchemaSerializer } from '@/persistence/SchemaSerializer';
+import type { HttpClient } from '@/infrastructure/HttpClient/HttpClient';
+import type { PageRevisionSaver } from '@/persistence/PageSaver';
+import type { SchemaRepository } from '@/application/SchemaRepository';
+import type { SchemaSummary } from '@/application/SchemaLookup';
 import { type ActionApi, actionApiCall } from './ActionApi';
 import { savedForm } from './savedForm';
 import { isJsonObject } from '../application/canonical';

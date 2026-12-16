@@ -1,4 +1,4 @@
-import { normalizeSchemaName } from 'ext.neowiki';
+import { normalizeSchemaName } from '@/stores/SchemaStore';
 import { isJsonObject } from './canonical';
 import { mapConcurrently } from './mapConcurrently';
 import type { DataModelRepository } from './DataModelRepository';

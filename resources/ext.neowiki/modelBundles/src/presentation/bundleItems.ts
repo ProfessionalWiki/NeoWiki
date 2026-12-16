@@ -1,7 +1,7 @@
 import { ITEM_TYPES, type ItemType } from '../application/ModelBundle';
 import { type InstallItem, type InstallPlan, type InstallStatus, selectedByDefault } from '../application/installPlan';
 import type { InstallOutcome, ItemOutcome } from '../application/installRun';
-import { generatedSubjectName } from 'ext.neowiki';
+import { generatedSubjectName } from '@/presentation/subjectDisplayName';
 
 export const TYPE_HEADINGS = {
 	schema: 'neowiki-bundle-type-schema',

@@ -63,7 +63,8 @@
 <script setup lang="ts">
 import { computed, type WritableComputedRef } from 'vue';
 import { CdxButton, CdxField, CdxRadio } from '@wikimedia/codex';
-import { LanguageListInput, type ConfigValues, type PageValues } from 'ext.neowiki';
+import LanguageListInput from '@/components/ConfigEditor/LanguageListInput.vue';
+import type { ConfigValues, PageValues } from '@/components/ConfigEditor/configEditing';
 import { setupConfig } from '../presentation/setupConfig.ts';
 import { valueInEffect } from '../presentation/wikiSettings.ts';
 

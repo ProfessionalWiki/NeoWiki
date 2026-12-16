@@ -215,7 +215,9 @@ import {
 } from '@wikimedia/codex';
 import { cdxIconDownload } from '@wikimedia/codex-icons';
 import { ModelBundleServices } from '../ModelBundleServices.ts';
-import { downloadFile, useSubjectCounts, type SchemaSummary } from 'ext.neowiki';
+import { downloadFile } from '@/presentation/downloadFile';
+import { useSubjectCounts } from '@/composables/useSubjectCounts';
+import type { SchemaSummary } from '@/application/SchemaLookup';
 import { dependentSchemasOf, exportBundle } from '../application/bundleExport.ts';
 import { serializeBundleFile } from '../persistence/bundleFile.ts';
 import { isUsableBundleName, normalizeBundleName } from '../application/bundleName.ts';

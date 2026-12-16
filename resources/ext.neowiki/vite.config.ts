@@ -6,6 +6,14 @@ import { resourceLoaderModules } from './resourceLoaderModules';
 
 const READING_MODULE = 'ext.neowiki.reading';
 const FULL_MODULE = 'ext.neowiki';
+const MODEL_BUNDLES_MODULE = 'ext.neowiki.modelBundles';
+
+// Named after the ResourceLoader modules they build, each depending on those before it.
+const entries: Record<string, string> = {
+	[ READING_MODULE ]: 'src/neowiki.ts',
+	[ FULL_MODULE ]: 'src/public-api.ts',
+	[ MODEL_BUNDLES_MODULE ]: 'modelBundles/src/modelBundles.ts',
+};
 
 const readingModule = JSON.parse(
 	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed path within the repository
@@ -27,14 +35,11 @@ export default defineConfig( {
 	},
 	build: {
 		lib: {
-			// Named after the ResourceLoader modules they build, each depending on those before it.
-			entry: { [ READING_MODULE ]: 'src/neowiki.ts', [ FULL_MODULE ]: 'src/public-api.ts' },
+			entry: entries,
 			name: 'NeoWiki',
 			fileName: ( _format, entryName ) => `${ entryName }.js`,
 			formats: [ 'cjs' ],
 		},
-		// The Model Bundles build (vite.modelBundles.config.ts) writes to the same directory.
-		emptyOutDir: false,
 		rollupOptions: {
 			external: [ 'vue', 'pinia', 'neo' ],
 			output: {
@@ -44,16 +49,16 @@ export default defineConfig( {
 				},
 				format: 'cjs',
 				exports: 'named',
+				// Each module's styles, named like it. Vite also asks for a name without the entry, only for its folder.
 				assetFileNames: ( assetInfo ) => {
-					if ( assetInfo.name && assetInfo.name.endsWith( '.css' ) ) {
-						return 'neowiki.css';
-					}
-					return assetInfo.name || 'unknown';
+					const module = Object.keys( entries ).find( ( name ) => assetInfo.originalFileNames.includes( entries[ name ] ) );
+					return module === undefined ? '[name].[ext]' : `${ module }.css`;
 				},
 				sourcemapBaseUrl: 'http://localhost:8484/extensions/NeoWiki/resources/ext.neowiki/dist/',
 			},
 		},
 		target: 'es2015',
+		cssCodeSplit: true,
 		sourcemap: true,
 		minify: true,
 	},

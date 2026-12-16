@@ -193,7 +193,7 @@ import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
 import BundlePlans from './BundlePlans.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
-import type { PageValues } from 'ext.neowiki';
+import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
 import { saveSettings, settingsLine, valueInEffect } from '../presentation/wikiSettings.ts';
 import { ModelBundleServices } from '../ModelBundleServices.ts';

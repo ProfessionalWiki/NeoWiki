@@ -1,4 +1,7 @@
-import { LayoutDeserializer, LayoutSerializer, SchemaDeserializer, SchemaSerializer } from 'ext.neowiki';
+import { LayoutDeserializer } from '@/persistence/LayoutDeserializer';
+import { LayoutSerializer } from '@/persistence/LayoutSerializer';
+import { SchemaDeserializer } from '@/persistence/SchemaDeserializer';
+import { SchemaSerializer } from '@/persistence/SchemaSerializer';
 import type { ItemType, JsonObject } from '../application/ModelBundle';
 
 /**

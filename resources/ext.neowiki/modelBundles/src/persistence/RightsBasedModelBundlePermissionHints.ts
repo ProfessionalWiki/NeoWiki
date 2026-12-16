@@ -1,4 +1,4 @@
-import type { RightsFetcher } from 'ext.neowiki';
+import type { RightsFetcher } from '@/persistence/UserObjectBasedRightsFetcher';
 import type { ModelBundlePermissionHints } from '../application/ModelBundlePermissionHints';
 
 /**

@@ -1,4 +1,4 @@
-import { isHttpUrl } from 'ext.neowiki';
+import { isHttpUrl } from '@/domain/propertyTypes/Url';
 import { itemHash, pageItem } from './canonical';
 import { itemId, type ItemType, type JsonObject } from './ModelBundle';
 

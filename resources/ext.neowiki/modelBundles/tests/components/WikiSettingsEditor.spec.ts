@@ -1,6 +1,6 @@
 import { enableAutoUnmount, mount, VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PageValues } from 'ext.neowiki';
+import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import WikiSettingsEditor from '../../src/components/WikiSettingsEditor.vue';
 import type { SetupConfig } from '../../src/presentation/setupConfig.ts';
 import { createI18nMock, setupMwMock } from '../../../tests/VueTestHelpers.ts';

@@ -1,5 +1,7 @@
 import { inject, type App } from 'vue';
-import { MediaWikiPageSaver, NeoWikiExtension, type PageRevisionSaver } from 'ext.neowiki';
+import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver';
+import { NeoWikiExtension } from '@/NeoWikiExtension';
+import type { PageRevisionSaver } from '@/persistence/PageSaver';
 import type { ModelBundlePermissionHints } from './application/ModelBundlePermissionHints.ts';
 import type { DataModelRepository, InstallRecordRepository } from './application/DataModelRepository.ts';
 import { RightsBasedModelBundlePermissionHints } from './persistence/RightsBasedModelBundlePermissionHints.ts';

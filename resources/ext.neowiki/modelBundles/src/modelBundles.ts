@@ -1,5 +1,7 @@
 import { type Component, createMwApp, defineComponent, h, provide } from 'vue';
-import { type FrontendRegistrar, mountNeoWikiApp, NeoWikiServices, onUiStart } from 'ext.neowiki';
+import type { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
+import { mountNeoWikiApp, onUiStart } from '@/neowiki';
+import { NeoWikiServices } from '@/NeoWikiServices';
 import DataModelCardStatus from './components/DataModelCardStatus.vue';
 import DataModelPage from './components/DataModelPage.vue';
 import ModelBundlesNotice from './components/ModelBundlesNotice.vue';

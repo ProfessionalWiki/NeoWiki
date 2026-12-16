@@ -294,7 +294,7 @@ import type { InstallRecord } from '../application/InstallRecord.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
 import { sameBundleName } from '../application/bundleName.ts';
 import { type Catalogs, readCatalogs, readEntryBundles } from '../persistence/catalogFile.ts';
-import type { PageValues } from 'ext.neowiki';
+import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
 import { saveSettings, settingsLine, valueInEffect } from '../presentation/wikiSettings.ts';
 import { ModelBundleServices } from '../ModelBundleServices.ts';

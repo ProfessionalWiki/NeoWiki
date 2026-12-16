@@ -1,4 +1,4 @@
-import { isHttpUrl } from 'ext.neowiki';
+import { isHttpUrl } from '@/domain/propertyTypes/Url';
 
 /**
  * A server that does not let other websites read the file fails like a network error does, so the message for

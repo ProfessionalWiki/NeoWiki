@@ -1,4 +1,4 @@
-import { PageTitleTakenError } from 'ext.neowiki';
+import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
 import { ITEM_TYPES, type ItemType, type SubjectEntry } from './ModelBundle';
 import type { DataModelRepository, InstallRecordRepository } from './DataModelRepository';
 import { type DeclinedItem, FILE_SOURCE, type InstallRecord, isUrlSource, type RecordedItem, recordedHash } from './InstallRecord';

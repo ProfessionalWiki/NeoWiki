@@ -1,4 +1,4 @@
-import { normalizeSchemaName } from 'ext.neowiki';
+import { normalizeSchemaName } from '@/stores/SchemaStore';
 import { itemHash, pageItem, subjectItem } from './canonical';
 import { itemId, type ItemType, type JsonObject } from './ModelBundle';
 import type { DataModelRepository, ReadPage } from './DataModelRepository';

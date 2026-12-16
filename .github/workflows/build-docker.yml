@@ -155,10 +155,11 @@ jobs:
           name: frontend-bundle
           path: |
             resources/ext.neowiki/dist/ext.neowiki.js
+            resources/ext.neowiki/dist/ext.neowiki.css
             resources/ext.neowiki/dist/ext.neowiki.reading.js
-            resources/ext.neowiki/dist/neowiki.css
-            resources/ext.neowiki/dist/modelBundles.js
-            resources/ext.neowiki/dist/modelBundles.css
+            resources/ext.neowiki/dist/ext.neowiki.reading.css
+            resources/ext.neowiki/dist/ext.neowiki.modelBundles.js
+            resources/ext.neowiki/dist/ext.neowiki.modelBundles.css
           if-no-files-found: error
 
   publish_mediawiki:

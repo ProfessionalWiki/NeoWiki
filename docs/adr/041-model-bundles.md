@@ -30,8 +30,8 @@ Catalogs, JSON files at URLs that a wiki's settings name, list bundles by the UR
 destination with the bundles it requires. The browser reads them, as it reads bundle files.
 
 For page weight, Model Bundles is an extension of its own in NeoWiki's repository, NeoWikiModelBundles, which an
-administrator enables besides NeoWiki. Its frontend is a ResourceLoader module that reaches NeoWiki's frontend through
-`require( 'ext.neowiki' )`.
+administrator enables besides NeoWiki. Its frontend is a ResourceLoader module of its own, built with NeoWiki's frontend,
+whose code it shares rather than copies.
 
 ## Consequences
 

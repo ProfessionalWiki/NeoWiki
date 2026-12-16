@@ -18,7 +18,6 @@
 	},
 	"include": [
 		"./node_modules/types-mediawiki",
-		"vite.config.ts",
-		"vite.modelBundles.config.ts"
+		"vite.config.ts"
 	]
 }

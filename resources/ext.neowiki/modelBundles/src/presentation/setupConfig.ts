@@ -1,4 +1,4 @@
-import type { ConfigEditorJsConfig } from 'ext.neowiki';
+import type { ConfigEditorJsConfig } from '@/components/ConfigEditor/configEditing';
 
 /**
  * What Special:DataModel tells its setup of the data model, as wgNeoWikiModelBundlesSetup.

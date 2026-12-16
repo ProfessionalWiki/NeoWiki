@@ -1,4 +1,6 @@
-import { dataLanguageTagsOf, languageNameOrTag, pageSource, type ConfigValues, type PageRevisionSaver, type PageValues } from 'ext.neowiki';
+import { dataLanguageTagsOf, languageNameOrTag } from '@/presentation/languages';
+import { pageSource, type ConfigValues, type PageValues } from '@/components/ConfigEditor/configEditing';
+import type { PageRevisionSaver } from '@/persistence/PageSaver';
 import { setupConfig } from './setupConfig';
 
 /**

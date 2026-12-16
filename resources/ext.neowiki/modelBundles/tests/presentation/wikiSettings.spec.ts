@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { PageValues } from 'ext.neowiki';
+import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import { saveSettings, settingsLine } from '../../src/presentation/wikiSettings';
 import type { SetupConfig } from '../../src/presentation/setupConfig';
 import { setupMwMock } from '../../../tests/VueTestHelpers';

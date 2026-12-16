@@ -1,11 +1,8 @@
-import {
-	isValueEmpty,
-	Neo,
-	normalizeSchemaName,
-	StatementList,
-	statementsToJson,
-	SubjectId,
-} from 'ext.neowiki';
+import { isValueEmpty } from '@/domain/Value';
+import { Neo } from '@/Neo';
+import { normalizeSchemaName } from '@/stores/SchemaStore';
+import { StatementList, statementsToJson } from '@/domain/StatementList';
+import { SubjectId } from '@/domain/SubjectId';
 import { isUsableBundleName, normalizeBundleName } from '../application/bundleName';
 import {
 	canonicalJson,

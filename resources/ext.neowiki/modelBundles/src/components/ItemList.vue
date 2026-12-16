@@ -55,7 +55,7 @@ import { cdxIconTrash } from '@wikimedia/codex-icons';
 import type { ItemType } from '../application/ModelBundle.ts';
 import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
 import { itemName, itemSections, sectionItems, TYPE_HEADINGS } from '../presentation/bundleItems.ts';
-import { subjectPageUrl } from 'ext.neowiki';
+import { subjectPageUrl } from '@/presentation/subjectPageUrl';
 
 const props = defineProps<{
 	items: readonly DataModelItem[];

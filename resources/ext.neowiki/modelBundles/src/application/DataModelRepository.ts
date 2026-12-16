@@ -1,4 +1,4 @@
-import type { SchemaSummary } from 'ext.neowiki';
+import type { SchemaSummary } from '@/application/SchemaLookup';
 import type { JsonObject, SubjectEntry } from './ModelBundle';
 import type { InstallRecord } from './InstallRecord';
 

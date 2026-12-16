@@ -19,8 +19,7 @@
 		"noFallthroughCasesInSwitch": true,
 
 		"paths": {
-			"@/*": ["./src/*"],
-			"ext.neowiki": ["./src/public-api.ts"]
+			"@/*": ["./src/*"]
 		}
 	},
 	"include": [

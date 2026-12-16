@@ -1,4 +1,4 @@
-import { isHttpUrl } from 'ext.neowiki';
+import { isHttpUrl } from '@/domain/propertyTypes/Url';
 import { isJsonObject } from '../application/canonical';
 import { isUsableBundleName, sameBundleName } from '../application/bundleName';
 import type { CatalogEntry } from '../application/Catalog';

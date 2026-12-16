@@ -1,4 +1,4 @@
-import type { PageValues } from 'ext.neowiki';
+import type { PageValues } from '@/components/ConfigEditor/configEditing';
 
 const PARAMETER = 'step';
 const CHOICES_KEY = 'neowiki-data-model-setup';
