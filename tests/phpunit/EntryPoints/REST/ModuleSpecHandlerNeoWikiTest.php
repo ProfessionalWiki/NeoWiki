@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\EntryPoints\REST;
 
+use MediaWiki\Api\Vocab\VocabRendererFactory;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Registration\ExtensionRegistry;
 use MediaWiki\Rest\BasicAccess\StaticBasicAuthorizer;
@@ -58,15 +59,16 @@ class ModuleSpecHandlerNeoWikiTest extends NeoWikiIntegrationTestCase {
 	}
 
 	/**
-	 * MediaWiki 1.48 hands Router the JsonLocalizer it used to build from its first text formatter.
+	 * MediaWiki 1.48 appends arguments to Router's constructor: the JsonLocalizer it used to build from its
+	 * first text formatter, and a VocabRendererFactory.
 	 */
-	private function routerTakesJsonLocalizer(): bool {
+	private function routerTakes( string $type ): bool {
 		$parameterTypes = array_map(
 			static fn ( ReflectionParameter $parameter ): ?string => $parameter->getType()?->getName(),
 			( new ReflectionMethod( Router::class, '__construct' ) )->getParameters()
 		);
 
-		return in_array( JsonLocalizer::class, $parameterTypes, true );
+		return in_array( $type, $parameterTypes, true );
 	}
 
 	private function newModuleManager( ITextFormatter $formatter ): ModuleManager {
@@ -127,7 +129,8 @@ class ModuleSpecHandlerNeoWikiTest extends NeoWikiIntegrationTestCase {
 				$services->getHookContainer(),
 				$this->getSession( true ),
 				$services->getUrlUtils(),
-				...( $this->routerTakesJsonLocalizer() ? [ new JsonLocalizer( $formatter ) ] : [] )
+				...( $this->routerTakes( JsonLocalizer::class ) ? [ new JsonLocalizer( $formatter ) ] : [] ),
+				...( $this->routerTakes( VocabRendererFactory::class ) ? [ $services->getVocabRendererFactory() ] : [] )
 			);
 		}
 
