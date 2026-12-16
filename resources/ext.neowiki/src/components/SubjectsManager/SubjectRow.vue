@@ -85,6 +85,7 @@
 						weight="quiet"
 						:aria-label="$i18n( 'neowiki-managesubjects-row-edit' ).text()"
 						:title="$i18n( 'neowiki-managesubjects-row-edit' ).text()"
+						data-mw-neowiki-editing-control
 						@click.stop="emit( 'edit', subject )"
 					>
 						<CdxIcon :icon="cdxIconEdit" />

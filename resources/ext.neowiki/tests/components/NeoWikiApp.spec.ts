@@ -23,7 +23,7 @@ import { Layout } from '@/domain/Layout.ts';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
 import { NeoWikiTestServices } from '../NeoWikiTestServices.ts';
-import { clickIsFollowed, createI18nMock, setupMwMock } from '../VueTestHelpers.ts';
+import { clickIsFollowed, createI18nMock, lazyComponentsRendered, setupMwMock } from '../VueTestHelpers.ts';
 
 const loadedId = new SubjectId( 's11111111111111' );
 const unloadableId = new SubjectId( 's22222222222222' );
@@ -166,15 +166,33 @@ describe( 'NeoWikiApp', () => {
 			return clickIsFollowed( document.querySelector( '.ext-neowiki-view a.new' )! );
 		}
 
+		it( 'leaves the page\'s creator unloaded until it first opens', async () => {
+			const wrapper = await mountApp( true );
+			await lazyComponentsRendered();
+
+			expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( false );
+		} );
+
 		it( 'opens the page\'s creator on it from its red link', async () => {
 			const wrapper = await mountApp( true );
 
 			clickRedLink();
-			await flushPromises();
+			await lazyComponentsRendered();
 
 			const creator = wrapper.findComponent( SubjectCreatorDialog );
 			expect( creator.props( 'open' ) ).toBe( true );
 			expect( creator.props( 'relationTarget' ) ).toEqual( { subjectId: missingId, schemaNames: [ 'Product' ] } );
+		} );
+
+		it( 'keeps the page\'s creator mounted once it closes, so that it fades out', async () => {
+			const wrapper = await mountApp( true );
+			clickRedLink();
+			await lazyComponentsRendered();
+
+			wrapper.findComponent( SubjectCreatorDialog ).vm.$emit( 'update:open', false );
+			await lazyComponentsRendered();
+
+			expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( true );
 		} );
 
 		it( 'leaves its red link to be followed where the page offers no creator', async () => {

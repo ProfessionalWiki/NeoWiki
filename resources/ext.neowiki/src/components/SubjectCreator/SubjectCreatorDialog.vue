@@ -681,14 +681,6 @@ async function applyInitialPageTarget(): Promise<void> {
 	await onPageSelected( named );
 }
 
-// The Schema's own notices cannot apply before there is a Schema, and once there is one the editor
-// dialog fetches them itself. These are the page's, for the step that comes first.
-watch( () => props.open, ( isOpen ) => {
-	if ( isOpen && props.hostPage !== null ) {
-		loadNotices( Number( mw.config.get( 'wgArticleId' ) ) );
-	}
-} );
-
 const schemaStore = useSchemaStore();
 const schemaRepo = NeoWikiServices.getSchemaRepository();
 const { canCreateSchemas, checkCreatePermission } = useSchemaPermissions();
@@ -741,10 +733,15 @@ function onEditorUpdateOpen( value: boolean ): void {
 }
 
 onMounted( async () => {
+	// Mounted open, as where it loads only once first opened, it gets no opening for its watcher to see.
+	if ( props.open ) {
+		onOpenChange( true );
+	}
+
 	await Promise.all( [ schemaPermissionChecked, checkCreateSubjectPagePermission() ] );
 	startPageQuestion();
 
-	// Already open: the open watcher ran before pageChoice existed.
+	// Already open: the opening was handled before pageChoice existed.
 	if ( props.open ) {
 		await applyInitialPageTarget();
 	}
@@ -1049,9 +1046,15 @@ function handleSaved(): void {
 	window.location.href = mw.util.getUrl( writtenRoot.value.pageTitle );
 }
 
-watch( () => props.open, async ( isOpen ) => {
+async function onOpenChange( isOpen: boolean ): Promise<void> {
 	if ( isOpen ) {
 		returnedFromEditor.value = false;
+
+		// The Schema's own notices cannot apply before there is a Schema, and once there is one the editor
+		// dialog fetches them itself. These are the page's, for the step that comes first.
+		if ( props.hostPage !== null ) {
+			loadNotices( Number( mw.config.get( 'wgArticleId' ) ) );
+		}
 
 		// Before mount there is no choice yet; onMounted fills it in then.
 		if ( pageChoice.value !== null ) {
@@ -1069,7 +1072,9 @@ watch( () => props.open, async ( isOpen ) => {
 	} else {
 		resetForm();
 	}
-} );
+}
+
+watch( () => props.open, onOpenChange );
 
 const pinnedSchemaName = computed( (): string | undefined =>
 	props.initialSchemaName ?? ( offeredSchemaNames.value?.length === 1 ? offeredSchemaNames.value[ 0 ] : undefined ) );

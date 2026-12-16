@@ -28,11 +28,12 @@
 				v-if="canEditSubject"
 				weight="quiet"
 				:aria-label="$i18n( 'neowiki-infobox-edit-link' ).text()"
+				data-mw-neowiki-editing-control
 				@click="openEditor( subjectId )"
 			>
 				<CdxIcon :icon="cdxIconEdit" />
 			</CdxButton>
-			<SubjectEditorDialog
+			<LazySubjectEditorDialog
 				v-if="editingSubject !== null && editingSchema !== null"
 				v-model:open="editorOpen"
 				:subject="editingSubject as Subject"
@@ -66,13 +67,12 @@
 </template>
 
 <script setup lang="ts">
-import { Component, computed, provide } from 'vue';
+import { Component, computed, defineAsyncComponent, provide } from 'vue';
 import { Subject } from '@/domain/Subject.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useLayoutStore } from '@/stores/LayoutStore.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
-import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
 import { useSubjectEditor } from '@/composables/useSubjectEditor.ts';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import { schemaNameToShow, subjectSchemaDisplayName } from '@/presentation/schemaNameToShow.ts';
@@ -85,6 +85,8 @@ import { cdxIconEdit } from '@wikimedia/codex-icons';
 import { resolveDisplayProperties, type ResolvedProperty } from '@/domain/resolveDisplayProperties.ts';
 import type { ViewProps } from '@/components/Views/ViewContract.ts';
 import { EnclosingSubjectIdsKey } from '@/components/Value/ValueDisplayContract.ts';
+
+const LazySubjectEditorDialog = defineAsyncComponent( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) );
 
 const props = defineProps<ViewProps>();
 

@@ -258,6 +258,12 @@ describe( 'SubjectRow', () => {
 			expect( wrapper.emitted( 'toggle' ) ).toBeUndefined();
 		} );
 
+		// What loads the editing code as the pointer or focus nears it.
+		it( 'marks its edit button as an editing control', () => {
+			expect( rowWithEveryAction().find( '[aria-label="neowiki-managesubjects-row-edit"]' ).attributes() )
+				.toHaveProperty( 'data-mw-neowiki-editing-control' );
+		} );
+
 		it.each( ACTIONS )( 'emits %s when it is chosen from the overflow menu', async ( action ) => {
 			const wrapper = rowWithEveryAction();
 

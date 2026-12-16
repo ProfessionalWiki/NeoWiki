@@ -20,8 +20,8 @@
 		/>
 	</teleport>
 
-	<teleport v-if="shouldShowSubjectCreator" to="#mw-content-text">
-		<SubjectCreatorDialog
+	<teleport v-if="shouldShowSubjectCreator && subjectCreatorOpenedOnce" to="#mw-content-text">
+		<LazySubjectCreatorDialog
 			v-model:open="subjectStore.subjectCreatorOpen"
 			:host-page="hostPage"
 			:relation-target="subjectStore.subjectCreatorTarget"
@@ -31,11 +31,11 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { onMounted, provide, ref } from 'vue';
+import { defineAsyncComponent, onMounted, provide, ref } from 'vue';
 import { SubjectId } from '@/domain/SubjectId';
 import Infobox from '@/components/Views/Infobox.vue';
-import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
+import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { useLayoutStore } from '@/stores/LayoutStore.ts';
@@ -71,6 +71,8 @@ const shouldShowSubjectCreator = ref( props.showSubjectCreator );
 // The creator is teleported onto the page being viewed, which is the page it offers first.
 const hostPage = ref( { hasMainSubject: props.pageHasMainSubject } );
 const subjectStore = useSubjectStore();
+const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
+const subjectCreatorOpenedOnce = useOpenedOnce( () => subjectStore.subjectCreatorOpen );
 const subjectPermissionHints = NeoWikiServices.getSubjectPermissionHints();
 
 provide( RelationTargetCreationKey, shouldShowSubjectCreator );

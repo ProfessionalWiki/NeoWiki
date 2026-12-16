@@ -227,6 +227,14 @@ describe( 'Infobox', () => {
 		expect( editButton.exists() ).toBe( true );
 	} );
 
+	// What loads the editing code as the pointer or focus nears it.
+	it( 'marks its edit button as an editing control', () => {
+		const wrapper = mountComponent( mockSubject, true );
+
+		expect( wrapper.find( '[aria-label="neowiki-infobox-edit-link"]' ).attributes() )
+			.toHaveProperty( 'data-mw-neowiki-editing-control' );
+	} );
+
 	it( 'opens the dialog on the subject and schema fetched from the repositories', async () => {
 		// Values the stores do not hold, so the assertions can only pass if the dialog was
 		// handed the repositories' data rather than a registry read.

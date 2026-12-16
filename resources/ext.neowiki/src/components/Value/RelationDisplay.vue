@@ -25,6 +25,7 @@
 					class="new"
 					:href="value.url"
 					:title="value.title"
+					:data-mw-neowiki-editing-control="opensCreator( value.notFoundTarget ) ? '' : undefined"
 					@click="createNotFoundTarget( $event, value.notFoundTarget )"
 				>
 					{{ value.text }}
@@ -179,14 +180,16 @@ function getNotFoundDisplay( target: SubjectId ): RelationDisplayValueData {
  * the browser, so the target's Special:Subject page stays reachable.
  */
 function createNotFoundTarget( event: MouseEvent, target: SubjectId ): void {
-	const schemaNames = localTargetSchemaNames( props.property );
-
-	if ( targetCreationAllowed?.value !== true || !target.isLocal() || schemaNames.length === 0 || !isPlainLeftClick( event ) ) {
+	if ( !opensCreator( target ) || !isPlainLeftClick( event ) ) {
 		return;
 	}
 
 	event.preventDefault();
-	subjectStore.openSubjectCreatorFor( target, schemaNames );
+	subjectStore.openSubjectCreatorFor( target, localTargetSchemaNames( props.property ) );
+}
+
+function opensCreator( target: SubjectId ): boolean {
+	return targetCreationAllowed?.value === true && target.isLocal() && localTargetSchemaNames( props.property ).length > 0;
 }
 
 </script>

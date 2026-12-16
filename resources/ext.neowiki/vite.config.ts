@@ -1,10 +1,25 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
-import { mediawikiImportTransformer } from './mediawikiImportTransformer';
+import { resourceLoaderModules } from './resourceLoaderModules';
+
+const READING_MODULE = 'ext.neowiki.reading';
+const FULL_MODULE = 'ext.neowiki';
+
+const readingModule = JSON.parse(
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed path within the repository
+	readFileSync( new URL( '../../extension.json', import.meta.url ), 'utf8' ),
+).ResourceModules[ READING_MODULE ];
 
 export default defineConfig( {
-	plugins: [ vue(), mediawikiImportTransformer() ],
+	plugins: [
+		vue(),
+		resourceLoaderModules( {
+			codexComponents: readingModule.codexComponents,
+			icons: readingModule.packageFiles.find( ( file: { name?: string } ) => file.name === 'icons.json' ).callbackParam,
+		} ),
+	],
 	resolve: {
 		alias: {
 			'@': fileURLToPath( new URL( './src', import.meta.url ) ),
@@ -12,19 +27,18 @@ export default defineConfig( {
 	},
 	build: {
 		lib: {
-			entry: 'src/public-api.ts',
+			// Named after the ResourceLoader modules they build, each depending on those before it.
+			entry: { [ READING_MODULE ]: 'src/neowiki.ts', [ FULL_MODULE ]: 'src/public-api.ts' },
 			name: 'NeoWiki',
-			fileName: () => 'neowiki.js',
+			fileName: ( _format, entryName ) => `${ entryName }.js`,
 			formats: [ 'cjs' ],
 		},
 		rollupOptions: {
-			external: [ 'vue', '@wikimedia/codex', '@wikimedia/codex-icons', 'pinia', 'neo' ],
+			external: [ 'vue', 'pinia', 'neo' ],
 			output: {
 				globals: {
 					pinia: 'Pinia',
 					vue: 'Vue',
-					'@wikimedia/codex': 'Codex',
-					'@wikimedia/codex-icons': 'CodexIcons',
 				},
 				format: 'cjs',
 				exports: 'named',

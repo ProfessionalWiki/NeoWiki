@@ -1037,6 +1037,30 @@ describe( 'SubjectCreatorDialog', () => {
 		} );
 	} );
 
+	// As it mounts where it loads only once first opened.
+	describe( 'mounted open', () => {
+		afterEach( () => {
+			vi.restoreAllMocks();
+		} );
+
+		it( 'opens on the second step with the initial schema loaded', async () => {
+			const wrapper = mountComponent( {}, { open: true, initialSchemaName: SCHEMA_NAME } );
+			await flushPromises();
+
+			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( true );
+		} );
+
+		it( 'requests the edit notices of the page it opens on', async () => {
+			const getNotices = vi.fn().mockResolvedValue( [] );
+			vi.spyOn( NeoWikiExtension.getInstance(), 'getEditNoticeRepository' ).mockReturnValue( { getNotices } as never );
+
+			mountComponent( {}, { open: true } );
+			await flushPromises();
+
+			expect( getNotices ).toHaveBeenCalled();
+		} );
+	} );
+
 	describe( 'the page choice', () => {
 		const EXISTING_PAGE_ID = 12;
 		const OTHER_PAGE_ID = 13;

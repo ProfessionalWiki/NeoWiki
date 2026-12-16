@@ -76,7 +76,7 @@ class AutoRenderMainSubjectTest extends NeoWikiIntegrationTestCase {
 		$this->createPageWithMainSubjectAndText();
 		$this->setGroupPermissions( '*', 'edit', false );
 
-		$this->assertContains( 'ext.neowiki', $this->viewPage( [] )->getModules() );
+		$this->assertContains( 'ext.neowiki.reading', $this->viewPage( [] )->getModules() );
 	}
 
 	public function testRendersAppContainerForAViewerWhoMayEditWhenAutoRenderDisabled(): void {

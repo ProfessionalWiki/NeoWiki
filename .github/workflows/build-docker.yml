@@ -154,7 +154,8 @@ jobs:
         with:
           name: frontend-bundle
           path: |
-            resources/ext.neowiki/dist/neowiki.js
+            resources/ext.neowiki/dist/ext.neowiki.js
+            resources/ext.neowiki/dist/ext.neowiki.reading.js
             resources/ext.neowiki/dist/neowiki.css
           if-no-files-found: error
 

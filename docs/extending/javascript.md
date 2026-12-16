@@ -5,11 +5,13 @@ order: 10
 # Using NeoWiki from JavaScript
 
 `require( 'ext.neowiki' )` from your [frontend module](extending.md#frontend-module) returns NeoWiki's public API
-barrel; its exports are listed in [`public-api.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/public-api.ts). `nw.NeoWikiServices` is the service
+barrel; its exports are listed in
+[`public-api.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/public-api.ts). Any
+other name it returns is internal to NeoWiki's build and can change in any release. `nw.NeoWikiServices` is the service
 locator a component's `setup()` reads: the repositories (`getSubjectRepository()`, `getSchemaRepository()`,
 `getLayoutRepository()`) and the component registry; [install it](#mounting-standalone-vue-features) in a Vue app of
-your own. The value model and factories
-(`newStringValue`, `newNumberValue`) live in [`domain/Value.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/Value.ts).
+your own. The value model and factories (`newStringValue`, `newNumberValue`) live in
+[`domain/Value.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/src/domain/Value.ts).
 
 ## Displaying values
 
