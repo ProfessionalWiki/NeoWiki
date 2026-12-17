@@ -308,16 +308,6 @@ export function prefetchEditingCodeOnIntent( signal?: AbortSignal ): void {
 	document.addEventListener( 'focusin', prefetch, { signal } );
 }
 
-/**
- * Loads notifications for a viewer who may edit the page while the connection works: mw.notify loads them on first
- * use, and when the editing code fails to load because the connection is down, they cannot load either to say so.
- */
-export function loadNotificationsForEditors(): void {
-	if ( mw.config.get( 'wgIsProbablyEditable' ) === true ) {
-		mw.loader.load( 'mediawiki.notification' );
-	}
-}
-
 const isTestEnvironment = typeof window !== 'undefined' &&
 	( window as unknown as { neoWikiTestMode?: boolean } ).neoWikiTestMode === true;
 
@@ -383,7 +373,6 @@ if ( !isTestEnvironment ) {
 			registrar.markUiStarted();
 			initializeUi();
 			prefetchEditingCodeOnIntent();
-			loadNotificationsForEditors();
 		} );
 	} );
 }

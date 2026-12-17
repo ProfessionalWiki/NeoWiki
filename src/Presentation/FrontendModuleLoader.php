@@ -107,6 +107,12 @@ class FrontendModuleLoader {
 	public function loadForContentPage( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
 		$this->loadModule( 'ext.neowiki.reading', $out, $skin );
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );
+
+		// The frontend tells a viewer through mw.notify that the editors failed to load. mw.notify loads its
+		// module on first use, which fails too when the connection is what failed.
+		if ( $canEditPageSubjects ) {
+			$out->addModules( 'mediawiki.notification' );
+		}
 	}
 
 	/**
