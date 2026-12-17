@@ -109,6 +109,10 @@
 		"neowikiRebuildLastEditorPages": {
 			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\RebuildLastEditorPagesJob",
 			"needsPage": false
+		},
+		"neowikiPurgeGraphQueryPages": {
+			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\PurgeGraphQueryPagesJob",
+			"needsPage": false
 		}
 	},
 
