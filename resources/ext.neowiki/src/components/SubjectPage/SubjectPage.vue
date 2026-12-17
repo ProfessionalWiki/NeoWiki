@@ -138,9 +138,14 @@ import SubjectDeleteDialog from '@/components/SubjectsManager/SubjectDeleteDialo
 import { useSubjectEditor } from '@/composables/useSubjectEditor.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { isDependentSubject } from '@/domain/dependentSubjects.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-const LazySubjectEditorDialog = defineAsyncComponent( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) );
-const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
+const LazySubjectEditorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
+);
+const LazySubjectCreatorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+);
 
 const props = withDefaults( defineProps<{
 	subjectId: string;
@@ -420,7 +425,7 @@ const { editingSubject, editingSchema, editorOpen, openEditor } = useSubjectEdit
 
 // The rows emit the Subject they render; the opener reads its own copy and needs only the id.
 function editSubject( edited: Subject ): void {
-	openEditor( edited.getId() );
+	editorOpening.open( () => openEditor( edited.getId() ) );
 }
 
 // Re-read rather than patch: a save can add or drop relations, so the referenced Subjects below are

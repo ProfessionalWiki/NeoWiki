@@ -71,6 +71,7 @@ import { subjectLinkUrl } from '@/presentation/subjectLinks.ts';
 import { subjectPageUrl } from '@/presentation/subjectPageUrl.ts';
 import { isPlainLeftClick } from '@/presentation/plainLeftClick.ts';
 import { propertyDisplayName } from '@/presentation/propertyDisplayName.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 interface RelationDisplayValueData {
 	text: string;
@@ -185,7 +186,7 @@ function createNotFoundTarget( event: MouseEvent, target: SubjectId ): void {
 	}
 
 	event.preventDefault();
-	subjectStore.openSubjectCreatorFor( target, localTargetSchemaNames( props.property ) );
+	editorOpening.open( () => subjectStore.openSubjectCreatorFor( target, localTargetSchemaNames( props.property ) ) );
 }
 
 function opensCreator( target: SubjectId ): boolean {

@@ -10,7 +10,13 @@ import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDial
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
-import { CdxDialogStub, createI18nMock, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
+import {
+	CdxDialogStub,
+	createI18nMock,
+	holdAnotherEditorOpening,
+	lazyComponentsRendered,
+	setupMwMock,
+} from '../../VueTestHelpers.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { Subject } from '@/domain/Subject.ts';
@@ -1054,6 +1060,16 @@ describe( 'SubjectPage', () => {
 			const dialog = wrapper.findComponent( SubjectEditorDialog );
 			expect( dialog.props( 'subject' ) ).toStrictEqual( freshReferenced );
 			expect( dialog.props( 'schema' ) ).toStrictEqual( SCHEMAS.Product );
+		} );
+
+		it( 'opens no editor while another editor is opening', async () => {
+			const wrapper = await mountLoadedPage();
+			holdAnotherEditorOpening();
+
+			await openEditorOn( wrapper.find( EDIT_CONTROL ) );
+
+			expect( getSubjectForEditingMock ).not.toHaveBeenCalled();
+			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 		} );
 
 		it( 'reports a failed fetch instead of opening the editor', async () => {

@@ -686,6 +686,8 @@
 				"neowiki-boolean-true",
 				"neowiki-boolean-false",
 				"neowiki-infobox-edit-link",
+				"neowiki-editor-opening",
+				"neowiki-editor-load-error",
 				"neowiki-field-required",
 				"neowiki-field-unique",
 				"neowiki-field-min-length",

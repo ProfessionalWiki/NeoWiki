@@ -17,6 +17,7 @@ import {
 import { Neo } from '@/Neo.ts';
 import type { PropertyDefinition } from '@/domain/PropertyDefinition.ts';
 import type { Severity } from '@/domain/Severity.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 export interface FieldProps {
 	status: ValidationStatusType;
@@ -93,6 +94,23 @@ export async function chooseFromLanguageList( languageInput: VueWrapper | DOMWra
 export function afterQueuedTasks(): Promise<void> {
 	return new Promise( ( resolve ) => {
 		setTimeout( resolve );
+	} );
+}
+
+/**
+ * Keeps an editor opening until the test ends, as a click on another control that opens one does while that
+ * editor loads.
+ */
+export function holdAnotherEditorOpening(): void {
+	let settle!: () => void;
+
+	editorOpening.open( () => new Promise<void>( ( resolve ) => {
+		settle = resolve;
+	} ) );
+
+	onTestFinished( async () => {
+		settle();
+		await flushPromises();
 	} );
 }
 

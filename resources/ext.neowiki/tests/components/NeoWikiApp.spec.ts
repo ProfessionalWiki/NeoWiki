@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount, VueWrapper } from '@vue/test-utils';
+import { enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
 import Infobox from '@/components/Views/Infobox.vue';
@@ -23,12 +23,21 @@ import { Layout } from '@/domain/Layout.ts';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
 import { NeoWikiTestServices } from '../NeoWikiTestServices.ts';
-import { clickIsFollowed, createI18nMock, lazyComponentsRendered, setupMwMock } from '../VueTestHelpers.ts';
+import {
+	accessibleName,
+	clickIsFollowed,
+	createI18nMock,
+	holdAnotherEditorOpening,
+	lazyComponentsRendered,
+	setupMwMock,
+} from '../VueTestHelpers.ts';
 
 const loadedId = new SubjectId( 's11111111111111' );
 const unloadableId = new SubjectId( 's22222222222222' );
 
 describe( 'NeoWikiApp', () => {
+
+	enableAutoUnmount( afterEach );
 
 	let pinia: ReturnType<typeof createPinia>;
 
@@ -138,6 +147,27 @@ describe( 'NeoWikiApp', () => {
 		const wrapper = await mountApp();
 
 		expect( mountedSubjectIds( wrapper ) ).toEqual( [ loadedId.text ] );
+	} );
+
+	function progressBarNames(): string[] {
+		return Array.from( document.querySelectorAll( '[role="progressbar"]' ) ).map( accessibleName );
+	}
+
+	it( 'shows a progress bar while an editor is opening', async () => {
+		loadFrom();
+		holdAnotherEditorOpening();
+
+		await mountApp();
+
+		expect( progressBarNames() ).toEqual( [ 'neowiki-editor-opening' ] );
+	} );
+
+	it( 'shows no progress bar while no editor is opening', async () => {
+		loadFrom();
+
+		await mountApp();
+
+		expect( progressBarNames() ).toEqual( [] );
 	} );
 
 	describe( 'a relation target no read found', () => {

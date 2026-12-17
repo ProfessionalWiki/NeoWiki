@@ -29,7 +29,7 @@
 				weight="quiet"
 				:aria-label="$i18n( 'neowiki-infobox-edit-link' ).text()"
 				data-mw-neowiki-editing-control
-				@click="openEditor( subjectId )"
+				@click="edit"
 			>
 				<CdxIcon :icon="cdxIconEdit" />
 			</CdxButton>
@@ -85,8 +85,11 @@ import { cdxIconEdit } from '@wikimedia/codex-icons';
 import { resolveDisplayProperties, type ResolvedProperty } from '@/domain/resolveDisplayProperties.ts';
 import type { ViewProps } from '@/components/Views/ViewContract.ts';
 import { EnclosingSubjectIdsKey } from '@/components/Value/ValueDisplayContract.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-const LazySubjectEditorDialog = defineAsyncComponent( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) );
+const LazySubjectEditorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
+);
 
 const props = defineProps<ViewProps>();
 
@@ -99,6 +102,10 @@ const subjectRepo = NeoWikiServices.getSubjectRepository();
 const schemaRepo = NeoWikiServices.getSchemaRepository();
 
 const { editingSubject, editingSchema, editorOpen, openEditor } = useSubjectEditor( subjectRepo, schemaRepo );
+
+function edit(): void {
+	editorOpening.open( () => openEditor( props.subjectId ) );
+}
 
 const subject = computed( () => subjectStore.getSubject( props.subjectId ) );
 const schema = computed( () => schemaStore.getSchema( subject.value.getSchemaName() ) );

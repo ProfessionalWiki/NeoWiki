@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import type { Pinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore';
 import { prefetchEditingCodeOnIntent, registerSubjectCreatorClickHandler } from '@/neowiki';
+import { holdAnotherEditorOpening } from './VueTestHelpers.ts';
 
 describe( 'registerSubjectCreatorClickHandler', () => {
 	let pinia: Pinia;
@@ -44,6 +45,19 @@ describe( 'registerSubjectCreatorClickHandler', () => {
 		const notPrevented = span.dispatchEvent( new MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
 
 		expect( store.subjectCreatorOpen ).toBe( true );
+		expect( notPrevented ).toBe( false );
+	} );
+
+	// Without following the link.
+	it( 'opens no subject creator while an editor is opening', () => {
+		const link = document.createElement( 'a' );
+		link.setAttribute( 'data-mw-neowiki-action', 'open-subject-creator' );
+		document.body.appendChild( link );
+		holdAnotherEditorOpening();
+
+		const notPrevented = link.dispatchEvent( new MouseEvent( 'click', { bubbles: true, cancelable: true } ) );
+
+		expect( store.subjectCreatorOpen ).toBe( false );
 		expect( notPrevented ).toBe( false );
 	} );
 

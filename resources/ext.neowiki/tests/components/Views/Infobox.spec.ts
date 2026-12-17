@@ -19,7 +19,14 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import type { SubjectRepository } from '@/domain/SubjectRepository.ts';
 import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
 import { CdxButton } from '@wikimedia/codex';
-import { createI18nMock, setupMwMock, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import {
+	createI18nMock,
+	holdAnotherEditorOpening,
+	lazyComponentsRendered,
+	setupMwMock,
+	stubUpdateTooltipAccessKeys,
+} from '../../VueTestHelpers.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { newDisplayRules, newSubject, newSchema } from '@/TestHelpers.ts';
 import { Layout } from '@/domain/Layout.ts';
 
@@ -257,6 +264,31 @@ describe( 'Infobox', () => {
 		expect( dialog.props( 'open' ) ).toBe( true );
 		expect( dialog.props( 'subject' ) ).toStrictEqual( freshSubject );
 		expect( dialog.props( 'schema' ) ).toStrictEqual( freshSchema );
+	} );
+
+	it( 'is opening an editor from the click until its dialog shows', async () => {
+		getSubjectForEditingMock.mockResolvedValue( mockSubject );
+		getSchemaMock.mockResolvedValue( mockSchema );
+		const wrapper = mountComponent( mockSubject, true );
+
+		await wrapper.find( '[aria-label="neowiki-infobox-edit-link"]' ).trigger( 'click' );
+		const afterClick = editorOpening.inProgress.value;
+		await lazyComponentsRendered();
+
+		expect( afterClick ).toBe( true );
+		expect( wrapper.findComponent( SubjectEditorDialog ).props( 'open' ) ).toBe( true );
+		expect( editorOpening.inProgress.value ).toBe( false );
+	} );
+
+	it( 'opens no editor while another editor is opening', async () => {
+		holdAnotherEditorOpening();
+		const wrapper = mountComponent( mockSubject, true );
+
+		await wrapper.find( '[aria-label="neowiki-infobox-edit-link"]' ).trigger( 'click' );
+		await lazyComponentsRendered();
+
+		expect( getSubjectForEditingMock ).not.toHaveBeenCalled();
+		expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 	} );
 
 	it( 'tells its editor when the store says a save changed nothing', async () => {
