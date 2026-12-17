@@ -48,6 +48,7 @@ import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { PageSubjects } from '@/domain/PageSubjects.ts';
 import { InMemorySchemaLookup, type SchemaLookup } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 const $i18n = createI18nMock();
 
@@ -4420,6 +4421,17 @@ describe( 'SubjectEditorDialog', () => {
 				const wrapper = await mountWaitingForNotices();
 
 				expect( wrapper.findComponent( CdxDialog ).props( 'open' ) ).toBe( false );
+			} );
+
+			it( 'leaves the page showing that an editor is opening until it opens', async () => {
+				await mountWaitingForNotices();
+				const whileWaiting = editorOpening.inProgress.value;
+
+				notices.release( [] );
+				await flushPromises();
+
+				expect( whileWaiting ).toBe( true );
+				expect( editorOpening.inProgress.value ).toBe( false );
 			} );
 
 			it( 'opens with the notices once they arrive', async () => {

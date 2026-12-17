@@ -245,6 +245,7 @@ import {
 	type SubjectEdit
 } from '@/domain/SubjectEdit.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 /**
  * Writes the edit of a Subject the wiki holds and its `dependentSubjects` in one write. Resolves to false when the
@@ -365,6 +366,9 @@ const shown = computed( (): boolean =>
 
 const pending = computed( (): boolean => props.open && loadedRoot.value === null && readingLong.value );
 const visible = computed( (): boolean => shown.value || pending.value );
+
+// The page shows that an editor is opening until this one is visible.
+editorOpening.holdWhile( () => props.open && !visible.value );
 
 const extraPanes = shallowRef<EditPane[]>( [] );
 const activePaneId = ref<string>( rootPaneId.value );

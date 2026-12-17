@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 
 /**
  * Opens NeoWiki's editors one at a time: each is a modal dialog, and its code may still have to load. A click on a
@@ -29,6 +29,24 @@ export class EditorOpening {
 		}
 
 		await this.whilePending( open );
+	}
+
+	/**
+	 * Holds the opening while `waiting` holds, for an editor that shows only once it has read what it needs, and lets go
+	 * when the scope calling this ends.
+	 */
+	public holdWhile( waiting: () => boolean ): void {
+		let held = false;
+
+		const hold = ( isWaiting: boolean ): void => {
+			if ( isWaiting !== held ) {
+				held = isWaiting;
+				this.pending.value += held ? 1 : -1;
+			}
+		};
+
+		watch( waiting, hold, { immediate: true, flush: 'sync' } );
+		onScopeDispose( () => hold( false ) );
 	}
 
 	/**

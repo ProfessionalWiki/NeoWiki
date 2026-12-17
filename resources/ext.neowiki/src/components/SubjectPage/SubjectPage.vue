@@ -143,9 +143,8 @@ import { editorOpening } from '@/presentation/EditorOpening.ts';
 const LazySubjectEditorDialog = defineAsyncComponent(
 	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
 );
-const LazySubjectCreatorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
-);
+// Only on Special:Subject, which loads the editing code with the page.
+const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
 
 const props = withDefaults( defineProps<{
 	subjectId: string;
