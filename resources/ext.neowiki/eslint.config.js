@@ -117,7 +117,8 @@ export default defineConfig( [
 	},
 	{
 		files: [
-			'tests/**/*.ts'
+			'tests/**/*.ts',
+			'modelBundles/tests/**/*.ts'
 		],
 		rules: {
 			'@typescript-eslint/no-explicit-any': 'off'

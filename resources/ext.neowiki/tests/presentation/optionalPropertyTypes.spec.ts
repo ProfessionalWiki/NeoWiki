@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { markRaw } from 'vue';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
-import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
+import { newFrontendRegistrar } from './newFrontendRegistrar';
 import { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
-import { ViewTypeRegistry } from '@/ViewTypeRegistry';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 import { ValueType, newStringValue } from '@/domain/Value';
 import { newEdtfProperty } from '@/domain/propertyTypes/Edtf';
@@ -31,7 +30,7 @@ function registerEdtf(): { componentRegistry: TypeSpecificComponentRegistry; typ
 	const componentRegistry = new TypeSpecificComponentRegistry();
 	const typeRegistry = new PropertyTypeRegistry();
 
-	registerEnabledPropertyTypes( new FrontendRegistrar( componentRegistry, typeRegistry, new ViewTypeRegistry() ), OPTIONAL_PROPERTY_TYPES );
+	registerEnabledPropertyTypes( newFrontendRegistrar( { components: componentRegistry, propertyTypes: typeRegistry } ), OPTIONAL_PROPERTY_TYPES );
 
 	return { componentRegistry, typeRegistry };
 }
@@ -40,7 +39,7 @@ function typeNamesRegisteredFrom( optionalTypes: readonly PropertyTypeRegistrati
 	const typeRegistry = new PropertyTypeRegistry();
 
 	registerEnabledPropertyTypes(
-		new FrontendRegistrar( new TypeSpecificComponentRegistry(), typeRegistry, new ViewTypeRegistry() ),
+		newFrontendRegistrar( { propertyTypes: typeRegistry } ),
 		optionalTypes,
 	);
 

@@ -7,7 +7,7 @@ export default mergeConfig( viteConfig, defineConfig( {
 		globals: true,
 		coverage: {
 			provider: 'v8',
-			include: [ 'src' ],
+			include: [ 'src', 'modelBundles/src' ],
 			reporter: [ 'text', 'json-summary', 'json' ],
 			reportOnFailure: true,
 		},

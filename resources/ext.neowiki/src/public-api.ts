@@ -3,6 +3,7 @@
 
 // Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
 export { NeoWikiServices } from './NeoWikiServices';
+export { onUiStart } from './neowiki';
 
 // Registering Property Types and View Types through the neowiki.registration hook.
 export type { FrontendRegistrar } from './presentation/FrontendRegistrar';

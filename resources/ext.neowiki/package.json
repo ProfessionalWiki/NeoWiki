@@ -10,7 +10,7 @@
 		"tsc:watch": "vue-tsc -b --watch",
 		"build:watch": "vite build --watch",
 		"lint:code": "eslint .",
-		"lint:styles": "NODE_NO_WARNINGS=1 stylelint \"src/**/*.{vue,less}\"",
+		"lint:styles": "NODE_NO_WARNINGS=1 stylelint \"src/**/*.{vue,less}\" \"modelBundles/src/**/*.{vue,less}\"",
 		"lint": "npm-run-all lint:code lint:styles",
 		"test": "vitest run",
 		"coverage": "vitest run --coverage",

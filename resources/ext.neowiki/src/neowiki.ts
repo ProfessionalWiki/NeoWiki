@@ -64,7 +64,7 @@ export function registerSubjectCreatorClickHandler( pinia: Pinia, signal?: Abort
  * extensions can render in dialogs of their own; `ext-neowiki-view` marks the on-page view placeholder.
  * Focusable Codex UI NeoWiki renders must sit inside one of these.
  */
-function mountNeoWikiApp( app: App, element: Element ): void {
+export function mountNeoWikiApp( app: App, element: Element ): void {
 	element.classList.add( 'ext-neowiki-ui' );
 	app.mount( element );
 }
@@ -76,6 +76,9 @@ function newFrontendRegistrar(): FrontendRegistrar {
 		ext.getTypeSpecificComponentRegistry(),
 		ext.getPropertyTypeRegistry(),
 		ext.getViewTypeRegistry(),
+		ext.getOverviewNotices(),
+		ext.getSchemasNotices(),
+		ext.getOverviewCardStatuses(),
 	);
 }
 
@@ -134,7 +137,7 @@ function initializeSchemasPage(): void {
 	const schemasPage = document.getElementById( 'ext-neowiki-schemas' );
 
 	if ( schemasPage !== null ) {
-		const app = createMwApp( SchemasPage );
+		const app = createMwApp( SchemasPage, { notices: NeoWikiExtension.getInstance().getSchemasNotices() } );
 		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, schemasPage );
 	}
@@ -256,8 +259,17 @@ function initializeOverviewPage(): void {
 		const canManageGraphStores = overviewPage.dataset.mwNeowikiCanManageGraphStores === 'true';
 		const canEditConfiguration = overviewPage.dataset.mwNeowikiCanEditConfiguration === 'true';
 		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
+		const extensionLinks = JSON.parse( overviewPage.dataset.mwNeowikiExtensionLinks ?? '[]' );
+		const ext = NeoWikiExtension.getInstance();
 
-		const app = createMwApp( OverviewPage, { canManageGraphStores, canEditConfiguration, wikiHasSubjects } );
+		const app = createMwApp( OverviewPage, {
+			canManageGraphStores,
+			canEditConfiguration,
+			wikiHasSubjects,
+			extensionLinks,
+			notices: ext.getOverviewNotices(),
+			cardStatuses: ext.getOverviewCardStatuses(),
+		} );
 		app.use( NeoWikiServices );
 		mountNeoWikiApp( app, overviewPage );
 	}
@@ -298,7 +310,24 @@ export function prefetchEditingCodeOnIntent( signal?: AbortSignal ): void {
 const isTestEnvironment = typeof window !== 'undefined' &&
 	( window as unknown as { neoWikiTestMode?: boolean } ).neoWikiTestMode === true;
 
+const extensionInitializers: ( () => void )[] = [];
+let uiStarted = false;
+
+/**
+ * Runs the initializer as NeoWiki's UI starts, or at once when it has started: once the modules named
+ * in the NeoWikiGetFrontendModules hook have registered their types, and the page's HTML has been parsed.
+ */
+export function onUiStart( initialize: () => void ): void {
+	if ( uiStarted ) {
+		queueMicrotask( initialize );
+	} else {
+		extensionInitializers.push( initialize );
+	}
+}
+
 function initializeUi(): void {
+	uiStarted = true;
+
 	// Each in its own microtask, so that one that throws leaves the others running.
 	[
 		initializeNeoWikiApp,
@@ -314,6 +343,7 @@ function initializeUi(): void {
 		initializeSubjectCreatorButtons,
 		initializeOverviewPage,
 		initializeConfigEditor,
+		...extensionInitializers,
 	].forEach( ( initialize ) => queueMicrotask( initialize ) );
 }
 
