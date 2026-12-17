@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { Pinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore';
-import { prefetchEditingCodeOnIntent, registerSubjectCreatorClickHandler } from '@/neowiki';
+import { loadNotificationsForEditors, prefetchEditingCodeOnIntent, registerSubjectCreatorClickHandler } from '@/neowiki';
 import { holdAnotherEditorOpening } from './VueTestHelpers.ts';
 
 describe( 'registerSubjectCreatorClickHandler', () => {
@@ -48,8 +48,7 @@ describe( 'registerSubjectCreatorClickHandler', () => {
 		expect( notPrevented ).toBe( false );
 	} );
 
-	// Without following the link.
-	it( 'opens no subject creator while an editor is opening', () => {
+	it( 'opens no subject creator while an editor is opening, without following the link', () => {
 		const link = document.createElement( 'a' );
 		link.setAttribute( 'data-mw-neowiki-action', 'open-subject-creator' );
 		document.body.appendChild( link );
@@ -113,5 +112,35 @@ describe( 'prefetchEditingCodeOnIntent', () => {
 		element( '[data-mw-neowiki-action]' ).dispatchEvent( new FocusEvent( 'focusin', { bubbles: true } ) );
 
 		expect( loadedModules ).toEqual( [ 'ext.neowiki' ] );
+	} );
+} );
+
+describe( 'loadNotificationsForEditors', () => {
+	let loadedModules: string[];
+
+	function loadFor( isProbablyEditable: boolean ): void {
+		loadedModules = [];
+		vi.stubGlobal( 'mw', {
+			config: { get: ( key: string ) => key === 'wgIsProbablyEditable' ? isProbablyEditable : null },
+			loader: { load: ( moduleName: string ) => loadedModules.push( moduleName ) },
+		} );
+
+		loadNotificationsForEditors();
+	}
+
+	afterEach( () => {
+		vi.unstubAllGlobals();
+	} );
+
+	it( 'loads notifications for a viewer who may edit the page', () => {
+		loadFor( true );
+
+		expect( loadedModules ).toEqual( [ 'mediawiki.notification' ] );
+	} );
+
+	it( 'loads no notifications for a viewer who may not edit the page', () => {
+		loadFor( false );
+
+		expect( loadedModules ).toEqual( [] );
 	} );
 } );
