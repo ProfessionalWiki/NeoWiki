@@ -48,6 +48,7 @@ import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { PageSubjects } from '@/domain/PageSubjects.ts';
 import { InMemorySchemaLookup, type SchemaLookup } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 const $i18n = createI18nMock();
 
@@ -4422,6 +4423,28 @@ describe( 'SubjectEditorDialog', () => {
 				expect( wrapper.findComponent( CdxDialog ).props( 'open' ) ).toBe( false );
 			} );
 
+			it( 'leaves the page showing that an editor is opening until it opens', async () => {
+				await mountWaitingForNotices();
+				const whileWaiting = editorOpening.inProgress.value;
+
+				notices.release( [] );
+				await flushPromises();
+
+				expect( whileWaiting ).toBe( true );
+				expect( editorOpening.inProgress.value ).toBe( false );
+			} );
+
+			// A host keeps the dialog mounted once it has opened.
+			it( 'leaves the page showing no editor opening once it has opened and closed', async () => {
+				const wrapper = await mountWaitingForNotices();
+				notices.release( [] );
+				await flushPromises();
+
+				await wrapper.setProps( { open: false } );
+
+				expect( editorOpening.inProgress.value ).toBe( false );
+			} );
+
 			it( 'opens with the notices once they arrive', async () => {
 				const wrapper = await mountWaitingForNotices();
 
@@ -5294,6 +5317,16 @@ describe( 'SubjectEditorDialog', () => {
 				expect( wrapper.find( '[aria-busy="true"]' ).exists() ).toBe( true );
 				expect( wrapper.findComponent( SubjectEditor ).exists() ).toBe( false );
 				expect( wrapper.findComponent( SummaryAction ).exists() ).toBe( false );
+			} );
+
+			// The dialog's own progress bar takes over from the page's.
+			it( 'leaves the page showing no editor opening once it shows that it is reading', async () => {
+				mountReadingSlowly();
+				await flushPromises();
+
+				await vi.advanceTimersByTimeAsync( 300 );
+
+				expect( editorOpening.inProgress.value ).toBe( false );
 			} );
 
 			it( 'shows nothing for the moment a quick read takes', async () => {

@@ -4,7 +4,8 @@ import { newSchema, newSubject } from '@/TestHelpers.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import type { Subject } from '@/domain/Subject.ts';
 import { Schema } from '@/domain/Schema.ts';
-import { setupMwMock } from '../VueTestHelpers.ts';
+import { deferred, holdAnotherEditorOpening, setupMwMock } from '../VueTestHelpers.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 const SUBJECT_ID = new SubjectId( 's1aaaaaaaaaaaa1' );
 const OTHER_SUBJECT_ID = new SubjectId( 's1bbbbbbbbbbbb1' );
@@ -21,24 +22,6 @@ const getSchema = vi.fn();
 
 function newOpener(): ReturnType<typeof useSubjectEditor> {
 	return useSubjectEditor( { getSubjectForEditing }, { getSchema } );
-}
-
-interface Deferred<T> {
-	promise: Promise<T>;
-	resolve: ( value: T ) => void;
-	reject: ( error: Error ) => void;
-}
-
-function deferred<T>(): Deferred<T> {
-	let resolve!: ( value: T ) => void;
-	let reject!: ( error: Error ) => void;
-
-	const promise = new Promise<T>( ( resolveValue, rejectValue ) => {
-		resolve = resolveValue;
-		reject = rejectValue;
-	} );
-
-	return { promise, resolve, reject };
 }
 
 describe( 'useSubjectEditor', () => {
@@ -139,57 +122,42 @@ describe( 'useSubjectEditor', () => {
 		expect( opener.editingSubject.value ).toBe( storedSubject );
 	} );
 
-	describe( 'when a second open starts before the first has landed', () => {
+	it( 'is opening an editor until it has read what the editor shows', async () => {
+		const read = deferred<Subject>();
+		getSubjectForEditing.mockReturnValue( read.promise );
+		const opened = newOpener().openEditor( SUBJECT_ID );
+		const whileReading = editorOpening.inProgress.value;
 
-		const secondSubject = newSubject( { id: OTHER_SUBJECT_ID, schemaName: 'Person' } );
+		read.resolve( storedSubject );
+		await opened;
 
-		/** Starts an open that is still in flight, then lets a second one finish ahead of it. */
-		function supersededOpen(): { slow: Deferred<Subject>; first: Promise<void>; opener: ReturnType<typeof useSubjectEditor> } {
-			const slow = deferred<Subject>();
-			getSubjectForEditing
-				.mockImplementationOnce( () => slow.promise )
-				.mockImplementationOnce( () => Promise.resolve( secondSubject ) );
-			const opener = newOpener();
+		expect( whileReading ).toBe( true );
+		expect( editorOpening.inProgress.value ).toBe( false );
+	} );
 
-			const first = opener.openEditor( SUBJECT_ID );
+	it( 'opens nothing while another editor is opening', async () => {
+		holdAnotherEditorOpening();
+		const { editorOpen, openEditor } = newOpener();
 
-			return { slow, first, opener };
-		}
+		await openEditor( SUBJECT_ID );
 
-		it( 'opens on the newest, even when the earlier read lands last', async () => {
-			const { slow, first, opener } = supersededOpen();
-			await opener.openEditor( OTHER_SUBJECT_ID );
+		expect( editorOpen.value ).toBe( false );
+	} );
 
-			slow.resolve( storedSubject );
-			await first;
+	// A failed load is final for the page, so this test gets an EditorOpening of its own.
+	it( 'tells the viewer to reload the page on an open after its editor\'s code failed to load', async () => {
+		vi.resetModules();
+		const { useSubjectEditor: freshOpener } = await import( '@/composables/useSubjectEditor' );
+		const { editorOpening: freshOpening } = await import( '@/presentation/EditorOpening.ts' );
+		const opener = freshOpener( { getSubjectForEditing }, { getSchema } );
+		await opener.openEditor( SUBJECT_ID );
+		await freshOpening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )()
+			.catch( () => undefined );
+		vi.mocked( mw.notify ).mockClear();
 
-			expect( opener.editingSubject.value ).toBe( secondSubject );
-			expect( opener.editingSchema.value ).toBe( SCHEMAS.Person );
-		} );
+		await opener.openEditor( SUBJECT_ID );
 
-		// The Schema read is a round trip whose result the guard would only throw away.
-		it( 'does not read a Schema for the superseded open', async () => {
-			const { slow, first, opener } = supersededOpen();
-			await opener.openEditor( OTHER_SUBJECT_ID );
-			getSchema.mockClear();
-
-			slow.resolve( storedSubject );
-			await first;
-
-			expect( getSchema ).not.toHaveBeenCalled();
-		} );
-
-		it( 'does not report a superseded open that fails', async () => {
-			const { slow, first, opener } = supersededOpen();
-			await opener.openEditor( OTHER_SUBJECT_ID );
-
-			slow.reject( new Error( 'network down' ) );
-			await first;
-
-			expect( mw.notify ).not.toHaveBeenCalled();
-			expect( opener.editorOpen.value ).toBe( true );
-		} );
-
+		expect( mw.notify ).toHaveBeenCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
 	} );
 
 	it( 'gives each caller its own editor state', async () => {

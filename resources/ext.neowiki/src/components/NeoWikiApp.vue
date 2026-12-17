@@ -27,6 +27,8 @@
 			:relation-target="subjectStore.subjectCreatorTarget"
 		/>
 	</teleport>
+
+	<EditorOpeningBar />
 </template>
 
 <script setup lang="ts">
@@ -43,6 +45,8 @@ import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { canEditSubjectOnItsPage } from '@/presentation/subjectEditPermission.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
+import EditorOpeningBar from '@/components/common/EditorOpeningBar.vue';
 
 /** A View placeholder on the page, before its Subject is known. */
 interface View {
@@ -71,7 +75,9 @@ const shouldShowSubjectCreator = ref( props.showSubjectCreator );
 // The creator is teleported onto the page being viewed, which is the page it offers first.
 const hostPage = ref( { hasMainSubject: props.pageHasMainSubject } );
 const subjectStore = useSubjectStore();
-const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
+const LazySubjectCreatorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+);
 const subjectCreatorOpenedOnce = useOpenedOnce( () => subjectStore.subjectCreatorOpen );
 const subjectPermissionHints = NeoWikiServices.getSubjectPermissionHints();
 

@@ -138,8 +138,12 @@ import SubjectDeleteDialog from '@/components/SubjectsManager/SubjectDeleteDialo
 import { useSubjectEditor } from '@/composables/useSubjectEditor.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { isDependentSubject } from '@/domain/dependentSubjects.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-const LazySubjectEditorDialog = defineAsyncComponent( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) );
+const LazySubjectEditorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
+);
+// Only on Special:Subject, which loads the editing code with the page.
 const LazySubjectCreatorDialog = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) );
 
 const props = withDefaults( defineProps<{

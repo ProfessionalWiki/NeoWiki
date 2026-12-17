@@ -20,7 +20,7 @@ import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { newTextProperty, TextType } from '@/domain/propertyTypes/Text.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices.ts';
-import { accessibleName, clickIsFollowed, createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { accessibleName, clickIsFollowed, createI18nMock, holdAnotherEditorOpening, setupMwMock } from '../../VueTestHelpers.ts';
 
 const FOUND_ID = 's1111111111111A';
 const MISSING_ID = 's1111111111111B';
@@ -231,6 +231,16 @@ describe( 'RelationDisplay.vue', () => {
 
 			expect( followed ).toBe( false );
 			expect( openCreatorTarget() ).toEqual( { subjectId: new SubjectId( MISSING_ID ), schemaNames: [ 'City', 'Place' ] } );
+		} );
+
+		it( 'opens no creator while an editor is opening, without following the link', () => {
+			const wrapper = mountRedLinkTo( MISSING_ID );
+			holdAnotherEditorOpening();
+
+			const followed = clickRedLink( wrapper );
+
+			expect( followed ).toBe( false );
+			expect( openCreatorTarget() ).toBeNull();
 		} );
 
 		// What loads the editing code as the pointer or focus reaches it.

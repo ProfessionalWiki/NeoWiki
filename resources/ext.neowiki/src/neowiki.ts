@@ -23,6 +23,7 @@ import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
 import { useSubjectStore } from '@/stores/SubjectStore';
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 // Only pages that load ext.neowiki show these.
 const SchemaDisplay = defineAsyncComponent( () => import( '@/components/SchemaDisplay/SchemaDisplay.vue' ) );
@@ -52,7 +53,7 @@ export function registerSubjectCreatorClickHandler( pinia: Pinia, signal?: Abort
 			return;
 		}
 		event.preventDefault();
-		useSubjectStore( pinia ).openSubjectCreator();
+		editorOpening.open( () => useSubjectStore( pinia ).openSubjectCreator() );
 	}, { signal } );
 }
 

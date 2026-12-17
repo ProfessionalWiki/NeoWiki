@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
-import { CdxDialogStub, createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, setupMwMock } from '../../VueTestHelpers.ts';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema } from '@/TestHelpers.ts';
@@ -121,6 +121,15 @@ describe( 'SubjectCreatorButton', () => {
 		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
+	} );
+
+	it( 'opens no dialog while an editor is opening', async () => {
+		const wrapper = await mountButton();
+		holdAnotherEditorOpening();
+
+		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+
+		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( false );
 	} );
 
 	it( 'asks whether the user may edit the page being viewed when storing on it', async () => {

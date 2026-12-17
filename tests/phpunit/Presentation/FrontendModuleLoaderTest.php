@@ -212,9 +212,25 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 	public function testAppendsModulesContributedByExtensionsOnAContentPage(): void {
 		$this->contributeFrontendModule( 'ext.redherb-test' );
 
-		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), true );
+		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), false );
 
 		$this->assertSame( [ 'ext.neowiki.reading', 'ext.redherb-test' ], $this->addedModules );
+	}
+
+	public function testLoadsNotificationsOnAContentPageForAViewerWhoMayEditItsSubjects(): void {
+		$this->clearHook( 'NeoWikiGetFrontendModules' );
+
+		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), true );
+
+		$this->assertContains( 'mediawiki.notification', $this->addedModules );
+	}
+
+	public function testLoadsNoNotificationsOnAContentPageForAViewerWhoMayNotEditItsSubjects(): void {
+		$this->clearHook( 'NeoWikiGetFrontendModules' );
+
+		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), false );
+
+		$this->assertNotContains( 'mediawiki.notification', $this->addedModules );
 	}
 
 	public function testLeavesTheDeniedReasonToPagesCarryingTheButton(): void {

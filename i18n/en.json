@@ -157,6 +157,8 @@
 	"neowiki-schema-label": "Schema: $1",
 
 	"neowiki-infobox-edit-link": "Edit",
+	"neowiki-editor-opening": "Opening the editor",
+	"neowiki-editor-load-error": "The editor could not be loaded. Reload the page to try again.",
 	"neowiki-field-required": "Please provide a value.",
 	"neowiki-field-unique": "All values must be unique.",
 	"neowiki-field-min-length": "Minimum length is $1 characters.",
