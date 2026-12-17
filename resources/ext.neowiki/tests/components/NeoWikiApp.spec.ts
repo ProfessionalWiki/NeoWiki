@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
+import { nextTick } from 'vue';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
 import Infobox from '@/components/Views/Infobox.vue';
 import { StoreStateLoader } from '@/persistence/StoreStateLoader.ts';
@@ -155,9 +156,10 @@ describe( 'NeoWikiApp', () => {
 
 	it( 'shows a progress bar while an editor is opening', async () => {
 		loadFrom();
-		holdAnotherEditorOpening();
-
 		await mountApp();
+
+		holdAnotherEditorOpening();
+		await nextTick();
 
 		expect( progressBarNames() ).toEqual( [ 'neowiki-editor-opening' ] );
 	} );

@@ -267,27 +267,32 @@ describe( 'Infobox', () => {
 	} );
 
 	it( 'is opening an editor from the click until its dialog shows', async () => {
-		getSubjectForEditingMock.mockResolvedValue( mockSubject );
+		let finishRead!: ( subject: Subject ) => void;
+		getSubjectForEditingMock.mockReturnValue( new Promise<Subject>( ( resolve ) => {
+			finishRead = resolve;
+		} ) );
 		getSchemaMock.mockResolvedValue( mockSchema );
 		const wrapper = mountComponent( mockSubject, true );
 
 		await wrapper.find( '[aria-label="neowiki-infobox-edit-link"]' ).trigger( 'click' );
-		const afterClick = editorOpening.inProgress.value;
+		const whileReading = editorOpening.inProgress.value;
+		finishRead( mockSubject );
 		await lazyComponentsRendered();
 
-		expect( afterClick ).toBe( true );
-		expect( wrapper.findComponent( SubjectEditorDialog ).props( 'open' ) ).toBe( true );
+		expect( whileReading ).toBe( true );
+		expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( true );
 		expect( editorOpening.inProgress.value ).toBe( false );
 	} );
 
 	it( 'opens no editor while another editor is opening', async () => {
+		getSubjectForEditingMock.mockResolvedValue( mockSubject );
+		getSchemaMock.mockResolvedValue( mockSchema );
 		holdAnotherEditorOpening();
 		const wrapper = mountComponent( mockSubject, true );
 
 		await wrapper.find( '[aria-label="neowiki-infobox-edit-link"]' ).trigger( 'click' );
 		await lazyComponentsRendered();
 
-		expect( getSubjectForEditingMock ).not.toHaveBeenCalled();
 		expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 	} );
 

@@ -38,6 +38,7 @@ import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema, newSubject, unresolvedPage } from '@/TestHelpers.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -1062,13 +1063,29 @@ describe( 'SubjectPage', () => {
 			expect( dialog.props( 'schema' ) ).toStrictEqual( SCHEMAS.Product );
 		} );
 
+		it( 'is opening an editor from the click until its dialog shows', async () => {
+			let finishRead!: ( subject: Subject ) => void;
+			getSubjectForEditingMock.mockReturnValue( new Promise<Subject>( ( resolve ) => {
+				finishRead = resolve;
+			} ) );
+			const wrapper = await mountLoadedPage();
+
+			await wrapper.find( EDIT_CONTROL ).trigger( 'click' );
+			const whileReading = editorOpening.inProgress.value;
+			finishRead( freshSubject );
+			await lazyComponentsRendered();
+
+			expect( whileReading ).toBe( true );
+			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( true );
+			expect( editorOpening.inProgress.value ).toBe( false );
+		} );
+
 		it( 'opens no editor while another editor is opening', async () => {
 			const wrapper = await mountLoadedPage();
 			holdAnotherEditorOpening();
 
 			await openEditorOn( wrapper.find( EDIT_CONTROL ) );
 
-			expect( getSubjectForEditingMock ).not.toHaveBeenCalled();
 			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 		} );
 

@@ -104,6 +104,7 @@ export function afterQueuedTasks(): Promise<void> {
 export function holdAnotherEditorOpening(): void {
 	let settle!: () => void;
 
+	expect( editorOpening.inProgress.value, 'an editor an earlier test opened is still opening' ).toBe( false );
 	editorOpening.open( () => new Promise<void>( ( resolve ) => {
 		settle = resolve;
 	} ) );

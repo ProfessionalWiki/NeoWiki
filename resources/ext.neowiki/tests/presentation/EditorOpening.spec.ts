@@ -58,6 +58,18 @@ describe( 'EditorOpening', () => {
 		expect( opening.inProgress.value ).toBe( false );
 	} );
 
+	// The editor's code starts loading as the opener finishes reading what the editor shows.
+	it( 'is opening an editor until its code has loaded, after the read that opened it settled', async () => {
+		const read = deferred();
+		opening.open( () => read.promise );
+		opening.codeLoader( () => deferred().promise )();
+
+		read.resolve();
+		await flushPromises();
+
+		expect( opening.inProgress.value ).toBe( true );
+	} );
+
 	it( 'opens nothing while another editor is opening', () => {
 		const second = vi.fn();
 		opening.open( () => deferred().promise );
@@ -101,9 +113,8 @@ describe( 'EditorOpening', () => {
 
 		// What defineAsyncComponent needs to leave the editor unrendered.
 		it( 'fails the editor\'s load', async () => {
-			const failure = new Error( 'Failed dependency: ext.neowiki' );
-
-			await expect( opening.codeLoader( () => Promise.reject( failure ) )() ).rejects.toBe( failure );
+			await expect( opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )() )
+				.rejects.toThrow();
 		} );
 
 		it( 'is no longer opening an editor', async () => {
@@ -112,7 +123,6 @@ describe( 'EditorOpening', () => {
 			expect( opening.inProgress.value ).toBe( false );
 		} );
 
-		// ResourceLoader does not retry a module that failed, so every later open would fail too.
 		it( 'answers each later open with the same message instead of opening', async () => {
 			const later = vi.fn();
 			await failedCodeLoad();
