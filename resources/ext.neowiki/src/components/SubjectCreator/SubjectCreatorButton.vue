@@ -49,6 +49,7 @@ import type { SubjectCreatorButtonProps } from '@/components/SubjectCreator/subj
 import { useSubjectPermissions } from '@/composables/useSubjectPermissions.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 const props = defineProps<SubjectCreatorButtonProps>();
 
@@ -123,7 +124,9 @@ const denialReason = computed( (): string => {
 
 function openDialog(): void {
 	if ( mayCreate.value ) {
-		creatorOpen.value = true;
+		editorOpening.open( () => {
+			creatorOpen.value = true;
+		} );
 	} else {
 		denialOpen.value = true;
 	}

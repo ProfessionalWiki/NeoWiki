@@ -222,6 +222,7 @@ import SubjectDeleteDialog from '@/components/SubjectsManager/SubjectDeleteDialo
 import SubjectRow from '@/components/SubjectsManager/SubjectRow.vue';
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
 import { pageExportUrls, rdfProjectionsFor } from '@/presentation/DataExportMenu.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 const pageId = Number( mw.config.get( 'wgNeoWikiManageSubjectsPageId' ) );
 const exportUrls = pageExportUrls( pageId );
@@ -356,7 +357,7 @@ function toggleExpanded( subject: Subject ): void {
 }
 
 function onAddClicked(): void {
-	subjectStore.openSubjectCreator();
+	editorOpening.open( () => subjectStore.openSubjectCreator() );
 }
 
 function copySubjectLink( subject: Subject ): Promise<void> {

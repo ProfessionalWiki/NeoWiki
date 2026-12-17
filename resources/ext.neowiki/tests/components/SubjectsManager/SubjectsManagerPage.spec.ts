@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { enableAutoUnmount, mount, shallowMount, VueWrapper, flushPromises } from '@vue/test-utils';
 import { CdxMenuButton } from '@wikimedia/codex';
 import SubjectsManagerPage from '@/components/SubjectsManager/SubjectsManagerPage.vue';
-import { CdxDialogStub, createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, setupMwMock } from '../../VueTestHelpers.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Subject } from '@/domain/Subject.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
@@ -73,7 +73,9 @@ vi.mock( '@/stores/SubjectStore.ts', async ( importOriginal ) => {
 				setPageMainSubject: setPageMainSubjectMock,
 				setPageSubjectsOrdering: setPageSubjectsOrderingMock,
 				getSubject: ( id: SubjectId ) => storeSubjects.find( ( s ) => s.getId().text === id.text ),
-				openSubjectCreator: vi.fn(),
+				openSubjectCreator: () => {
+					subjectCreatorOpen = true;
+				},
 				get subjectCreatorOpen() {
 					return subjectCreatorOpen;
 				},
@@ -946,6 +948,35 @@ describe( 'SubjectsManagerPage subject creator', () => {
 		const wrapper = await mountPage();
 
 		wrapper.findComponent( SubjectCreatorDialog ).vm.$emit( 'update:open', false );
+
+		expect( subjectCreatorOpen ).toBe( false );
+	} );
+
+} );
+
+describe( 'SubjectsManagerPage Add button', () => {
+
+	beforeEach( () => {
+		canCreateOtherSubjectRef.value = true;
+		storeSubjects = [ subject( ID_A ) ];
+		mainSubjectId = null;
+	} );
+
+	async function clickAdd(): Promise<void> {
+		const wrapper = await mountPage( false, true );
+		await wrapper.find( '.ext-neowiki-subjects-manager__add-more' ).trigger( 'click' );
+	}
+
+	it( 'opens the Subject creator', async () => {
+		await clickAdd();
+
+		expect( subjectCreatorOpen ).toBe( true );
+	} );
+
+	it( 'opens no Subject creator while an editor is opening', async () => {
+		holdAnotherEditorOpening();
+
+		await clickAdd();
 
 		expect( subjectCreatorOpen ).toBe( false );
 	} );
