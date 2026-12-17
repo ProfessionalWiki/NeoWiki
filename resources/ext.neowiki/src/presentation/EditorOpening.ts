@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, watch } from 'vue';
+import { computed, onScopeDispose, ref, shallowReactive } from 'vue';
 
 /**
  * Opens NeoWiki's editors one at a time: each is a modal dialog, and its code may still have to load. A click on a
@@ -12,7 +12,11 @@ export class EditorOpening {
 
 	private codeFailed = false;
 
-	public readonly inProgress = computed( () => this.pending.value > 0 );
+	private readonly holds = shallowReactive( new Set<() => boolean>() );
+
+	public readonly inProgress = computed(
+		() => this.pending.value > 0 || [ ...this.holds ].some( ( waiting ) => waiting() ),
+	);
 
 	/**
 	 * Runs `open` unless an editor is opening already. Once an editor's code failed to load, says so instead:
@@ -36,17 +40,8 @@ export class EditorOpening {
 	 * when the scope calling this ends.
 	 */
 	public holdWhile( waiting: () => boolean ): void {
-		let held = false;
-
-		const hold = ( isWaiting: boolean ): void => {
-			if ( isWaiting !== held ) {
-				held = isWaiting;
-				this.pending.value += held ? 1 : -1;
-			}
-		};
-
-		watch( waiting, hold, { immediate: true, flush: 'sync' } );
-		onScopeDispose( () => hold( false ) );
+		this.holds.add( waiting );
+		onScopeDispose( () => this.holds.delete( waiting ) );
 	}
 
 	/**
