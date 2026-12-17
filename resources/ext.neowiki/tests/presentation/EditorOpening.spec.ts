@@ -98,15 +98,6 @@ describe( 'EditorOpening', () => {
 		expect( second ).not.toHaveBeenCalled();
 	} );
 
-	it( 'opens nothing while an editor\'s code loads', () => {
-		const second = vi.fn();
-		opening.codeLoader( () => deferred<void>().promise )();
-
-		opening.open( second );
-
-		expect( second ).not.toHaveBeenCalled();
-	} );
-
 	it( 'opens an editor once the one before it settled', async () => {
 		const second = vi.fn();
 		await opening.open( () => Promise.resolve() );

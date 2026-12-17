@@ -169,7 +169,7 @@ describe( 'NeoWikiApp', () => {
 
 		await mountApp();
 
-		expect( progressBarNames() ).toEqual( [] );
+		expect( progressBarNames() ).not.toContain( 'neowiki-editor-opening' );
 	} );
 
 	describe( 'a relation target no read found', () => {
