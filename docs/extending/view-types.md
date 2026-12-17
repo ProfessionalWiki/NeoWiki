@@ -47,7 +47,8 @@ const { editingSubject, editingSchema, editorOpen, openEditor } = nw.useSubjectE
 Bind the three refs to the dialog, call `openEditor( subjectId )` from your edit control, and pass an `onSave` that
 writes through the Subject store and resolves to false when the write changed nothing:
 `( edit, dependentSubjects, comment ) => subjectStore.updateSubject( edit, dependentSubjects, comment )`.
-`openEditor` reads the Subject and its Schema fresh, and reports a failed read instead of opening.
+`openEditor` reads the Subject and its Schema fresh, and reports a failed read instead of opening. While another
+editor on the page is opening, it does nothing.
 
 Relation fields offer creating the target Subject in place only when you pass the dialog an `onCreate` handler
 alongside `onSave`, which decides the page the new Subject goes to; the handler types are in
