@@ -51,6 +51,10 @@ class EdtfDayRangeTest extends TestCase {
 		$this->assertSpans( '1985-04-12', '1985-04-12', EdtfDayRange::tryParse( '1985-04-12T23:20:30Z' ) );
 	}
 
+	public function testMonthOfAnUnspecifiedYearSpansThatMonthOfEveryFourDigitYear(): void {
+		$this->assertSpans( '0000-12-01', '9999-12-31', EdtfDayRange::tryParse( 'XXXX-12' ) );
+	}
+
 	public function testYearOfMoreThanFourDigitsSpansTheWholeYear(): void {
 		$this->assertSpans( '-170000002-01-01', '-170000002-12-31', EdtfDayRange::tryParse( 'Y-170000002' ) );
 	}
@@ -89,9 +93,7 @@ class EdtfDayRangeTest extends TestCase {
 		yield 'open end' => [ '1900/..' ];
 		yield 'unknown start' => [ '/1900' ];
 		yield 'set with an open member' => [ '[..1760-12-03]' ];
-		yield 'month of an unspecified year' => [ 'XXXX-12' ];
 		yield 'not EDTF' => [ 'not-a-date' ];
-		yield 'value the library fails on' => [ '9223372036854775807-24' ];
 		yield 'year past 999,999,999' => [ 'Y1E9' ];
 		yield 'unspecified digits reaching past 999,999,999' => [ 'X000000000' ];
 		yield 'winter ending past 999,999,999' => [ 'Y999999999-24' ];

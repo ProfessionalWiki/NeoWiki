@@ -16,4 +16,8 @@ class EdtfTypeTest extends TestCase {
 		$this->assertSame( [ 'showAs' ], ( new EdtfType() )->getDisplayAttributeNames() );
 	}
 
+	public function testValueWithSpacesAroundItParsesAsTheValueItself(): void {
+		$this->assertEquals( EdtfType::parse( '1985-04' ), EdtfType::parse( " 1985-04\n" ) );
+	}
+
 }

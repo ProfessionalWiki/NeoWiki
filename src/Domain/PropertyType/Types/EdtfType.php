@@ -15,7 +15,6 @@ use ProfessionalWiki\NeoWiki\Domain\Validation\Violation;
 use ProfessionalWiki\NeoWiki\Domain\Value\NeoValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\StringValue;
 use ProfessionalWiki\NeoWiki\Domain\Value\ValueType;
-use TypeError;
 
 class EdtfType implements PropertyType {
 
@@ -61,15 +60,10 @@ class EdtfType implements PropertyType {
 	}
 
 	/**
-	 * Null for a value that is not EDTF, including one the library fails on, such as a winter season of a year at PHP's
-	 * integer limit: `9223372036854775807-24`.
+	 * Null for a value that is not EDTF. Spaces around the value are ignored.
 	 */
 	public static function parse( string $value ): ?EdtfValue {
-		try {
-			$parsingResult = EdtfFactory::newParser()->parse( $value );
-		} catch ( TypeError ) {
-			return null;
-		}
+		$parsingResult = EdtfFactory::newParser()->parse( trim( $value ) );
 
 		return $parsingResult->isValid() ? $parsingResult->getEdtfValue() : null;
 	}

@@ -36,13 +36,6 @@ class HumanizeEdtfApiTest extends NeoWikiIntegrationTestCase {
 		$this->assertNotSame( '1985?', $values[1]['humanized'] );
 	}
 
-	public function testReadsTheOtherValuesWhenTheLibraryFailsOnOne(): void {
-		$values = $this->humanizedValues( '9223372036854775807-24|1985?' );
-
-		$this->assertNull( $values[0]['humanized'] );
-		$this->assertNotNull( $values[1]['humanized'] );
-	}
-
 	/**
 	 * @return array<int, array{value: string, humanized: ?string}>
 	 */

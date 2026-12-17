@@ -41,13 +41,11 @@ readonly class EdtfDayRange {
 			return null;
 		}
 
-		[ $earliest, $latest ] = self::daysOf( $edtf );
-
-		return new self( $earliest, $latest );
+		return new self( self::dayOf( $edtf->getMin() ), self::dayOf( $edtf->getMax() ) );
 	}
 
 	/**
-	 * The library reads a missing end as 1970-01-01, or fails on it, and overflows on years far past MAX_YEAR.
+	 * The library puts a missing end at PHP's integer limit.
 	 */
 	private static function hasComputableEnds( EdtfValue|SetElement $edtf ): bool {
 		return match ( true ) {
@@ -80,23 +78,6 @@ readonly class EdtfDayRange {
 		}
 
 		return true;
-	}
-
-	/**
-	 * The library builds its days in PHP's default timezone, which MediaWiki sets to the wiki's, and moves a day whose
-	 * boundary that timezone skips. UTC skips none.
-	 *
-	 * @return DateTimeImmutable[] The earliest and the latest day
-	 */
-	private static function daysOf( EdtfValue $edtf ): array {
-		$timezone = date_default_timezone_get();
-		date_default_timezone_set( 'UTC' );
-
-		try {
-			return [ self::dayOf( $edtf->getMin() ), self::dayOf( $edtf->getMax() ) ];
-		} finally {
-			date_default_timezone_set( $timezone );
-		}
 	}
 
 	private static function dayOf( int $timestamp ): DateTimeImmutable {
