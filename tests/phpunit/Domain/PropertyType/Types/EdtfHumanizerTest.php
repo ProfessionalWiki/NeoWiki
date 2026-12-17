@@ -36,8 +36,11 @@ class EdtfHumanizerTest extends TestCase {
 		$this->assertStringContainsString( '2010', $humanized );
 	}
 
-	public function testSetReadsItsLabelWithItsOwnPunctuationBeforeItsDates(): void {
-		$this->assertStringStartsWith( 'One of these: 1667; 1668;', $this->humanizer->humanize( '[1667,1668,1670..1672]' ) );
+	public function testSetOfManyMembersReadsAsOneLine(): void {
+		$this->assertSame(
+			'1667, 1668, a year from 1670 to 1672 or 1680',
+			$this->humanizer->humanize( '[1667,1668,1670..1672,1680]' )
+		);
 	}
 
 }
