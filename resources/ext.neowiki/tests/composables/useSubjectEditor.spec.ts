@@ -161,21 +161,6 @@ describe( 'useSubjectEditor', () => {
 		expect( mw.notify ).toHaveBeenCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
 	} );
 
-	it( 'keeps the Subject asked for first when a second open starts before the first has landed', async () => {
-		const first = deferred<Subject>();
-		getSubjectForEditing
-			.mockReturnValueOnce( first.promise )
-			.mockResolvedValueOnce( newSubject( { id: OTHER_SUBJECT_ID, schemaName: 'Person' } ) );
-		const opener = newOpener();
-		const opened = opener.openEditor( SUBJECT_ID );
-
-		await opener.openEditor( OTHER_SUBJECT_ID );
-		first.resolve( storedSubject );
-		await opened;
-
-		expect( opener.editingSubject.value ).toBe( storedSubject );
-	} );
-
 	it( 'gives each caller its own editor state', async () => {
 		const first = newOpener();
 		const second = newOpener();

@@ -4434,6 +4434,17 @@ describe( 'SubjectEditorDialog', () => {
 				expect( editorOpening.inProgress.value ).toBe( false );
 			} );
 
+			// A host keeps the dialog mounted once it has opened.
+			it( 'leaves the page showing no editor opening once it has opened and closed', async () => {
+				const wrapper = await mountWaitingForNotices();
+				notices.release( [] );
+				await flushPromises();
+
+				await wrapper.setProps( { open: false } );
+
+				expect( editorOpening.inProgress.value ).toBe( false );
+			} );
+
 			it( 'opens with the notices once they arrive', async () => {
 				const wrapper = await mountWaitingForNotices();
 
@@ -5306,6 +5317,16 @@ describe( 'SubjectEditorDialog', () => {
 				expect( wrapper.find( '[aria-busy="true"]' ).exists() ).toBe( true );
 				expect( wrapper.findComponent( SubjectEditor ).exists() ).toBe( false );
 				expect( wrapper.findComponent( SummaryAction ).exists() ).toBe( false );
+			} );
+
+			// The dialog's own progress bar takes over from the page's.
+			it( 'leaves the page showing no editor opening once it shows that it is reading', async () => {
+				mountReadingSlowly();
+				await flushPromises();
+
+				await vi.advanceTimersByTimeAsync( 300 );
+
+				expect( editorOpening.inProgress.value ).toBe( false );
 			} );
 
 			it( 'shows nothing for the moment a quick read takes', async () => {

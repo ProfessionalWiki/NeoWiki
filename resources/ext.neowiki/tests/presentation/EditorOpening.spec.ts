@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
-import { effectScope, ref } from 'vue';
+import { effectScope, nextTick, ref } from 'vue';
 import { EditorOpening } from '@/presentation/EditorOpening.ts';
 import { deferred, setupMwMock } from '../VueTestHelpers.ts';
 
@@ -56,15 +56,28 @@ describe( 'EditorOpening', () => {
 		expect( opening.inProgress.value ).toBe( true );
 	} );
 
-	it( 'is opening an editor while an editor waits to show', () => {
+	it( 'is opening an editor while an editor waits to show', async () => {
 		const waiting = ref( true );
 		effectScope().run( () => opening.holdWhile( () => waiting.value ) );
 		const whileWaiting = opening.inProgress.value;
 
 		waiting.value = false;
+		await nextTick();
 
 		expect( whileWaiting ).toBe( true );
 		expect( opening.inProgress.value ).toBe( false );
+	} );
+
+	it( 'is opening the next editor after one that showed went away', () => {
+		const waiting = ref( true );
+		const scope = effectScope();
+		scope.run( () => opening.holdWhile( () => waiting.value ) );
+		waiting.value = false;
+		scope.stop();
+
+		opening.open( () => deferred<void>().promise );
+
+		expect( opening.inProgress.value ).toBe( true );
 	} );
 
 	it( 'is no longer opening an editor that went away before it showed', () => {
