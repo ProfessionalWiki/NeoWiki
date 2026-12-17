@@ -97,20 +97,36 @@ export function afterQueuedTasks(): Promise<void> {
 	} );
 }
 
+export interface Deferred<T> {
+	promise: Promise<T>;
+	resolve: ( value: T ) => void;
+	reject: ( error: Error ) => void;
+}
+
+export function deferred<T>(): Deferred<T> {
+	let resolve!: ( value: T ) => void;
+	let reject!: ( error: Error ) => void;
+
+	const promise = new Promise<T>( ( resolveValue, rejectValue ) => {
+		resolve = resolveValue;
+		reject = rejectValue;
+	} );
+
+	return { promise, resolve, reject };
+}
+
 /**
  * Keeps an editor opening until the test ends, as a click on another control that opens one does while that
  * editor loads.
  */
 export function holdAnotherEditorOpening(): void {
-	let settle!: () => void;
+	const opening = deferred<void>();
 
 	expect( editorOpening.inProgress.value, 'an editor an earlier test opened is still opening' ).toBe( false );
-	editorOpening.open( () => new Promise<void>( ( resolve ) => {
-		settle = resolve;
-	} ) );
+	editorOpening.open( () => opening.promise );
 
 	onTestFinished( async () => {
-		settle();
+		opening.resolve();
 		await flushPromises();
 	} );
 }

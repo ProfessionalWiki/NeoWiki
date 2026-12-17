@@ -2,25 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { effectScope, ref } from 'vue';
 import { EditorOpening } from '@/presentation/EditorOpening.ts';
-import { setupMwMock } from '../VueTestHelpers.ts';
-
-interface Deferred {
-	promise: Promise<void>;
-	resolve: () => void;
-	reject: ( error: Error ) => void;
-}
-
-function deferred(): Deferred {
-	let resolve!: () => void;
-	let reject!: ( error: Error ) => void;
-
-	const promise = new Promise<void>( ( resolvePromise, rejectPromise ) => {
-		resolve = resolvePromise;
-		reject = rejectPromise;
-	} );
-
-	return { promise, resolve, reject };
-}
+import { deferred, setupMwMock } from '../VueTestHelpers.ts';
 
 describe( 'EditorOpening', () => {
 
@@ -31,12 +13,16 @@ describe( 'EditorOpening', () => {
 		opening = new EditorOpening();
 	} );
 
+	function failingCodeLoad(): Promise<unknown> {
+		return opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )();
+	}
+
 	async function failedCodeLoad(): Promise<void> {
-		await opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )().catch( () => undefined );
+		await failingCodeLoad().catch( () => undefined );
 	}
 
 	it( 'is opening an editor from the start of an open until the open settles', async () => {
-		const read = deferred();
+		const read = deferred<void>();
 
 		opening.open( () => read.promise );
 		const whileReading = opening.inProgress.value;
@@ -48,7 +34,7 @@ describe( 'EditorOpening', () => {
 	} );
 
 	it( 'is opening an editor while an editor\'s code loads', async () => {
-		const code = deferred();
+		const code = deferred<void>();
 
 		opening.codeLoader( () => code.promise )();
 		const whileLoading = opening.inProgress.value;
@@ -59,11 +45,10 @@ describe( 'EditorOpening', () => {
 		expect( opening.inProgress.value ).toBe( false );
 	} );
 
-	// The editor's code starts loading as the opener finishes reading what the editor shows.
 	it( 'is opening an editor until its code has loaded, after the read that opened it settled', async () => {
-		const read = deferred();
+		const read = deferred<void>();
 		opening.open( () => read.promise );
-		opening.codeLoader( () => deferred().promise )();
+		opening.codeLoader( () => deferred<void>().promise )();
 
 		read.resolve();
 		await flushPromises();
@@ -93,7 +78,7 @@ describe( 'EditorOpening', () => {
 
 	it( 'opens nothing while another editor is opening', () => {
 		const second = vi.fn();
-		opening.open( () => deferred().promise );
+		opening.open( () => deferred<void>().promise );
 
 		opening.open( second );
 
@@ -102,7 +87,7 @@ describe( 'EditorOpening', () => {
 
 	it( 'opens nothing while an editor\'s code loads', () => {
 		const second = vi.fn();
-		opening.codeLoader( () => deferred().promise )();
+		opening.codeLoader( () => deferred<void>().promise )();
 
 		opening.open( second );
 
@@ -134,8 +119,7 @@ describe( 'EditorOpening', () => {
 
 		// What defineAsyncComponent needs to leave the editor unrendered.
 		it( 'fails the editor\'s load', async () => {
-			await expect( opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )() )
-				.rejects.toThrow();
+			await expect( failingCodeLoad() ).rejects.toThrow();
 		} );
 
 		it( 'is no longer opening an editor', async () => {

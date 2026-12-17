@@ -367,7 +367,6 @@ const shown = computed( (): boolean =>
 const pending = computed( (): boolean => props.open && loadedRoot.value === null && readingLong.value );
 const visible = computed( (): boolean => shown.value || pending.value );
 
-// The page shows that an editor is opening until this one is visible.
 editorOpening.holdWhile( () => props.open && !visible.value );
 
 const extraPanes = shallowRef<EditPane[]>( [] );

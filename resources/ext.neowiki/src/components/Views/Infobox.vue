@@ -29,7 +29,7 @@
 				weight="quiet"
 				:aria-label="$i18n( 'neowiki-infobox-edit-link' ).text()"
 				data-mw-neowiki-editing-control
-				@click="edit"
+				@click="openEditor( subjectId )"
 			>
 				<CdxIcon :icon="cdxIconEdit" />
 			</CdxButton>
@@ -102,10 +102,6 @@ const subjectRepo = NeoWikiServices.getSubjectRepository();
 const schemaRepo = NeoWikiServices.getSchemaRepository();
 
 const { editingSubject, editingSchema, editorOpen, openEditor } = useSubjectEditor( subjectRepo, schemaRepo );
-
-function edit(): void {
-	editorOpening.open( () => openEditor( props.subjectId ) );
-}
 
 const subject = computed( () => subjectStore.getSubject( props.subjectId ) );
 const schema = computed( () => schemaStore.getSchema( subject.value.getSchemaName() ) );

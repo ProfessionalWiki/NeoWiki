@@ -424,7 +424,7 @@ const { editingSubject, editingSchema, editorOpen, openEditor } = useSubjectEdit
 
 // The rows emit the Subject they render; the opener reads its own copy and needs only the id.
 function editSubject( edited: Subject ): void {
-	editorOpening.open( () => openEditor( edited.getId() ) );
+	openEditor( edited.getId() );
 }
 
 // Re-read rather than patch: a save can add or drop relations, so the referenced Subjects below are

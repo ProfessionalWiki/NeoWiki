@@ -28,13 +28,7 @@
 		/>
 	</teleport>
 
-	<teleport v-if="openingEditor" to="body">
-		<CdxProgressBar
-			class="ext-neowiki-editor-opening"
-			inline
-			:aria-label="$i18n( 'neowiki-editor-opening' ).text()"
-		/>
-	</teleport>
+	<EditorOpeningBar />
 </template>
 
 <script setup lang="ts">
@@ -52,7 +46,7 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { canEditSubjectOnItsPage } from '@/presentation/subjectEditPermission.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
-import { CdxProgressBar } from '@wikimedia/codex';
+import EditorOpeningBar from '@/components/common/EditorOpeningBar.vue';
 
 /** A View placeholder on the page, before its Subject is known. */
 interface View {
@@ -86,7 +80,6 @@ const LazySubjectCreatorDialog = defineAsyncComponent(
 );
 const subjectCreatorOpenedOnce = useOpenedOnce( () => subjectStore.subjectCreatorOpen );
 const subjectPermissionHints = NeoWikiServices.getSubjectPermissionHints();
-const openingEditor = editorOpening.inProgress;
 
 provide( RelationTargetCreationKey, shouldShowSubjectCreator );
 const viewTypeRegistry = NeoWikiServices.getViewTypeRegistry();
@@ -185,15 +178,3 @@ async function withEditPermission( view: View ): Promise<ViewData> {
 }
 
 </script>
-
-<style lang="less">
-@import ( reference ) '@wikimedia/codex-design-tokens/theme-wikimedia-ui.less';
-
-// Across the top of the window, which the viewer sees wherever they have scrolled to.
-.ext-neowiki-editor-opening {
-	position: fixed;
-	inset-block-start: 0;
-	inset-inline-start: 0;
-	z-index: @z-index-fixed;
-}
-</style>
