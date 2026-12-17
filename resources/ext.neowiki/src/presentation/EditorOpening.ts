@@ -50,7 +50,8 @@ export class EditorOpening {
 	}
 
 	/**
-	 * Wraps the loader of an editor's code, for defineAsyncComponent.
+	 * A loader for defineAsyncComponent that holds the opening while the editor's code loads. When the code fails to
+	 * load, it tells the viewer to reload the page, and every later open says so too.
 	 */
 	public codeLoader<T>( load: () => Promise<T> ): () => Promise<T> {
 		return () => this.whilePending( load ).catch( ( error ) => {

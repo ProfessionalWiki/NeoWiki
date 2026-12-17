@@ -135,7 +135,6 @@ describe( 'useSubjectEditor', () => {
 		expect( editorOpening.inProgress.value ).toBe( false );
 	} );
 
-	// Another editor's open, as anywhere on the page.
 	it( 'opens nothing while another editor is opening', async () => {
 		holdAnotherEditorOpening();
 		const { editorOpen, openEditor } = newOpener();

@@ -177,8 +177,8 @@ function getNotFoundDisplay( target: SubjectId ): RelationDisplayValueData {
 }
 
 /**
- * Opens the Subject creator in place of following a red link. A click it does not take leaves the link to
- * the browser, so the target's Special:Subject page stays reachable.
+ * Opens the Subject creator in place of following a red link, unless another editor is opening. A click it does
+ * not take leaves the link to the browser, so the target's Special:Subject page stays reachable.
  */
 function createNotFoundTarget( event: MouseEvent, target: SubjectId ): void {
 	if ( !opensCreator( target ) || !isPlainLeftClick( event ) ) {

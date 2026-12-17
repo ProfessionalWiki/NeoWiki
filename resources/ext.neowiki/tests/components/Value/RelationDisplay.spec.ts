@@ -233,8 +233,7 @@ describe( 'RelationDisplay.vue', () => {
 			expect( openCreatorTarget() ).toEqual( { subjectId: new SubjectId( MISSING_ID ), schemaNames: [ 'City', 'Place' ] } );
 		} );
 
-		// Without following the link, which leaves the page.
-		it( 'opens no creator while an editor is opening', () => {
+		it( 'opens no creator while an editor is opening, without following the link', () => {
 			const wrapper = mountRedLinkTo( MISSING_ID );
 			holdAnotherEditorOpening();
 
