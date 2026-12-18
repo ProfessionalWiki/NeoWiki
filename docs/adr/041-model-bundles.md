@@ -21,7 +21,8 @@ Special:DataModel installs, updates and exports bundles in the browser. Installi
 and Action API endpoints the editors use, Subjects keeping their IDs, and then writes an **install record**: a JSON
 page per bundle, `MediaWiki:NeoWiki/Model bundles/<name>.json`. It holds the bundle's version and source, the Schemas,
 Layouts and Mappings the bundle installed, in canonical form, and a hash of each of its Subjects, as whole Subjects
-would take the record of a large vocabulary past the page size limit. An item belongs to one bundle at most.
+would take the record of a large vocabulary past the page size limit. A Schema, Layout, Mapping or Subject belongs to
+one installed bundle at most.
 
 An update compares each item three ways: the recorded version, the wiki's version and the file's. That tells a change
 made in the bundle from one made on the wiki, so an update can keep what the wiki changed.
