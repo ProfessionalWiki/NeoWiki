@@ -21,14 +21,13 @@ Special:DataModel installs, updates and exports bundles in the browser. Installi
 and Action API endpoints the editors use, Subjects keeping their IDs, and then writes an **install record**: a JSON
 page per bundle, `MediaWiki:NeoWiki/Model bundles/<name>.json`. It holds the bundle's version and source, the Schemas,
 Layouts and Mappings the bundle installed, in canonical form, and a hash of each of its Subjects, as whole Subjects
-would take the record of a large vocabulary past the page size limit. A Schema, Layout, Mapping or Subject belongs to
-one installed bundle at most.
+would take the record of a large vocabulary past the page size limit.
 
 An update compares each item three ways: the recorded version, the wiki's version and the file's. That tells a change
 made in the bundle from one made on the wiki, so an update can keep what the wiki changed.
 
-Catalogs, JSON files at URLs that a wiki's settings name, list bundles by the URLs of their files, each as a model or a
-destination with the bundles it requires. The browser reads them, as it reads bundle files.
+Catalogs, JSON files at URLs that a wiki's settings name, list bundles by the URLs of their files, each with the
+bundles it requires. The browser reads them, as it reads bundle files.
 
 For page weight, Model Bundles is an extension of its own in NeoWiki's repository, NeoWikiModelBundles, which an
 administrator enables besides NeoWiki. Its frontend is a ResourceLoader module of its own, built with NeoWiki's frontend,
@@ -55,8 +54,10 @@ whose code it shares rather than copies.
   carry requirements, so a file installed from your computer or a URL brings none of the bundles it needs.
 - A command line would have to reproduce the canonical forms, the hashing and the comparison exactly, or run the same
   TypeScript.
-- Other pages that load NeoWiki's frontend carry none of Model Bundles' code or messages.
-- Model Bundles depends on NeoWiki's public JavaScript API, which is not yet stable. Both are released together.
+- Only pages that show Model Bundles' interface load its code and messages.
+- Model Bundles' module works only with the NeoWiki build it comes from, so both are released together.
+- Whether several bundles can each add entries for their Schemas to one Mapping needs no decision now. Support for it
+  can be added later on top of these install records, and records written until then stay valid.
 
 ## Alternatives Considered
 
