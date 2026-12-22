@@ -5,11 +5,13 @@ declare( strict_types = 1 );
 namespace ProfessionalWiki\NeoWiki\Tests\Presentation;
 
 use MediaWiki\Context\RequestContext;
+use MediaWiki\Language\Language;
 use MediaWiki\Output\OutputPage;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\Permissions\PermissionStatus;
 use MediaWiki\Permissions\SimpleAuthority;
 use MediaWiki\Title\Title;
+use MediaWiki\User\User;
 use MediaWiki\User\UserIdentityValue;
 use MediaWikiIntegrationTestCase;
 use ProfessionalWiki\NeoWiki\Domain\Validation\Severity;
@@ -339,6 +341,8 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 	private function newCapturingOutputPage( ?Authority $viewer = null ): OutputPage {
 		$out = $this->createMock( OutputPage::class );
 		$out->method( 'getAuthority' )->willReturn( $viewer ?? self::viewerWith( [] ) );
+		$out->method( 'getUser' )->willReturn( $this->createStub( User::class ) );
+		$out->method( 'getLanguage' )->willReturn( $this->createStub( Language::class ) );
 		$out->method( 'addModules' )->willReturnCallback(
 			function ( string|array $modules ): void {
 				$this->addedModules = array_merge( $this->addedModules, (array)$modules );

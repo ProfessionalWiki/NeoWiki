@@ -556,6 +556,7 @@
 				"mediawiki.user",
 				"mediawiki.storage",
 				"mediawiki.jqueryMsg",
+				"mediawiki.language.months",
 				"mediawiki.util"
 			],
 			"codexComponents": [

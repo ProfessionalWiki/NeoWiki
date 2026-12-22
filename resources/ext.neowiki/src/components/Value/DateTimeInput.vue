@@ -44,6 +44,7 @@ import InfoButtonText from '@/components/common/InfoButtonText.vue';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { DateTimeProperty, formatDateTimeForDisplay } from '@/domain/propertyTypes/DateTime.ts';
 import { fromLocalInputValue, toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useFieldServerViolation } from '@/composables/useFieldServerViolation.ts';
 import { useUnparseableInput } from '@/composables/useUnparseableInput.ts';
@@ -63,11 +64,13 @@ const emit = defineEmits<ValueInputEmits>();
 const componentRegistry = NeoWikiServices.getComponentRegistry();
 const startIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
+const dateFormat = userDateFormat();
+
 const { validationMessages, clearServerViolation } = useFieldServerViolation(
 	toRef( props, 'property' ),
 	toRef( props, 'serverViolations' ),
 	emit,
-	formatDateTimeForDisplay
+	( iso: string ): string => formatDateTimeForDisplay( iso, dateFormat )
 );
 
 const { fieldMessages, fieldStatus, onUnparseableChange, unparseableInputMessage } =

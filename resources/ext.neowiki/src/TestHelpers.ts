@@ -8,6 +8,7 @@ import type { HostSubject } from '@/domain/HostSubject';
 import { PropertyName } from '@/domain/PropertyDefinition';
 import type { DisplayRule } from '@/domain/Layout';
 import { Statement } from '@/domain/Statement';
+import type { DateFormat } from '@/domain/propertyTypes/DateFormat';
 import { RelationType } from '@/domain/propertyTypes/Relation';
 import { newRelation, RelationValue } from '@/domain/Value';
 
@@ -102,4 +103,18 @@ export function newSchema( {
 
 export function newDisplayRules( ...names: string[] ): DisplayRule[] {
 	return names.map( ( name ) => ( { property: new PropertyName( name ) } ) );
+}
+
+const MONTHS = [
+	'January', 'February', 'March', 'April', 'May', 'June',
+	'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+export const ENGLISH_MONTHS = { names: MONTHS, genitive: MONTHS, abbrev: MONTHS.map( ( name ) => name.slice( 0, 3 ) ) };
+
+/**
+ * A reader's date format, in English and without a format of MediaWiki's unless told otherwise.
+ */
+export function newDateFormat( options: Partial<DateFormat> = {} ): DateFormat {
+	return { language: 'en', day: null, month: null, dateTime: null, monthNames: ENGLISH_MONTHS, convertNumber: String, ...options };
 }

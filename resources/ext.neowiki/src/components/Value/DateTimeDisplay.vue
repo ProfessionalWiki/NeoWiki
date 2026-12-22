@@ -12,9 +12,12 @@
 import { computed } from 'vue';
 import { ValueType } from '@/domain/Value.ts';
 import { DateTimeProperty, formatDateTimeForDisplay, parseStrictDateTime } from '@/domain/propertyTypes/DateTime.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 import { ValueDisplayProps } from '@/components/Value/ValueDisplayContract.ts';
 
 const props = defineProps<ValueDisplayProps<DateTimeProperty>>();
+
+const dateFormat = userDateFormat();
 
 const rawValue = computed( (): string => {
 	if ( props.value.type !== ValueType.String ) {
@@ -29,6 +32,6 @@ const parsedIso = computed( (): string | null => {
 } );
 
 const formattedValue = computed( (): string => (
-	parsedIso.value === null ? '' : formatDateTimeForDisplay( parsedIso.value )
+	parsedIso.value === null ? '' : formatDateTimeForDisplay( parsedIso.value, dateFormat )
 ) );
 </script>

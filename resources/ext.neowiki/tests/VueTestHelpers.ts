@@ -18,6 +18,7 @@ import { Neo } from '@/Neo.ts';
 import type { PropertyDefinition } from '@/domain/PropertyDefinition.ts';
 import type { Severity } from '@/domain/Severity.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { ENGLISH_MONTHS } from '@/TestHelpers.ts';
 
 export interface FieldProps {
 	status: ValidationStatusType;
@@ -700,10 +701,11 @@ const BCP_47_TAGS = new Map<string, string>( [
 	[ 'simple', 'en-simple' ],
 ] );
 
-// MediaWiki always has an interface and a content language.
-const DEFAULT_CONFIG: Record<string, string> = {
+// MediaWiki always has an interface and a content language, and the date formats of a reader in English who chose none.
+const DEFAULT_CONFIG: Record<string, any> = {
 	wgUserLanguage: 'en',
 	wgContentLanguage: 'en',
+	wgNeoWikiDateFormats: { day: 'j F Y', month: 'F Y', dateTime: 'H:i, j F Y' },
 };
 
 export interface MwMockOptions {
@@ -824,6 +826,7 @@ export function setupMwMock(
 			listToText: vi.fn( ( list: string[] ) => list.length < 2 ?
 				list.join( '' ) :
 				`${ list.slice( 0, -1 ).join( ', ' ) } and ${ list[ list.length - 1 ] }` ),
+			months: ENGLISH_MONTHS,
 		} ),
 		// As on a wiki that registers no module beyond NeoWiki's own, which a spec can change.
 		loader: () => ( {

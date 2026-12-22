@@ -57,12 +57,12 @@ test( 'a value written before its property changed type is saved as the new type
 
 	const dialog = await openEditorOn( page, pageTitle );
 	await expect( dialog.getByText( 'Saved value: 1999' ) ).toBeVisible();
-	await dialog.getByRole( 'textbox', { name: 'Founded (optional)' } ).fill( '1999' );
+	await dialog.getByRole( 'textbox', { name: 'Founded (optional)' } ).fill( '15 June 1999' );
 	await dialog.getByRole( 'button', { name: 'Save changes' } ).click();
 	await expect( dialog ).toBeHidden();
 	await page.reload();
 
-	await expect( infoboxValue( page, 'Founded' ) ).toHaveText( '1999' );
+	await expect( infoboxValue( page, 'Founded' ) ).toHaveText( '15 June 1999' );
 } );
 
 test( 'a Subject edited on Special:Subject shows its new value', async ( { page, request } ) => {

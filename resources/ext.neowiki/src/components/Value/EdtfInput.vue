@@ -62,7 +62,7 @@ import StoredAs from '@/components/Value/StoredAs.vue';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { EdtfProperty } from '@/domain/propertyTypes/Edtf.ts';
 import { readEdtfText } from '@/domain/propertyTypes/edtfText.ts';
-import { userLanguageTag } from '@/presentation/languages.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useDateText } from '@/composables/useDateText.ts';
 import { useFieldEditing } from '@/composables/useFieldEditing.ts';
@@ -86,7 +86,7 @@ const typeIcon = computed( () => componentRegistry.getIcon( props.property.type 
 
 const edtfReadings = NeoWikiServices.getEdtfReadings();
 
-const language = userLanguageTag();
+const dateFormat = userDateFormat();
 
 const { validationMessages, validationStatus, clearServerViolation } = useFieldServerViolation(
 	toRef( props, 'property' ),
@@ -102,7 +102,7 @@ const valueOf = ( edtf: string | undefined ): Value | undefined =>
 
 const { text, currentIso, otherIso, lastReadIso, readsAsHeld, onText, swap, showStoredForm } = useDateText(
 	computed( () => edtfOf( props.modelValue ) ),
-	( typed: string ) => readEdtfText( typed, language ),
+	( typed: string ) => readEdtfText( typed, dateFormat ),
 	( edtf: string ) => edtf,
 	onInput
 );

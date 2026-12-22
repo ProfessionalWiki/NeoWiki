@@ -1,5 +1,5 @@
 import { VueWrapper } from '@vue/test-utils';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DateDisplay from '@/components/Value/DateDisplay.vue';
 import { newNumberValue, newStringValue, Value } from '@/domain/Value';
 import { newDateProperty, DateProperty } from '@/domain/propertyTypes/Date';
@@ -24,13 +24,19 @@ function createWrapperWithValue( value: Value ): VueWrapper {
 
 describe( 'DateDisplay', () => {
 	beforeEach( () => {
-		setupMwMock( { config: { wgUserLanguage: 'en' }, functions: [ 'config', 'language' ] } );
+		setupMwMock();
 	} );
 
-	it( 'renders the date in the user\'s language', () => {
-		setupMwMock( { config: { wgUserLanguage: 'de' }, functions: [ 'config', 'language' ] } );
+	it( 'renders the date in the user\'s language where the wiki\'s format has a weekday', () => {
+		setupMwMock( { config: { wgUserLanguage: 'de', wgNeoWikiDateFormats: { day: 'l, j F Y' } } } );
 
 		expect( createWrapperWithValue( newStringValue( '1984-06-15' ) ).text() ).toBe( '15. Juni 1984' );
+	} );
+
+	it( 'renders the date in the digits of the user\'s language', () => {
+		vi.spyOn( mw.language, 'convertNumber' ).mockImplementation( ( digit: number ) => '۰۱۲۳۴۵۶۷۸۹'[ digit ] );
+
+		expect( createWrapperWithValue( newStringValue( '1984-06-15' ) ).text() ).toBe( '۱۵ June ۱۹۸۴' );
 	} );
 
 	describe( 'valid ISO 8601 date input', () => {
@@ -43,8 +49,8 @@ describe( 'DateDisplay', () => {
 			expect( time.attributes( 'datetime' ) ).toBe( date );
 		} );
 
-		it( 'renders the stored calendar day formatted for display, with no time', () => {
-			expect( createWrapperWithValue( newStringValue( '2025-06-15' ) ).text() ).toBe( 'Jun 15, 2025' );
+		it( 'renders the stored calendar day in the wiki\'s date format, with no time', () => {
+			expect( createWrapperWithValue( newStringValue( '2025-06-15' ) ).text() ).toBe( '15 June 2025' );
 		} );
 
 		it.each( [ '1984', '1984-06' ] )( 'renders %s in a <time> element carrying it unchanged', ( date: string ) => {
@@ -54,8 +60,8 @@ describe( 'DateDisplay', () => {
 			expect( time.attributes( 'datetime' ) ).toBe( date );
 		} );
 
-		it( 'renders a year and month formatted for display', () => {
-			expect( createWrapperWithValue( newStringValue( '1984-06' ) ).text() ).toBe( 'Jun 1984' );
+		it( 'renders a year and month in the wiki\'s format for them', () => {
+			expect( createWrapperWithValue( newStringValue( '1984-06' ) ).text() ).toBe( 'June 1984' );
 		} );
 	} );
 

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { dateTextOf, DateTextReading, formatDateForDisplay, readDateText } from '@/domain/propertyTypes/dateText';
+import { newDateFormat } from '@/TestHelpers';
 
-const read = ( text: string, language = 'en' ): DateTextReading => readDateText( text, language );
+// On a wiki that displays dates otherwise, so that these texts are read and not recognized as the displayed form.
+const read = ( text: string, language = 'en' ): DateTextReading =>
+	readDateText( text, newDateFormat( { language, day: 'Y-m-d', month: 'Y-m' } ) );
 
 describe( 'readDateText', () => {
 
@@ -81,7 +84,7 @@ describe( 'readDateText', () => {
 		it.each( languages.flatMap( ( language ) => isos.map( ( iso ) => [ language, iso ] ) ) )(
 			'in %s, %s',
 			( language: string, iso: string ) => {
-				expect( read( formatDateForDisplay( iso, language ), language ) ).toEqual( { kind: 'date', iso } );
+				expect( read( formatDateForDisplay( iso, newDateFormat( { language } ) ), language ) ).toEqual( { kind: 'date', iso } );
 			},
 		);
 	} );
@@ -96,6 +99,10 @@ describe( 'readDateText', () => {
 
 	it( 'reads a slashed date day first and offers the month-first reading', () => {
 		expect( read( '06/07/1984' ) ).toEqual( { kind: 'date', iso: '1984-07-06', alternative: '1984-06-07' } );
+	} );
+
+	it( 'cannot read a two-digit year in the form the wiki displays dates in', () => {
+		expect( readDateText( '15 June 84', newDateFormat( { day: 'j F Y' } ) ) ).toEqual( { kind: 'unreadable', problem: 'not-a-date' } );
 	} );
 
 	it( 'offers no alternative when only one reading is a date', () => {
@@ -138,6 +145,10 @@ describe( 'readDateText', () => {
 		expect( read( '.-'.repeat( 50000 ) + 'a г.', 'ru' ) ).toEqual( { kind: 'unreadable', problem: 'not-a-date' } );
 	} );
 
+	it( 'cannot read a long list of years, without stalling', () => {
+		expect( read( 'in ' + '1984, '.repeat( 5000 ) ) ).toEqual( { kind: 'unreadable', problem: 'not-a-date' } );
+	} );
+
 	it( 'rejects year zero', () => {
 		expect( read( '0000-06' ) ).toEqual( { kind: 'unreadable', problem: 'year-zero' } );
 	} );
@@ -163,43 +174,86 @@ describe( 'readDateText', () => {
 describe( 'dateTextOf', () => {
 
 	it( 'is the display form when that reads back as the date', () => {
-		expect( dateTextOf( '1984-06-15', 'de' ) ).toBe( '15. Juni 1984' );
+		expect( dateTextOf( '1984-06-15', newDateFormat( { language: 'de' } ) ) ).toBe( '15. Juni 1984' );
 	} );
 
-	it( 'is the stored form when the display form does not read back', () => {
-		expect( dateTextOf( '1984-06-15', 'eu' ) ).toBe( '1984-06-15' );
+	it( 'is the display form where the wiki writes words the browser does not', () => {
+		expect( dateTextOf( '1984-06-15', newDateFormat( { day: 'Y F j"id"' } ) ) ).toBe( '1984 June 15id' );
+	} );
+
+	it( 'is the display form of a month too', () => {
+		expect( dateTextOf( '1984-12', newDateFormat( { month: 'Y-"nî" n-"goe̍h"' } ) ) ).toBe( '1984-nî 12-goe̍h' );
+	} );
+
+	it( 'is the stored form when the display form reads two ways', () => {
+		expect( dateTextOf( '1984-07-06', newDateFormat( { day: 'd/m/Y' } ) ) ).toBe( '1984-07-06' );
 	} );
 
 } );
 
 describe( 'formatDateForDisplay', () => {
 
-	it( 'returns the raw input when the value cannot be parsed', () => {
-		expect( formatDateForDisplay( 'not-a-date', 'en-US' ) ).toBe( 'not-a-date' );
+	it.each( [ 'not-a-date', '' ] )( 'returns the raw input "%s", which it cannot parse', ( text: string ) => {
+		expect( formatDateForDisplay( text, newDateFormat( { day: 'j F Y' } ) ) ).toBe( text );
 	} );
 
-	it( 'returns the raw input when given an empty string', () => {
-		expect( formatDateForDisplay( '', 'en-US' ) ).toBe( '' );
+	describe( 'in the wiki\'s date format', () => {
+		it.each( [
+			[ 'ISO 8601', 'xnY-xnm-xnd', '2010-12-01' ],
+			[ 'quoted words', '"ngày" j "tháng" n "năm" Y', 'ngày 1 tháng 12 năm 2010' ],
+			[ 'other scripts and a right-to-left mark', '\u200fj F Y میلادی', '\u200f1 December 2010 میلادی' ],
+		] )( 'writes %s', ( _description: string, format: string, text: string ) => {
+			expect( formatDateForDisplay( '2010-12-01', newDateFormat( { day: format } ) ) ).toBe( text );
+		} );
+
+		it( 'writes the month by its name, in the genitive or abbreviated, as the format asks', () => {
+			const monthNames = { names: Array( 12 ).fill( 'декабрь' ), genitive: Array( 12 ).fill( 'декабря' ), abbrev: Array( 12 ).fill( 'дек' ) };
+
+			expect( formatDateForDisplay( '2010-12-01', newDateFormat( { day: 'F, xg, M', monthNames } ) ) ).toBe( 'декабрь, декабря, дек' );
+		} );
+
+		it( 'writes a month in the format for months', () => {
+			expect( formatDateForDisplay( '2010-12', newDateFormat( { day: 'd.m.Y', month: 'm.Y' } ) ) ).toBe( '12.2010' );
+		} );
+
+		it( 'writes its numbers in the digits of the language, but for those the format wants plain', () => {
+			const convertNumber = ( digit: number ): string => '٠١٢٣٤٥٦٧٨٩'[ digit ];
+
+			expect( formatDateForDisplay( '2010-12-01', newDateFormat( { day: 'xnY-m-d', convertNumber } ) ) ).toBe( '2010-١٢-٠١' );
+		} );
+
+		it.each( [
+			[ 'the digits of the language', 'F Y', '١٩٨٤' ],
+			[ 'plain digits where the format wants them', 'xnY-xnm', '1984' ],
+		] )( 'writes a year alone as the format for months does, in %s', ( _description: string, month: string, text: string ) => {
+			const convertNumber = ( digit: number ): string => '٠١٢٣٤٥٦٧٨٩'[ digit ];
+
+			expect( formatDateForDisplay( '1984', newDateFormat( { month, convertNumber } ) ) ).toBe( text );
+		} );
+
+		it.each( [
+			[ 'without its leading zero', 'j F Y', '5 June 984' ],
+			[ 'in four digits beside a two-digit month', 'Y-m-d', '0984-06-05' ],
+		] )( 'writes a year before 1000 %s', ( _description: string, format: string, text: string ) => {
+			expect( formatDateForDisplay( '0984-06-05', newDateFormat( { day: format } ) ) ).toBe( text );
+		} );
 	} );
 
-	it( 'renders a full date as its stored calendar day, with no time', () => {
-		expect( formatDateForDisplay( '2025-06-15', 'en-US' ) ).toBe( 'Jun 15, 2025' );
-	} );
+	describe( 'in the reader\'s language, as the browser writes it', () => {
+		it.each( [
+			[ 'has a weekday', 'l, j F Y' ],
+			[ 'is in another calendar', 'j F xkY' ],
+		] )( 'writes a date where the wiki\'s format %s', ( _description: string, format: string ) => {
+			expect( formatDateForDisplay( '1984-06-15', newDateFormat( { language: 'de', day: format } ) ) ).toBe( '15. Juni 1984' );
+		} );
 
-	it( 'renders a year and month without a day', () => {
-		expect( formatDateForDisplay( '1984-06', 'en-US' ) ).toBe( 'Jun 1984' );
-	} );
+		it( 'writes a year of the Gregorian calendar in a language whose default calendar is another', () => {
+			expect( formatDateForDisplay( '1984', newDateFormat( { language: 'fa' } ) ) ).toBe( '۱۹۸۴' );
+		} );
 
-	it( 'renders a year without a month or day', () => {
-		expect( formatDateForDisplay( '1984', 'en-US' ) ).toBe( '1984' );
-	} );
-
-	it( 'renders a year of the Gregorian calendar in a language whose default calendar is another', () => {
-		expect( formatDateForDisplay( '1984', 'fa' ) ).toBe( '۱۹۸۴' );
-	} );
-
-	it( 'falls back to English for a wiki language Intl does not know', () => {
-		expect( formatDateForDisplay( '1984-06', 'not-a-language-tag-!' ) ).toBe( 'Jun 1984' );
+		it( 'falls back to English for a wiki language Intl does not know', () => {
+			expect( formatDateForDisplay( '1984-06', newDateFormat( { language: 'not-a-language-tag-!' } ) ) ).toBe( 'Jun 1984' );
+		} );
 	} );
 
 } );

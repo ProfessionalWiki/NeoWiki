@@ -1,3 +1,4 @@
+import { DateFormat, sprintfDate } from '@/domain/propertyTypes/DateFormat';
 import { daysInMonth, parsePartialDate } from '@/domain/propertyTypes/PartialDate';
 
 /**
@@ -24,18 +25,19 @@ interface DateParts {
  * script are read, and a day may carry its ordinal (`15th`, `1er`). Beside a month name, the
  * words a date is written with, such as `de`, `of` or a year marker (`1984 г.`), are ignored,
  * and any other word makes the text unreadable, as `circa` or `BC` would change the date. A
- * slashed `a/b/year` reads day first, since the language alone does not say which order the
- * reader uses, and the month-first reading is returned as the alternative when it is a date
- * too. Two-digit years are refused rather than given a century.
+ * slashed `a/b/year` reads day first, whichever order the wiki displays dates in, and the
+ * month-first reading is returned as the alternative when it is a date too. Two-digit years are
+ * refused rather than given a century. Text in none of the numeric forms reads as the date the
+ * wiki displays that way, if there is one.
  */
-export function readDateText( text: string, language: string ): DateTextReading {
-	const normalized = normalize( text, language );
+export function readDateText( text: string, format: DateFormat ): DateTextReading {
+	const normalized = normalize( text, format.language );
 
 	if ( normalized === '' ) {
 		return { kind: 'empty' };
 	}
 
-	const readings = partsOf( normalized, language );
+	const readings = partsOf( normalized, format );
 
 	if ( readings === null ) {
 		return { kind: 'unreadable', problem: 'not-a-date' };
@@ -58,16 +60,16 @@ export function readDateText( text: string, language: string ): DateTextReading 
  * The text a field shows for a stored date: the way the wiki displays it, as long as reading
  * that gives the date back, and otherwise the stored form, which always does.
  */
-export function dateTextOf( iso: string, language: string ): string {
-	const display = formatDateForDisplay( iso, language );
-	const readBack = readDateText( display, language );
+export function dateTextOf( iso: string, format: DateFormat ): string {
+	const display = formatDateForDisplay( iso, format );
+	const readBack = readDateText( display, format );
 
 	return readBack.kind === 'date' && readBack.iso === iso && readBack.alternative === undefined ? display : iso;
 }
 
 /**
  * Formats a `YYYY`, `YYYY-MM` or `YYYY-MM-DD` string as a human-readable date in the given
- * language, showing only the parts the value has and no time component. It stays in the
+ * format, showing only the parts the value has and no time component. It stays in the
  * Gregorian calendar the value is written in: a year or month does not map onto the years or
  * months of another calendar.
  *
@@ -76,11 +78,19 @@ export function dateTextOf( iso: string, language: string ): string {
  * timezone. Falls back to the raw input when it cannot be parsed, so malformed
  * values surface verbatim in the UI rather than as `Invalid Date`.
  */
-export function formatDateForDisplay( iso: string, language: string ): string {
+export function formatDateForDisplay( iso: string, format: DateFormat ): string {
 	const date = parsePartialDate( iso );
 
 	if ( date === null ) {
 		return iso;
+	}
+
+	// MediaWiki has no format for a year alone, so it is written as in the one for months.
+	const formatString = date.precision === 'year' ? format.month?.match( /(?:xn)?Y/ )?.[ 0 ] ?? null : format[ date.precision ];
+	const formatted = sprintfDate( formatString, iso.split( '-' ).map( Number ), format );
+
+	if ( formatted !== null ) {
+		return formatted;
 	}
 
 	// Mid-month for a year or month, as a pattern with the year of the week, such as Scottish
@@ -92,7 +102,7 @@ export function formatDateForDisplay( iso: string, language: string ): string {
 		date.precision === 'day' ? date.day : 15,
 	);
 
-	return dateTimeFormat( language, {
+	return dateTimeFormat( format.language, {
 		calendar: 'gregory',
 		year: 'numeric',
 		month: date.precision === 'year' ? undefined : 'short',
@@ -104,7 +114,7 @@ export function formatDateForDisplay( iso: string, language: string ): string {
 /**
  * A wiki language code is not always a locale `Intl` knows; English stands in then.
  */
-function dateTimeFormat( language: string, options: Intl.DateTimeFormatOptions ): Intl.DateTimeFormat {
+export function dateTimeFormat( language: string, options: Intl.DateTimeFormatOptions ): Intl.DateTimeFormat {
 	try {
 		return new Intl.DateTimeFormat( language, options );
 	} catch {
@@ -213,7 +223,7 @@ const TRAILING_JOINERS = /(?<![\s.-])[\s.-]+$/;
 /**
  * The readings a text has, most likely first, or null when it has none.
  */
-function partsOf( text: string, language: string ): DateParts[] | null {
+function partsOf( text: string, format: DateFormat ): DateParts[] | null {
 	let match: RegExpMatchArray | null;
 
 	// eslint-disable-next-line security/detect-unsafe-regex
@@ -238,7 +248,7 @@ function partsOf( text: string, language: string ): DateParts[] | null {
 		return slashedReadings( match[ 1 ], match[ 2 ], match[ 3 ] );
 	}
 
-	return namedMonthParts( text, language );
+	return displayedParts( text, format ) ?? namedMonthParts( text, format.language );
 }
 
 function slashedReadings( a: string, b: string, year: string ): DateParts[] {
@@ -254,6 +264,22 @@ function slashedReadings( a: string, b: string, year: string ): DateParts[] {
 	}
 
 	return [ dayFirst, monthFirst ];
+}
+
+/** The date that the wiki displays as the text. */
+function displayedParts( text: string, format: DateFormat ): DateParts[] | null {
+	// A displayed date has three at most, but a pasted text can have thousands.
+	const numbers = ( text.match( /\d+/g ) ?? [] ).slice( 0, 3 );
+	const year = numbers.find( ( number ) => /^\d{3,4}$/.test( number ) ) ?? '';
+	const dates = [ ...numbers, undefined ].flatMap( ( day ) =>
+		Array.from( { length: 12 }, ( _, index ) => parts( year, String( index + 1 ), day ) ) );
+	const displayed = dates.find( ( date ) => {
+		const reading = checked( date );
+
+		return reading.kind === 'date' && normalize( formatDateForDisplay( reading.iso, format ), format.language ) === text;
+	} );
+
+	return displayed === undefined ? null : [ displayed ];
 }
 
 // Spaces, the commas of the Latin, Arabic and CJK scripts, and the separators of numeric
