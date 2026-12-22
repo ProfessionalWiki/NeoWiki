@@ -15,6 +15,8 @@ import { newRelationProperty } from '@/domain/propertyTypes/Relation.ts';
 import { newTextProperty } from '@/domain/propertyTypes/Text.ts';
 import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
+import { registerBuiltInEditors } from '@/presentation/builtInEditors.ts';
+import type { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newDisplayRules, newSchema } from '@/TestHelpers.ts';
 import { createI18nMock, installEscapeLayers, listenForDialogKeys, openMenuAndPressEscape, pressKey, setupMwMock } from '../../VueTestHelpers.ts';
@@ -56,6 +58,13 @@ describe( 'LayoutEditor', () => {
 		vi.restoreAllMocks();
 	} );
 
+	// As once ext.neowiki.editing has loaded, which registers NeoWiki's own types' editors.
+	function componentRegistry(): TypeSpecificComponentRegistry {
+		const registry = NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry();
+		registerBuiltInEditors( registry );
+		return registry;
+	}
+
 	async function mountEditor( layout: Layout ): Promise<VueWrapper> {
 		const wrapper = mount( LayoutEditor, {
 			props: { initialLayout: layout },
@@ -65,7 +74,7 @@ describe( 'LayoutEditor', () => {
 				mocks: { $i18n: createI18nMock() },
 				provide: {
 					[ Service.SchemaRepository ]: schemaRepository,
-					[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
+					[ Service.ComponentRegistry ]: componentRegistry(),
 				},
 				// The preview reads the wiki's Subjects; what matters here is what the editor hands it and does with
 				// what it reports.

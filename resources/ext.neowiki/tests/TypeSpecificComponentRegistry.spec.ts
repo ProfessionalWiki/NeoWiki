@@ -121,6 +121,39 @@ describe( 'TypeSpecificComponentRegistry', () => {
 		} );
 	} );
 
+	describe( 'registerEditors', () => {
+		function registerWithoutEditors( registry: TypeSpecificComponentRegistry, type: string ): void {
+			registry.registerType( type, { valueDisplayComponent: {}, label: 'Text', icon: 'Icon' } );
+		}
+
+		it( 'gives a type registered without editors the ones registered for it', () => {
+			const registry = new TypeSpecificComponentRegistry();
+			registerWithoutEditors( registry, 'text' );
+
+			registry.registerEditors( 'text', { valueEditor: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
+
+			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'TextInput' } );
+			expect( registry.getAttributesEditor( 'text' ) ).toStrictEqual( { name: 'TextAttributes' } );
+		} );
+
+		// As when an extension registers a type under the name of one of NeoWiki's own, whose editors load later.
+		it( 'keeps the editors a type was registered with', () => {
+			const registry = new TypeSpecificComponentRegistry();
+			registerComponent( registry, 'text', { valueEditor: { name: 'ExtensionInput' } } );
+
+			registry.registerEditors( 'text', { valueEditor: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
+
+			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'ExtensionInput' } );
+		} );
+
+		it( 'refuses to give the editor of a type whose editors are not registered', () => {
+			const registry = new TypeSpecificComponentRegistry();
+			registerWithoutEditors( registry, 'text' );
+
+			expect( () => registry.getValueEditingComponent( 'text' ) ).toThrow( 'text' );
+		} );
+	} );
+
 	describe( 'getDisplayAttributesEditor', () => {
 		it( 'returns the Display Attributes editor of a registered type', () => {
 			const registry = new TypeSpecificComponentRegistry();

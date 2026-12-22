@@ -2,11 +2,18 @@ import type { Component } from 'vue';
 import type { Icon } from '@wikimedia/codex-icons';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 
-export interface TypeSpecificStuff {
-	valueDisplayComponent: Component;
+export interface TypeSpecificEditors {
 	valueEditor: Component;
 	attributesEditor: Component;
 	displayAttributesEditor?: Component;
+}
+
+/**
+ * A type registered without editors gets them through registerEditors, as NeoWiki's own types do once the editors'
+ * code has loaded.
+ */
+export interface TypeSpecificStuff extends Partial<TypeSpecificEditors> {
+	valueDisplayComponent: Component;
 	valueText?: PropertyTypeRegistration[ 'valueText' ];
 	label: string;
 	icon: Icon;
@@ -23,6 +30,18 @@ export class TypeSpecificComponentRegistry {
 		stuff: TypeSpecificStuff,
 	): void {
 		this.typeMap.set( propertyType, stuff );
+	}
+
+	/**
+	 * A type registered with editors of its own keeps them, such as an extension's registered under the name of one
+	 * of NeoWiki's own types.
+	 */
+	public registerEditors( propertyType: string, editors: TypeSpecificEditors ): void {
+		const stuff = this.typeMap.get( propertyType );
+
+		if ( stuff !== undefined && stuff.valueEditor === undefined ) {
+			this.typeMap.set( propertyType, { ...stuff, ...editors } );
+		}
 	}
 
 	/**
@@ -61,7 +80,17 @@ export class TypeSpecificComponentRegistry {
 	 * The builder of the Component is responsible for providing a PropertyDefinition of the correct type.
 	 */
 	public getValueEditingComponent( propertyType: string ): Component {
-		return this.resolveType( propertyType ).valueEditor;
+		return this.resolveEditors( propertyType ).valueEditor;
+	}
+
+	private resolveEditors( propertyType: string ): TypeSpecificEditors {
+		const { valueEditor, attributesEditor, displayAttributesEditor } = this.resolveType( propertyType );
+
+		if ( valueEditor === undefined || attributesEditor === undefined ) {
+			throw new Error( `The editors of property type ${ propertyType } are not registered` );
+		}
+
+		return { valueEditor, attributesEditor, displayAttributesEditor };
 	}
 
 	/**
@@ -69,7 +98,7 @@ export class TypeSpecificComponentRegistry {
 	 * The builder of the Component is responsible for providing a PropertyDefinition of the correct type.
 	 */
 	public getAttributesEditor( propertyType: string ): Component {
-		return this.resolveType( propertyType ).attributesEditor;
+		return this.resolveEditors( propertyType ).attributesEditor;
 	}
 
 	/**
@@ -77,7 +106,7 @@ export class TypeSpecificComponentRegistry {
 	 * The builder of the Component is responsible for providing a PropertyDefinition of the correct type.
 	 */
 	public getDisplayAttributesEditor( propertyType: string ): Component | undefined {
-		return this.resolveType( propertyType ).displayAttributesEditor;
+		return this.resolveEditors( propertyType ).displayAttributesEditor;
 	}
 
 	public getValueText( propertyType: string ): PropertyTypeRegistration[ 'valueText' ] {
