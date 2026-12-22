@@ -1217,12 +1217,14 @@
 			"packageFiles": [
 				"resources/ext.neowiki/dist/ext.neowiki.editing.js"
 			],
+			"styles": [
+				"resources/ext.neowiki/dist/ext.neowiki.editing.css"
+			],
 			"group": "ext.neowiki"
 		},
 		"ext.neowiki.styles": {
 			"styles": [
 				"resources/ext.neowiki/dist/ext.neowiki.css",
-				"resources/ext.neowiki/dist/ext.neowiki.editing.css",
 				"resources/styles/mapping-page.css"
 			]
 		},
