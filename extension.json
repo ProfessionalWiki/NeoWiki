@@ -539,16 +539,6 @@
 
 	"ResourceModules": {
 		"ext.neowiki": {
-			"dependencies": [
-				"ext.neowiki.reading",
-				"vue"
-			],
-			"packageFiles": [
-				"resources/ext.neowiki/dist/ext.neowiki.js"
-			],
-			"group": "ext.neowiki"
-		},
-		"ext.neowiki.reading": {
 			"class": "MediaWiki\\ResourceLoader\\CodexModule",
 			"dependencies": [
 				"vue",
@@ -593,7 +583,7 @@
 				"CdxTab"
 			],
 			"packageFiles": [
-				"resources/ext.neowiki/dist/ext.neowiki.reading.js",
+				"resources/ext.neowiki/dist/ext.neowiki.js",
 				{
 					"name": "icons.json",
 					"callback": "MediaWiki\\ResourceLoader\\CodexModule::getIcons",
@@ -1219,10 +1209,20 @@
 			"@group:": "TODO: Load code separately while in development. Remove later.",
 			"group": "ext.neowiki"
 		},
+		"ext.neowiki.editing": {
+			"dependencies": [
+				"ext.neowiki",
+				"vue"
+			],
+			"packageFiles": [
+				"resources/ext.neowiki/dist/ext.neowiki.editing.js"
+			],
+			"group": "ext.neowiki"
+		},
 		"ext.neowiki.styles": {
 			"styles": [
-				"resources/ext.neowiki/dist/ext.neowiki.reading.css",
 				"resources/ext.neowiki/dist/ext.neowiki.css",
+				"resources/ext.neowiki/dist/ext.neowiki.editing.css",
 				"resources/styles/mapping-page.css"
 			]
 		},

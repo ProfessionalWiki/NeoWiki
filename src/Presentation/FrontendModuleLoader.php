@@ -35,7 +35,7 @@ class FrontendModuleLoader {
 	}
 
 	public function load( OutputPage $out, Skin $skin ): void {
-		$this->loadModule( 'ext.neowiki', $out, $skin );
+		$this->loadModule( 'ext.neowiki.editing', $out, $skin );
 	}
 
 	private function loadModule( string $module, OutputPage $out, Skin $skin ): void {
@@ -77,10 +77,10 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * Tells the {{#create_subject}} button why this viewer may not create a Subject page, or null when
-	 * they may. Only a page carrying the button needs it, since it is shown behind the button's click.
+	 * The button shows, behind its click, why this viewer may not create a Subject page: null when they may.
 	 */
-	public function loadCreateSubjectPageDeniedReason( OutputPage $out ): void {
+	public function loadCreateSubjectButton( OutputPage $out ): void {
+		$out->addModules( 'ext.neowiki.editing' );
 		$out->addJsConfigVars( [
 			'wgNeoWikiCreateSubjectPageDeniedReason' => $this->subjectPageCreationDeniedReason( $out ),
 		] );
@@ -115,11 +115,11 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * Loads only what shows a content page's Subjects. The editors come with ext.neowiki, which loads once the viewer
-	 * reaches for one.
+	 * Loads only what shows a content page's Subjects. The editors come with ext.neowiki.editing, which loads once the
+	 * viewer reaches for one.
 	 */
 	public function loadForContentPage( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
-		$this->loadModule( 'ext.neowiki.reading', $out, $skin );
+		$this->loadModule( 'ext.neowiki', $out, $skin );
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );
 
 		// The frontend tells a viewer through mw.notify that the editors failed to load. mw.notify loads its

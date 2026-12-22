@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import { resourceLoaderModules } from './resourceLoaderModules';
 
-const READING_MODULE = 'ext.neowiki.reading';
-const FULL_MODULE = 'ext.neowiki';
+const READING_MODULE = 'ext.neowiki';
+const EDITING_MODULE = 'ext.neowiki.editing';
 const MODEL_BUNDLES_MODULE = 'ext.neowiki.modelBundles';
 
 // Named after the ResourceLoader modules they build, each depending on those before it.
 const entries: Record<string, string> = {
-	[ READING_MODULE ]: 'src/neowiki.ts',
-	[ FULL_MODULE ]: 'src/public-api.ts',
+	[ READING_MODULE ]: 'src/public-api.ts',
+	[ EDITING_MODULE ]: 'src/editing.ts',
 	[ MODEL_BUNDLES_MODULE ]: 'modelBundles/src/modelBundles.ts',
 };
 

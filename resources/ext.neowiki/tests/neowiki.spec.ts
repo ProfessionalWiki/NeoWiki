@@ -98,7 +98,7 @@ describe( 'prefetchEditingCodeOnIntent', () => {
 	it( 'loads the editing code once the pointer reaches an editing control', () => {
 		element( 'button span' ).dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
 
-		expect( loadedModules ).toEqual( [ 'ext.neowiki' ] );
+		expect( loadedModules ).toEqual( [ 'ext.neowiki.editing' ] );
 	} );
 
 	// Such as to select text there.
@@ -111,6 +111,6 @@ describe( 'prefetchEditingCodeOnIntent', () => {
 	it( 'loads the editing code once focus reaches the page\'s Subject creator link', () => {
 		element( '[data-mw-neowiki-action]' ).dispatchEvent( new FocusEvent( 'focusin', { bubbles: true } ) );
 
-		expect( loadedModules ).toEqual( [ 'ext.neowiki' ] );
+		expect( loadedModules ).toEqual( [ 'ext.neowiki.editing' ] );
 	} );
 } );

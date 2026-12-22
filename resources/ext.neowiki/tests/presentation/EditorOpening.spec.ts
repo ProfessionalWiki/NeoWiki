@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { effectScope, nextTick, ref } from 'vue';
 import { EditorOpening } from '@/presentation/EditorOpening.ts';
@@ -14,7 +14,7 @@ describe( 'EditorOpening', () => {
 	} );
 
 	function failingCodeLoad(): Promise<unknown> {
-		return opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )();
+		return opening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki.editing' ) ) )();
 	}
 
 	async function failedCodeLoad(): Promise<void> {
@@ -31,6 +31,23 @@ describe( 'EditorOpening', () => {
 
 		expect( whileReading ).toBe( true );
 		expect( opening.inProgress.value ).toBe( false );
+	} );
+
+	it( 'starts loading the editors\' code as an editor opens, while its opener still reads', async () => {
+		const editingCodeLoaded = vi.fn();
+		vi.resetModules();
+		vi.doMock( '@/editing', () => {
+			editingCodeLoaded();
+			return {};
+		} );
+		onTestFinished( () => vi.doUnmock( '@/editing' ) );
+		// An EditorOpening of its own, as an earlier test's opening has already imported the real code.
+		const { EditorOpening: FreshOpening } = await import( '@/presentation/EditorOpening.ts' );
+
+		new FreshOpening().open( () => deferred<void>().promise );
+		await vi.dynamicImportSettled();
+
+		expect( editingCodeLoaded ).toHaveBeenCalled();
 	} );
 
 	it( 'is opening an editor while an editor\'s code loads', async () => {

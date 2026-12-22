@@ -91,7 +91,7 @@ class ConfigEditorViewTest extends NeoWikiIntegrationTestCase {
 
 		$this->assertStringContainsString( 'id="ext-neowiki-config-editor"', $out->getHTML() );
 		$this->assertStringNotContainsString( 'mw-json', $out->getHTML() );
-		$this->assertContains( 'ext.neowiki', $out->getModules() );
+		$this->assertContains( 'ext.neowiki.editing', $out->getModules() );
 	}
 
 	public function testAMissingPageShowsTheForm(): void {

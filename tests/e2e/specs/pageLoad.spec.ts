@@ -18,6 +18,17 @@ test( 'a Subject shows on its page when the page content arrives after NeoWiki\'
 	await expect( page.locator( 'script[src="content-gate.js"]' ) ).toBeAttached();
 } );
 
+test( 'a Subject page loads no editing code while the viewer only reads it', async ( { page, request } ) => {
+	const pageTitle = uniqueName( 'Acme' );
+	await createMottoSubjectPage( request, pageTitle );
+
+	await page.goto( `index.php?title=${ encodeURIComponent( pageTitle ) }` );
+	await expect( page.locator( '.ext-neowiki-infobox__value' ) ).toHaveText( 'Make things' );
+	await waitForNeoWikiScripts( page );
+
+	expect( await moduleState( page, 'ext.neowiki.editing' ) ).toBe( 'registered' );
+} );
+
 async function createMottoSubjectPage( request: APIRequestContext, pageTitle: string ): Promise<void> {
 	const schemaName = uniqueName( 'Company' );
 
@@ -62,7 +73,14 @@ async function waitForNeoWikiScripts( page: Page ): Promise<void> {
 			return false;
 		}
 
-		return [ 'ext.neowiki.reading', ...( mw.config.get( 'wgNeoWikiFrontendModules' ) ?? [] ) ]
+		return [ 'ext.neowiki', ...( mw.config.get( 'wgNeoWikiFrontendModules' ) ?? [] ) ]
 			.every( ( moduleName ) => mw.loader.getState( moduleName ) === 'ready' );
 	} );
+}
+
+async function moduleState( page: Page, moduleName: string ): Promise<string | null> {
+	return page.evaluate(
+		( name ) => ( window as unknown as { mw: MediaWikiGlobal } ).mw.loader.getState( name ),
+		moduleName
+	);
 }

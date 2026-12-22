@@ -9,10 +9,10 @@ import { build } from 'vite';
 import type { Rollup } from 'vite';
 import { resourceLoaderModules } from '../resourceLoaderModules';
 
-const READING = 'ext.neowiki.reading';
-const FULL = 'ext.neowiki';
+const READING = 'ext.neowiki';
+const EDITING = 'ext.neowiki.editing';
 const LATER = 'ext.neowiki.later';
-const ENTRIES = { [ READING ]: 'reading.ts', [ FULL ]: 'full.ts' };
+const ENTRIES = { [ READING ]: 'reading.ts', [ EDITING ]: 'editing.ts' };
 
 const SOURCES = {
 	'reading.ts': `
@@ -32,9 +32,7 @@ const SOURCES = {
 	`,
 	'EditorPart.ts': 'export const part = 1;',
 	'store.ts': 'export const store = { count: 0 };',
-	'full.ts': `
-		export * from './reading';
-	`,
+	'editing.ts': 'export {};',
 };
 
 interface BuiltModules {
@@ -188,7 +186,7 @@ function inResourceLoader( modules: BuiltModules ): { require: ( name: string ) 
 
 describe( 'resourceLoaderModules', () => {
 
-	it( 'runs the reading module without loading the full one', async () => {
+	it( 'runs the reading module without loading the editing one', async () => {
 		const resourceLoader = inResourceLoader( await sourcesBuilt() );
 
 		resourceLoader.require( READING );
@@ -196,12 +194,12 @@ describe( 'resourceLoaderModules', () => {
 		expect( resourceLoader.loaded ).toEqual( [ READING ] );
 	} );
 
-	it( 'loads the full module when reading code first imports editor code', async () => {
+	it( 'loads the editing module when reading code first imports editor code', async () => {
 		const resourceLoader = inResourceLoader( await sourcesBuilt() );
 
 		await resourceLoader.require( READING ).openEditor();
 
-		expect( resourceLoader.loaded ).toEqual( [ READING, FULL ] );
+		expect( resourceLoader.loaded ).toEqual( [ READING, EDITING ] );
 	} );
 
 	it( 'gives editor code the Codex copy of the reading module', async () => {
@@ -222,12 +220,6 @@ describe( 'resourceLoaderModules', () => {
 		);
 
 		expect( await resourceLoader.require( READING ).openEditor() ).toEqual( { component: 'cdxIconAdd', copyOf: READING } );
-	} );
-
-	it( 'offers reading code through the full module too', async () => {
-		const resourceLoader = inResourceLoader( await sourcesBuilt() );
-
-		expect( resourceLoader.require( FULL ).readerButton() ).toEqual( { component: 'CdxButton', copyOf: READING } );
 	} );
 
 	it( 'refuses a Codex component the reading module does not list', async () => {
@@ -266,12 +258,12 @@ describe( 'resourceLoaderModules', () => {
 	it( 'builds the same modules from a root reached through a symbolic link', async () => {
 		const modules = await buildModules( SOURCES, { rootThroughSymlink: true } );
 
-		expect( Object.keys( modules ).sort() ).toEqual( [ FULL, READING ].sort() );
+		expect( Object.keys( modules ).sort() ).toEqual( [ EDITING, READING ].sort() );
 	} );
 
-	it( 'refuses to run the full module of another build than the reading module\'s', async () => {
+	it( 'refuses to run the editing module of another build than the reading module\'s', async () => {
 		const otherBuild = await buildModules( SOURCES, { minify: true } );
-		const resourceLoader = inResourceLoader( { ...await sourcesBuilt(), [ FULL ]: otherBuild[ FULL ] } );
+		const resourceLoader = inResourceLoader( { ...await sourcesBuilt(), [ EDITING ]: otherBuild[ EDITING ] } );
 
 		await expect( resourceLoader.require( READING ).openEditor() ).rejects.toThrow( /reload/ );
 	} );
@@ -279,7 +271,7 @@ describe( 'resourceLoaderModules', () => {
 	it( 'builds one module per entry, with what each module imports lazily only for itself', async () => {
 		const modules = await sourcesWithLaterEntryBuilt();
 
-		expect( Object.keys( modules ).sort() ).toEqual( [ FULL, LATER, READING ].sort() );
+		expect( Object.keys( modules ).sort() ).toEqual( [ EDITING, LATER, READING ].sort() );
 	} );
 
 	it( 'builds a later entry into its own module, which requires only the modules holding what it imports', async () => {
@@ -295,7 +287,7 @@ describe( 'resourceLoaderModules', () => {
 
 		await resourceLoader.require( LATER ).openEditor();
 
-		expect( resourceLoader.loaded ).toEqual( [ LATER, READING, FULL ] );
+		expect( resourceLoader.loaded ).toEqual( [ LATER, READING, EDITING ] );
 	} );
 
 } );

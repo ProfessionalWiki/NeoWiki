@@ -25,7 +25,7 @@ import { useSubjectStore } from '@/stores/SubjectStore';
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-// Only pages that load ext.neowiki show these.
+// Only pages that load ext.neowiki.editing show these.
 const SchemaDisplay = defineAsyncComponent( () => import( '@/components/SchemaDisplay/SchemaDisplay.vue' ) );
 const LayoutDisplay = defineAsyncComponent( () => import( '@/components/LayoutDisplay/LayoutDisplay.vue' ) );
 const SchemasPage = defineAsyncComponent( () => import( '@/components/SchemasPage/SchemasPage.vue' ) );
@@ -300,7 +300,7 @@ function initializeConfigEditor(): void {
 export function prefetchEditingCodeOnIntent( signal?: AbortSignal ): void {
 	const prefetch = ( event: Event ): void => {
 		if ( event.target instanceof Element && event.target.closest( EDITING_CONTROL_SELECTOR ) !== null ) {
-			mw.loader.load( 'ext.neowiki' );
+			mw.loader.load( 'ext.neowiki.editing' );
 		}
 	};
 

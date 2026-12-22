@@ -39,7 +39,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
 
-		$this->assertSame( [ 'ext.neowiki' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki.editing' ], $this->addedModules );
 	}
 
 	public function testAddsCoreModuleStyles(): void {
@@ -55,7 +55,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
 
-		$this->assertSame( [ 'ext.neowiki', 'ext.redherb-test' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki.editing', 'ext.redherb-test' ], $this->addedModules );
 	}
 
 	private function contributeFrontendModule( string $module ): void {
@@ -208,7 +208,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 			true
 		);
 
-		$this->assertSame( [ 'ext.neowiki' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki.editing' ], $this->addedModules );
 	}
 
 	public function testAppendsModulesContributedByExtensionsOnAContentPage(): void {
@@ -216,7 +216,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 
 		$this->newLoader()->loadForContentPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ), false );
 
-		$this->assertSame( [ 'ext.neowiki.reading', 'ext.redherb-test' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki', 'ext.redherb-test' ], $this->addedModules );
 	}
 
 	public function testLoadsNotificationsOnAContentPageForAViewerWhoMayEditItsSubjects(): void {
@@ -305,7 +305,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 		$context->setLanguage( 'en' );
 
 		$out = $context->getOutput();
-		$this->newLoader()->loadCreateSubjectPageDeniedReason( $out );
+		$this->newLoader()->loadCreateSubjectButton( $out );
 
 		$this->assertArrayHasKey( 'wgNeoWikiCreateSubjectPageDeniedReason', $out->getJsConfigVars() );
 		return $out->getJsConfigVars()['wgNeoWikiCreateSubjectPageDeniedReason'];
