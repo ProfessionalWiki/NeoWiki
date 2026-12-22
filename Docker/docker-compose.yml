@@ -106,7 +106,7 @@ services:
       - qlever
     # The build of 2026-10-24 (commit 346c604), by digest: QLever's last release, v0.6.0, cannot load
     # the index format its builds have written since September 2026.
-    image: docker.io/adfreiburg/qlever@sha256:45a6b537babe461662ca3f5eb13c397989d00359ab508c15aa80a88681bbfae6
+    image: docker.io/adfreiburg/qlever@sha256:adbbb63eb1be73ced06d279a417b99320dc2638dc6bcc02adea2090fac39dd05
     restart: unless-stopped
     # Room for QLever's -m 1G query budget (server command below) plus index overhead and rebuilds.
     mem_limit: 1536m
