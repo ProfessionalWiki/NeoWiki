@@ -1,4 +1,4 @@
-import Sortable from 'sortablejs';
+import type Sortable from 'sortablejs';
 import { onBeforeUnmount, Ref, watch } from 'vue';
 
 export interface UseSortableOptions {
@@ -17,10 +17,27 @@ export interface UseSortableOptions {
 	onDropIn?: ( item: HTMLElement, oldIndex: number | undefined, newIndex: number | undefined ) => void;
 }
 
+let sortableLoading: Promise<typeof Sortable> | undefined;
+
+// Loaded on first use, so that its code comes with the editors rather than with what every reader downloads.
+function loadSortable(): Promise<typeof Sortable> {
+	sortableLoading ??= import( 'sortablejs' ).then( ( module ) => module.default );
+	return sortableLoading;
+}
+
 export function useSortable( containerRef: Ref<HTMLElement | null>, options: UseSortableOptions ): void {
 	let instance: Sortable | null = null;
+	let attachedTo: HTMLElement | null = null;
 
-	function attach( container: HTMLElement ): void {
+	async function attach( container: HTMLElement ): Promise<void> {
+		attachedTo = container;
+		const SortableJs = await loadSortable();
+
+		// The container went away, or was replaced, while SortableJS loaded.
+		if ( attachedTo !== container ) {
+			return;
+		}
+
 		// Build options conditionally: sortablejs merges with its defaults using
 		// Object.assign, so passing `undefined` for `sort`, `group`, or
 		// `draggable` clobbers sortablejs's default (e.g. sort: true,
@@ -75,10 +92,11 @@ export function useSortable( containerRef: Ref<HTMLElement | null>, options: Use
 		if ( options.draggable !== undefined ) {
 			sortableOptions.draggable = options.draggable;
 		}
-		instance = Sortable.create( container, sortableOptions );
+		instance = SortableJs.create( container, sortableOptions );
 	}
 
 	function detach(): void {
+		attachedTo = null;
 		instance?.destroy();
 		instance = null;
 	}
