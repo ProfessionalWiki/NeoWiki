@@ -35,7 +35,7 @@ class SpecialRedHerbSubjectFinderTest extends SpecialPageTestBase {
 
 		$modules = $context->getOutput()->getModules();
 
-		$this->assertContains( 'ext.neowiki', $modules );
+		$this->assertContains( 'ext.neowiki.editing', $modules );
 		$this->assertContains( 'ext.redherb-subject-finder', $modules );
 	}
 

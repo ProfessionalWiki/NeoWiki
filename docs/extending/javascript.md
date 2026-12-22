@@ -67,6 +67,10 @@ Examples: [`resources/createSubject/`](https://github.com/ProfessionalWiki/NeoWi
 [`resources/editMainSubject/`](https://github.com/ProfessionalWiki/NeoWiki/tree/master/tests/RedHerb/resources/editMainSubject), and
 [`resources/subjectFinder/`](https://github.com/ProfessionalWiki/NeoWiki/tree/master/tests/RedHerb/resources/subjectFinder).
 
+`nw.SubjectEditor` and `nw.SubjectEditorDialog` load their code when one first renders, so render one only once it is
+needed, as [`RedHerbCard.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/RedHerbCard.vue)
+does. Render it inside a component of your own: a ref on it is null until the editor inside has rendered.
+
 If you mount `nw.SubjectEditor` yourself, call `saveBlocker()` before `getSubjectData()` and hold the save while
 it is non-null. It gives the first reason not to save, as a property name and the message to show. Today that is
 always a field holding text the widget cannot turn into a Value, which `getSubjectData()` returns as a statement

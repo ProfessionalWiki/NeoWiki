@@ -28,33 +28,33 @@ class ContentPageFrontendLoadingTest extends NeoWikiIntegrationTestCase {
 	public function testLoadsNoFrontendForAReaderOfAPageWithoutNeoWikiUi(): void {
 		$out = $this->displayToAReader( '<p>Paris is the capital of France.</p>' );
 
-		$this->assertNotContains( 'ext.neowiki.reading', $out->getModules() );
+		$this->assertNotContains( 'ext.neowiki', $out->getModules() );
 		$this->assertNotContains( 'ext.neowiki.styles', $out->getModuleStyles() );
 	}
 
 	public function testLoadsTheFrontendForAReaderOfAPageShowingAView(): void {
 		$out = $this->displayToAReader( '<p>Paris</p>' . ViewHtmlBuilder::viewPlaceholderHtml( self::SUBJECT_ID ) );
 
-		$this->assertContains( 'ext.neowiki.reading', $out->getModules() );
+		$this->assertContains( 'ext.neowiki', $out->getModules() );
 		$this->assertContains( 'ext.neowiki.styles', $out->getModuleStyles() );
 	}
 
 	public function testLeavesTheEditorsOutOfWhatAReaderOfAPageShowingAViewLoads(): void {
 		$out = $this->displayToAReader( '<p>Paris</p>' . ViewHtmlBuilder::viewPlaceholderHtml( self::SUBJECT_ID ) );
 
-		$this->assertNotContains( 'ext.neowiki', $out->getModules() );
+		$this->assertNotContains( 'ext.neowiki.editing', $out->getModules() );
 	}
 
 	public function testLoadsTheFrontendForAReaderOfAPagePlacingItsMainSubject(): void {
 		$out = $this->displayToAReader( ViewHtmlBuilder::mainSubjectInFullPlaceholderHtml( self::SUBJECT_ID ) );
 
-		$this->assertContains( 'ext.neowiki.reading', $out->getModules() );
+		$this->assertContains( 'ext.neowiki', $out->getModules() );
 	}
 
 	public function testLoadsTheFrontendForAViewerWhoMayEditThePage(): void {
 		$out = $this->display( '<p>Paris is the capital of France.</p>', $this->getTestSysop()->getAuthority() );
 
-		$this->assertContains( 'ext.neowiki.reading', $out->getModules() );
+		$this->assertContains( 'ext.neowiki', $out->getModules() );
 		$this->assertStringContainsString( 'id="ext-neowiki-app"', $out->getHTML() );
 	}
 

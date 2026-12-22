@@ -112,13 +112,12 @@ class NeoWikiHooks {
 		}
 
 		if ( $carriesCreateSubjectButton ) {
-			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadCreateSubjectPageDeniedReason( $out );
+			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadCreateSubjectButton( $out );
 		}
 	}
 
 	/**
-	 * On an article view, only {{#create_subject}} puts the frontend module in the list before any loader has
-	 * run. Special pages and actions add it themselves before this hook, so they do not count.
+	 * On an article view, only {{#create_subject}} puts ext.neowiki in the list before any loader has run.
 	 */
 	private static function carriesCreateSubjectButton( OutputPage $out ): bool {
 		return $out->isArticle() && in_array( 'ext.neowiki', $out->getModules(), true );

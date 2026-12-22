@@ -49,13 +49,19 @@ class ParserFunctionFrontendLoadingTest extends NeoWikiIntegrationTestCase {
 		$this->assertArrayHasKey( 'wgNeoWikiValidationDebounceMs', $out->getJsConfigVars() );
 	}
 
+	public function testLoadsTheButtonsCodeOnAContentPageCarryingAButton(): void {
+		$out = $this->displayPage( Title::makeTitle( NS_MAIN, 'Carries a button' ), requestsTheFrontend: true );
+
+		$this->assertContains( 'ext.neowiki.editing', $out->getModules() );
+	}
+
 	public function testAddsNoDeniedReasonToAContentPageWithoutAButton(): void {
 		$out = $this->displayPage( Title::makeTitle( NS_MAIN, 'Carries nothing' ), requestsTheFrontend: false );
 
 		$this->assertArrayNotHasKey( 'wgNeoWikiCreateSubjectPageDeniedReason', $out->getJsConfigVars() );
 	}
 
-	public function testAddsNoDeniedReasonToASpecialPageThatLoadedTheFrontend(): void {
+	public function testAddsNoDeniedReasonOutsideAnArticleView(): void {
 		$out = $this->displayPage( Title::makeTitle( NS_SPECIAL, 'Schemas' ), requestsTheFrontend: true );
 
 		$this->assertArrayNotHasKey( 'wgNeoWikiCreateSubjectPageDeniedReason', $out->getJsConfigVars() );
@@ -69,7 +75,7 @@ class ParserFunctionFrontendLoadingTest extends NeoWikiIntegrationTestCase {
 		$out->setArticleFlag( !$title->isSpecialPage() );
 
 		if ( $requestsTheFrontend ) {
-			// What a parser function's ParserOutput, or a special page loading the frontend itself, has added by then.
+			// What a parser function's ParserOutput, or a special page showing one, has added by then.
 			$out->addModules( [ 'ext.neowiki' ] );
 		}
 

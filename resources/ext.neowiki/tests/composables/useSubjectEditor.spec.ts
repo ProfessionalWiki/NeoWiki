@@ -151,7 +151,7 @@ describe( 'useSubjectEditor', () => {
 		const { editorOpening: freshOpening } = await import( '@/presentation/EditorOpening.ts' );
 		const opener = freshOpener( { getSubjectForEditing }, { getSchema } );
 		await opener.openEditor( SUBJECT_ID );
-		await freshOpening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki' ) ) )()
+		await freshOpening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki.editing' ) ) )()
 			.catch( () => undefined );
 		vi.mocked( mw.notify ).mockClear();
 

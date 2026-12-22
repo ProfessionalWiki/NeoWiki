@@ -41,7 +41,7 @@ class SpecialNeoWikiTest extends SpecialPageTestBase {
 
 	public function testLoadsTheFrontendModule(): void {
 		$this->assertContains(
-			'ext.neowiki',
+			'ext.neowiki.editing',
 			$this->outputOf( $this->newSpecialPage(), $this->getTestUser()->getUser() )->getModules()
 		);
 	}

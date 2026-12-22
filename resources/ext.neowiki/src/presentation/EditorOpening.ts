@@ -32,6 +32,9 @@ export class EditorOpening {
 			return;
 		}
 
+		// So that ext.neowiki.editing downloads while the opener reads what its editor shows, not after. A failed
+		// download surfaces once the editor's own code loader fails.
+		import( '@/editing' ).catch( () => undefined );
 		await this.whilePending( open );
 	}
 

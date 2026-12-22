@@ -1,6 +1,9 @@
 // The API require( 'ext.neowiki' ) offers other extensions. Export a name only when a task documented in
 // docs/extending needs it. The module also returns names the build adds for its own lazy imports, which are not API.
 
+import { defineAsyncComponent } from 'vue';
+import { editorOpening } from './presentation/EditorOpening';
+
 // Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
 export { NeoWikiServices } from './NeoWikiServices';
 export { onUiStart } from './neowiki';
@@ -46,9 +49,13 @@ export { schemaDisplayName } from './presentation/schemaDisplayName';
 export { propertyDisplayName } from './presentation/propertyDisplayName';
 export { default as Infobox } from './components/Views/Infobox.vue';
 
-// Editing and picking Subjects.
-export { default as SubjectEditorDialog } from './components/SubjectEditor/SubjectEditorDialog.vue';
-export { default as SubjectEditor } from './components/SubjectEditor/SubjectEditor.vue';
+// Editing and picking Subjects. The editors load lazily, which keeps their code out of ext.neowiki.
+export const SubjectEditorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( './components/SubjectEditor/SubjectEditorDialog.vue' ) ),
+);
+export const SubjectEditor = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( './components/SubjectEditor/SubjectEditor.vue' ) ),
+);
 export { default as SubjectPicker } from './components/common/SubjectPicker.vue';
 export { useSubjectEditor } from './composables/useSubjectEditor';
 export type { SubjectEdit, NewSubject, DependentSubjects } from './domain/SubjectEdit';
