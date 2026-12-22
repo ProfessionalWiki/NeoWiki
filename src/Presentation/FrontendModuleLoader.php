@@ -49,6 +49,7 @@ class FrontendModuleLoader {
 			'wgNeoWikiSubjectFirst' => $this->subjectFirst,
 			'wgNeoWikiDataLanguages' => $this->dataLanguages,
 			'wgNeoWikiEnabledPropertyTypes' => $this->enabledPropertyTypes,
+			'wgNeoWikiDateFormats' => $this->dateFormats( $out ),
 			// The counts include Subjects on pages the viewer may not read, so only a viewer who may run queries
 			// gets them.
 			'wgNeoWikiSubjectCountsAvailable' => $out->getAuthority()->isAllowed( AuthorityBasedRawQueryAuthorizer::RIGHT ),
@@ -60,6 +61,19 @@ class FrontendModuleLoader {
 
 		$out->addModules( $modules );
 		$out->addJsConfigVars( 'wgNeoWikiFrontendModules', array_values( $modules ) );
+	}
+
+	/**
+	 * @return array<string, ?string> Null where the viewer's language has none
+	 */
+	private function dateFormats( OutputPage $out ): array {
+		$preference = $out->getUser()->getDatePreference();
+
+		return [
+			'day' => $out->getLanguage()->getDateFormatString( 'date', $preference ),
+			'month' => $out->getLanguage()->getDateFormatString( 'monthonly', $preference ),
+			'dateTime' => $out->getLanguage()->getDateFormatString( 'both', $preference ),
+		];
 	}
 
 	/**

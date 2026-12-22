@@ -4,6 +4,8 @@ import { displayNameOf } from '@/presentation/subjectDisplayName.ts';
 import type { SchemaNamer } from '@/presentation/schemaDisplayName.ts';
 import { subjectRowLinkUrl } from '@/presentation/subjectLinks.ts';
 import { SubjectSummarySearchTimeoutError } from '@/application/SubjectSummarySearchTimeoutError.ts';
+import { formatDateTimeForDisplay } from '@/domain/propertyTypes/DateTime.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 
 export type SubjectColumnId = 'name' | 'schema' | 'page' | 'edited';
 
@@ -73,15 +75,9 @@ const RELATIVE_TIME_UNITS: readonly [ Intl.RelativeTimeFormatUnit, number ][] = 
 	[ 'minute', 60 ],
 ];
 
-// Built once, as every row's Edited cell uses both.
-const RELATIVE_TIME_FORMAT = new Intl.RelativeTimeFormat( undefined, { numeric: 'auto' } );
-const FULL_TIME_FORMAT = new Intl.DateTimeFormat( undefined, {
-	year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
-} );
-
 /**
- * When the Subject was last edited: how long before `now`, and in full. Both in the browser's locale, like the other
- * dates the interface shows. An edit dated after `now`, by a server clock ahead of the browser's, reads as now.
+ * When the Subject was last edited: how long before `now`, and in full. An edit dated after `now`, by a server clock
+ * ahead of the browser's, reads as now.
  */
 export function describeLastEdited( iso: string, now: Date ): LastEdited | null {
 	const date = new Date( iso );
@@ -90,16 +86,18 @@ export function describeLastEdited( iso: string, now: Date ): LastEdited | null 
 		return null;
 	}
 
+	const format = userDateFormat();
+
 	return {
-		relative: relativeTime( Math.max( 0, ( now.getTime() - date.getTime() ) / 1000 ) ),
-		full: FULL_TIME_FORMAT.format( date ),
+		relative: relativeTime( Math.max( 0, ( now.getTime() - date.getTime() ) / 1000 ), format.language ),
+		full: formatDateTimeForDisplay( iso, format ),
 	};
 }
 
-function relativeTime( secondsAgo: number ): string {
+function relativeTime( secondsAgo: number, language: string ): string {
 	const [ unit, unitSeconds ] = RELATIVE_TIME_UNITS.find( ( [ , size ] ) => secondsAgo >= size ) ?? [ 'second', 1 ];
 
-	return RELATIVE_TIME_FORMAT.format( -Math.floor( secondsAgo / unitSeconds ), unit );
+	return new Intl.RelativeTimeFormat( language, { numeric: 'auto' } ).format( -Math.floor( secondsAgo / unitSeconds ), unit );
 }
 
 /**

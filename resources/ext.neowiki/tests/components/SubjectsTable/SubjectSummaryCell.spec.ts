@@ -54,7 +54,7 @@ describe( 'SubjectSummaryCell', () => {
 		const time = mountCell( 'edited' ).find( 'time' );
 
 		expect( time.attributes( 'datetime' ) ).toBe( '2026-10-01T14:02:00Z' );
-		expect( time.text() ).toBe( new Intl.RelativeTimeFormat( undefined, { numeric: 'auto' } ).format( -3, 'hour' ) );
+		expect( time.text() ).toBe( '3 hours ago' );
 	} );
 
 	it( 'gives the full edit time as the title', () => {

@@ -46,7 +46,7 @@ import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import { DateProperty } from '@/domain/propertyTypes/Date.ts';
 import { formatDateForDisplay } from '@/domain/propertyTypes/dateText.ts';
 import { earliestDayOf, latestDayOf } from '@/domain/propertyTypes/PartialDate.ts';
-import { userLanguageTag } from '@/presentation/languages.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 import DateTextInput from '@/components/Value/DateTextInput.vue';
 import { ValueInputEmits, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
 import { useFieldServerViolation } from '@/composables/useFieldServerViolation.ts';
@@ -66,13 +66,13 @@ const emit = defineEmits<ValueInputEmits>();
 const componentRegistry = NeoWikiServices.getComponentRegistry();
 const typeIcon = computed( () => componentRegistry.getIcon( props.property.type ) );
 
-const language = userLanguageTag();
+const dateFormat = userDateFormat();
 
 const { validationMessages, clearServerViolation } = useFieldServerViolation(
 	toRef( props, 'property' ),
 	toRef( props, 'serverViolations' ),
 	emit,
-	( iso: string ): string => formatDateForDisplay( iso, language )
+	( iso: string ): string => formatDateForDisplay( iso, dateFormat )
 );
 
 const textInput = ref<InstanceType<typeof DateTextInput> | null>( null );

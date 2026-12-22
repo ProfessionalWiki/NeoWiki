@@ -1,21 +1,16 @@
 import { VueWrapper } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { CdxField, CdxTextInput } from '@wikimedia/codex';
 import { newStringValue, StringValue, ValueType } from '@/domain/Value';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import { newDateTimeProperty, DateTimeProperty } from '@/domain/propertyTypes/DateTime';
 import { ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract.ts';
-import { createTestWrapper, reportPartlyClearedDate, servicesWithTypeNamedIcons, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
+import { createTestWrapper, reportPartlyClearedDate, servicesWithTypeNamedIcons, setupMwMock, offeredInfo, fieldDescription } from '../../VueTestHelpers.ts';
 import { toLocalInputValue } from '@/domain/propertyTypes/dateTimeConversion';
 
 describe( 'DateTimeInput', () => {
 	beforeEach( () => {
-		vi.stubGlobal( 'mw', {
-			message: vi.fn( ( str: string ) => ( {
-				text: () => str,
-				parse: () => str,
-			} ) ),
-		} );
+		setupMwMock();
 	} );
 
 	function newWrapper( props: Partial<ValueInputProps<DateTimeProperty>> = {}, services: Record<string, unknown> = {} ): VueWrapper {
@@ -25,11 +20,6 @@ describe( 'DateTimeInput', () => {
 			property: newDateTimeProperty( {} ),
 			...props,
 		}, services );
-	}
-
-	function findMessageCall( key: string ): unknown[] | undefined {
-		const calls = ( mw.message as ReturnType<typeof vi.fn> ).mock.calls as unknown[][];
-		return calls.find( ( call ) => call[ 0 ] === key );
 	}
 
 	it( 'renders a CdxTextInput with datetime-local input-type', () => {
@@ -194,7 +184,7 @@ describe( 'DateTimeInput', () => {
 			} );
 
 			expect( wrapper.findComponent( CdxField ).props( 'status' ) ).toBe( 'error' );
-			expect( wrapper.findComponent( CdxField ).props( 'messages' ) ).toHaveProperty( 'error', 'neowiki-field-type-mismatch' );
+			expect( wrapper.findComponent( CdxField ).props( 'messages' ) ).toHaveProperty( 'error', expect.stringContaining( 'neowiki-field-type-mismatch' ) );
 		} );
 
 		it( 'shows a warning violation with the warning status', () => {
@@ -224,18 +214,20 @@ describe( 'DateTimeInput', () => {
 			] );
 		} );
 
-		it( 'passes the server-violation minimum bound to mw.message as a host-local formatted string, not the raw UTC ISO', () => {
-			const minimum = '2025-01-01T00:00:00Z';
-			newWrapper( {
+		it( 'names the bound of a server violation in the wiki\'s format and the host timezone', () => {
+			const wrapper = newWrapper( {
 				property: newDateTimeProperty( { name: 'Foo' } ),
 				serverViolations: [
-					{ propertyName: 'Foo', code: 'min-value', args: [ minimum ], severity: 'error', valuePartIndex: null },
+					{
+						propertyName: 'Foo', code: 'min-value', args: [ new Date( 2025, 0, 1, 14, 30 ).toISOString() ],
+						severity: 'error', valuePartIndex: null,
+					},
 				],
 			} );
 
-			const minCall = findMessageCall( 'neowiki-field-min-value' );
-			expect( minCall?.[ 1 ] ).not.toBe( minimum );
-			expect( minCall?.[ 1 ] ).not.toMatch( /Z$/ );
+			expect( wrapper.findComponent( CdxField ).props( 'messages' ) ).toEqual( {
+				error: expect.stringMatching( /^neowiki-field-min-value14:30, 1 January 2025 \([^()]+\)$/ ),
+			} );
 		} );
 	} );
 

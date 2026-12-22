@@ -10,12 +10,12 @@ import { accessibleName, afterQueuedTasks, createTestWrapper, servicesWithTypeNa
 
 describe( 'DateInput', () => {
 	beforeEach( () => {
-		mockMw( 'en' );
+		mockMw();
 	} );
 
-	function mockMw( language: string ): void {
+	function mockMw( config: Record<string, unknown> = {} ): void {
 		setupMwMock( {
-			config: { wgUserLanguage: language },
+			config,
 			messages: {
 				'neowiki-field-unreadable-date': ( text: string ) => `not a date: ${ text }`,
 				'neowiki-field-invalid-day': ( days: string ) => `no such day, the month has ${ days }`,
@@ -36,11 +36,6 @@ describe( 'DateInput', () => {
 			property: newDateProperty( {} ),
 			...props,
 		}, services );
-	}
-
-	function findMessageCall( key: string ): unknown[] | undefined {
-		const calls = ( mw.message as ReturnType<typeof vi.fn> ).mock.calls as unknown[][];
-		return calls.find( ( call ) => call[ 0 ] === key );
 	}
 
 	const textInput = ( wrapper: VueWrapper ): DOMWrapper<HTMLInputElement> =>
@@ -83,24 +78,16 @@ describe( 'DateInput', () => {
 	it( 'shows a stored date the way the wiki displays it', () => {
 		const wrapper = newWrapper( { modelValue: newStringValue( '2025-06' ) } );
 
-		expect( textInput( wrapper ).element.value ).toBe( 'Jun 2025' );
-	} );
-
-	it( 'displays the date in the user\'s language', () => {
-		mockMw( 'de' );
-
-		const wrapper = newWrapper( { modelValue: newStringValue( '1984-06-15' ) } );
-
-		expect( textInput( wrapper ).element.value ).toBe( '15. Juni 1984' );
+		expect( textInput( wrapper ).element.value ).toBe( 'June 2025' );
 	} );
 
 	it( 'shows the stored form where the field could not read the displayed form back', () => {
-		mockMw( 'eu' );
+		mockMw( { wgNeoWikiDateFormats: { day: 'n/j/Y' } } );
 
-		const wrapper = newWrapper( { modelValue: newStringValue( '1984-06-15' ) } );
+		const wrapper = newWrapper( { modelValue: newStringValue( '1984-06-07' ) } );
 
-		expect( textInput( wrapper ).element.value ).toBe( '1984-06-15' );
-		expect( exposed( wrapper ).getCurrentValue() ).toEqual( newStringValue( '1984-06-15' ) );
+		expect( textInput( wrapper ).element.value ).toBe( '1984-06-07' );
+		expect( exposed( wrapper ).getCurrentValue() ).toEqual( newStringValue( '1984-06-07' ) );
 	} );
 
 	it( 'names the text field by the label', () => {
@@ -118,7 +105,7 @@ describe( 'DateInput', () => {
 
 		await wrapper.setProps( { modelValue: newStringValue( '1990-03' ) } );
 
-		expect( textInput( wrapper ).element.value ).toBe( 'Mar 1990' );
+		expect( textInput( wrapper ).element.value ).toBe( 'March 1990' );
 	} );
 
 	describe( 'what the property asks for', () => {
@@ -295,7 +282,7 @@ describe( 'DateInput', () => {
 			await textInput( wrapper ).setValue( '15 june 1984' );
 			await textInput( wrapper ).trigger( 'focusout', { relatedTarget: document.body } );
 
-			expect( textInput( wrapper ).element.value ).toBe( 'Jun 15, 1984' );
+			expect( textInput( wrapper ).element.value ).toBe( '15 June 1984' );
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-06-15' ) );
 		} );
 
@@ -318,7 +305,7 @@ describe( 'DateInput', () => {
 			await textInput( wrapper ).trigger( 'focusout', { relatedTarget: document.body } );
 			await edit( wrapper );
 
-			expect( textInput( wrapper ).element.value ).toBe( 'Jun 7, 1984' );
+			expect( textInput( wrapper ).element.value ).toBe( '7 June 1984' );
 			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).exists() ).toBe( false );
 		} );
 
@@ -339,7 +326,7 @@ describe( 'DateInput', () => {
 			await textInput( wrapper ).setValue( '06/07/1984' );
 
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-07-06' ) );
-			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( 'Jun 7, 1984' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( '7 June 1984' );
 		} );
 
 		it( 'emits the other reading when it is taken', async () => {
@@ -350,7 +337,7 @@ describe( 'DateInput', () => {
 			await wrapper.find( '.ext-neowiki-stored-as__alternative' ).trigger( 'click' );
 
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-06-07' ) );
-			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( 'Jul 6, 1984' );
+			expect( wrapper.find( '.ext-neowiki-stored-as__alternative' ).text() ).toContain( '6 July 1984' );
 			expect( wrapper.find( '.ext-neowiki-stored-as__text' ).text() ).toContain( '1984-06-07' );
 		} );
 
@@ -515,7 +502,7 @@ describe( 'DateInput', () => {
 			await wrapper.find( '.ext-neowiki-date-text-input__native' ).setValue( '1984-06-15' );
 			await leave( wrapper );
 
-			expect( textInput( wrapper ).element.value ).toBe( 'Jun 15, 1984' );
+			expect( textInput( wrapper ).element.value ).toBe( '15 June 1984' );
 			expect( lastEmittedValue( wrapper ) ).toEqual( newStringValue( '1984-06-15' ) );
 		} );
 
@@ -650,18 +637,15 @@ describe( 'DateInput', () => {
 			] );
 		} );
 
-		it( 'passes server-violation args to mw.message as formatted strings, not the raw ISO', () => {
-			const minimum = '2025-01-01';
-			newWrapper( {
+		it( 'names the bound of a server violation in the wiki\'s date format', () => {
+			const wrapper = newWrapper( {
 				property: newDateProperty( { name: 'Foo' } ),
 				serverViolations: [
-					{ propertyName: 'Foo', code: 'min-value', args: [ minimum ], severity: 'error', valuePartIndex: null },
+					{ propertyName: 'Foo', code: 'min-value', args: [ '2025-01-01' ], severity: 'error', valuePartIndex: null },
 				],
 			} );
 
-			const minCall = findMessageCall( 'neowiki-field-min-value' );
-			expect( minCall?.[ 1 ] ).not.toBe( minimum );
-			expect( minCall?.[ 1 ] ).not.toMatch( /^\d{4}-\d{2}-\d{2}$/ );
+			expect( fieldMessages( wrapper ) ).toEqual( { error: 'neowiki-field-min-value1 January 2025' } );
 		} );
 	} );
 

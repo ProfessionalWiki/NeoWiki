@@ -18,7 +18,7 @@
 import { computed } from 'vue';
 import { CdxButton } from '@wikimedia/codex';
 import { formatDateForDisplay } from '@/domain/propertyTypes/dateText.ts';
-import { userLanguageTag } from '@/presentation/languages.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 
 /**
  * The form a date field's text is stored as, for checking and copying, and the other date the
@@ -30,14 +30,14 @@ const emit = defineEmits<{
 	'take-alternative': [];
 }>();
 
-const language = userLanguageTag();
+const dateFormat = userDateFormat();
 
 const storedText = computed<string>( () => mw.message( 'neowiki-date-input-stored-as', props.stored ).text() );
 
 const alternativeLabel = computed<string | null>( () =>
 	props.alternative === undefined ?
 		null :
-		mw.message( 'neowiki-date-input-alternative', formatDateForDisplay( props.alternative, language ) ).text()
+		mw.message( 'neowiki-date-input-alternative', formatDateForDisplay( props.alternative, dateFormat ) ).text()
 );
 </script>
 

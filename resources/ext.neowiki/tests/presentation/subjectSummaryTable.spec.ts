@@ -15,11 +15,6 @@ const SUMMARY: SubjectSummary = {
 
 const NOW = new Date( '2026-10-01T14:02:00Z' );
 
-// In the locale the tests run in, as the interface words it.
-function inWords( value: number, unit: Intl.RelativeTimeFormatUnit ): string {
-	return new Intl.RelativeTimeFormat( undefined, { numeric: 'auto' } ).format( value, unit );
-}
-
 function onWiki( subjectFirst: boolean ): void {
 	setupMwMock( {
 		functions: [ 'config', 'msg', 'util', 'language' ],
@@ -106,19 +101,25 @@ describe( 'subjectSummaryTable', () => {
 	} );
 
 	it( 'says how long before now the page was last edited', () => {
-		expect( describeLastEdited( '2026-10-01T11:02:00Z', NOW )?.relative ).toBe( inWords( -3, 'hour' ) );
+		expect( describeLastEdited( '2026-10-01T11:02:00Z', NOW )?.relative ).toBe( '3 hours ago' );
 	} );
 
 	it( 'counts the time since the edit in the largest whole unit', () => {
-		expect( describeLastEdited( '2026-09-14T14:02:00Z', NOW )?.relative ).toBe( inWords( -2, 'week' ) );
+		expect( describeLastEdited( '2026-09-14T14:02:00Z', NOW )?.relative ).toBe( '2 weeks ago' );
 	} );
 
 	it( 'reads an edit dated after now as now', () => {
-		expect( describeLastEdited( '2026-10-01T14:03:00Z', NOW )?.relative ).toBe( inWords( 0, 'second' ) );
+		expect( describeLastEdited( '2026-10-01T14:03:00Z', NOW )?.relative ).toBe( 'now' );
 	} );
 
-	it( 'gives the full time of the edit', () => {
-		expect( describeLastEdited( '2026-10-01T11:02:00Z', NOW )?.full ).toContain( '2026' );
+	it( 'words the time since the edit in the user\'s language', () => {
+		setupMwMock( { config: { wgUserLanguage: 'de' } } );
+
+		expect( describeLastEdited( '2026-10-01T11:02:00Z', NOW )?.relative ).toBe( 'vor 3 Stunden' );
+	} );
+
+	it( 'gives the full time of the edit in the wiki\'s format and the reader\'s time zone, which it names', () => {
+		expect( describeLastEdited( '2026-09-30T18:02:00Z', NOW )?.full ).toBe( '14:02, 30 September 2026 (EDT)' );
 	} );
 
 	it( 'describes no edit time that does not parse', () => {

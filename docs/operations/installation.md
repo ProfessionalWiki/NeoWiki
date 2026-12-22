@@ -234,6 +234,18 @@ Other languages stay one search away, and texts already in them keep their langu
 stands for the wiki's content language (`$wgLanguageCode`). You can also set the list in the
 [on-wiki settings](#on-wiki-settings).
 
+## Date format
+
+NeoWiki shows dates in MediaWiki's date format, which users can choose in their preferences. To show everyone the same
+format instead, set it in `LocalSettings.php` and hide the choice, here for dates like `2010-12-01`:
+
+```php
+$wgDefaultUserOptions['date'] = 'ISO 8601';
+$wgHiddenPrefs[] = 'date';
+```
+
+[Other formats](https://www.mediawiki.org/wiki/Manual:Date_formatting) include `dmy`, `mdy` and `ymd`.
+
 ## Optional Property Types
 
 List the optional [Property Types](../api/schema-format.md#property-types) you want in `$wgNeoWikiEnabledPropertyTypes`,

@@ -52,7 +52,7 @@ import { CdxButton, CdxIcon } from '@wikimedia/codex';
 import TextInputWithFooter from '@/components/common/TextInputWithFooter.vue';
 import StoredAs from '@/components/Value/StoredAs.vue';
 import { dateTextOf, readDateText } from '@/domain/propertyTypes/dateText.ts';
-import { userLanguageTag } from '@/presentation/languages.ts';
+import { userDateFormat } from '@/presentation/userDateFormat.ts';
 import { useDateText } from '@/composables/useDateText.ts';
 import { useFieldEditing } from '@/composables/useFieldEditing.ts';
 import type { Icon } from '@wikimedia/codex-icons';
@@ -75,12 +75,12 @@ const emit = defineEmits<{
 	'update:modelValue': [ string | undefined ];
 }>();
 
-const language = userLanguageTag();
+const dateFormat = userDateFormat();
 
 const { text, reading, currentIso, otherIso, lastReadIso, readsAsHeld, onText, swap, showStoredForm } = useDateText(
 	toRef( props, 'modelValue' ),
-	( typed: string ) => readDateText( typed, language ),
-	( iso: string ) => dateTextOf( iso, language ),
+	( typed: string ) => readDateText( typed, dateFormat ),
+	( iso: string ) => dateTextOf( iso, dateFormat ),
 	( iso: string | undefined ) => emit( 'update:modelValue', iso )
 );
 
