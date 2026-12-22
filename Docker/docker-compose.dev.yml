@@ -92,7 +92,7 @@ services:
     profiles:
       - test
     # The build the qlever service runs, so the test suite covers it.
-    image: docker.io/adfreiburg/qlever@sha256:adbbb63eb1be73ced06d279a417b99320dc2638dc6bcc02adea2090fac39dd05
+    image: docker.io/adfreiburg/qlever@sha256:1a929e74009131f03dae701415d6c2c4c58b560453252d4499c7e8b9807a57d5
     restart: unless-stopped
     # Same ceiling as the `qlever` service in docker-compose.yml.
     mem_limit: 1536m
