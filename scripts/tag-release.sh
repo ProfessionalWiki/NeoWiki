@@ -9,7 +9,6 @@
 set -euo pipefail
 
 BUNDLE_DIR=resources/ext.neowiki/dist
-BUNDLE_FILES=( ext.neowiki.css ext.neowiki.editing.css ext.neowiki.editing.js ext.neowiki.js ext.neowiki.modelBundles.css ext.neowiki.modelBundles.js )
 IMAGE_TAG_FILE=Docker/image-tag
 ARTIFACT=frontend-bundle
 MASTER=refs/remotes/origin/master
@@ -27,7 +26,7 @@ on_master() {
 # Sets $tree to the master commit $1's tree plus the bundle its master run built and the image tag of $version, and
 # $url to that run.
 build_tree() {
-    local runs run file blob
+    local runs run files file blob
 
     runs=$(gh run list --workflow build-docker.yml --branch master --commit "$1" --status success --limit 1 \
         --json databaseId,url --jq '.[] | "\(.databaseId) \(.url)"')
@@ -37,11 +36,16 @@ build_tree() {
     gh run download "$run" --name "$ARTIFACT" --dir "$work/bundle" ||
         die "cannot download the $ARTIFACT artifact of $url; it expires after 90 days, and older runs have none"
 
+    # The bundle's files are those the commit's extension files have ResourceLoader serve.
+    files=$(git grep -h -o -e "${BUNDLE_DIR//./\\.}/[^\"]*" "$1" -- 'extension*.json' | sort -u)
+    [ -n "$files" ] || die "the extension files of $1 name no file in $BUNDLE_DIR"
+
     export GIT_INDEX_FILE=$work/index
     git read-tree "$1"
-    for file in "${BUNDLE_FILES[@]}"; do
-        blob=$(git hash-object -w --no-filters "$work/bundle/$file")
-        git update-index --add --cacheinfo "100644,$blob,$BUNDLE_DIR/$file"
+    for file in $files; do
+        [ -f "$work/bundle/${file##*/}" ] || die "the $ARTIFACT artifact of $url lacks $file"
+        blob=$(git hash-object -w --no-filters "$work/bundle/${file##*/}")
+        git update-index --add --cacheinfo "100644,$blob,$file"
     done
     blob=$(printf '%s\n' "$version" | git hash-object -w --stdin)
     git update-index --add --cacheinfo "100644,$blob,$IMAGE_TAG_FILE"

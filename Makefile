@@ -359,7 +359,7 @@ endif
 .PHONY: _ensure-frontend-bundle
 _ensure-frontend-bundle:
 ifeq ($(filter node,$(ACTIVE_PROFILES)),)
-	@if [ ! -f resources/ext.neowiki/dist/ext.neowiki.js ] || [ ! -f resources/ext.neowiki/dist/ext.neowiki.editing.js ] || [ ! -f resources/ext.neowiki/dist/ext.neowiki.modelBundles.js ]; then \
+	@if ! grep -ho 'resources/ext\.neowiki/dist/[^"]*' extension*.json | xargs ls >/dev/null 2>&1; then \
 		echo "No frontend bundle and no node watcher selected; building once..."; \
 		$(DC_DEV) run --rm node sh -c 'npm install && npm run build' < /dev/null; \
 	fi

@@ -114,6 +114,18 @@ git init -q --bare "$TEMPLATE/origin.git"
 git clone -q "$TEMPLATE/origin.git" "$TEMPLATE/clone" 2>/dev/null
 mkdir -p "$TEMPLATE/clone/resources/ext.neowiki"
 echo 'dist/' > "$TEMPLATE/clone/resources/ext.neowiki/.gitignore"
+# Names the bundle's files as the real extension.json files do, which the script takes them from.
+cat > "$TEMPLATE/clone/extension.json" <<JSON
+{ "ResourceModules": {
+	"ext.neowiki": { "packageFiles": [ "$BUNDLE_DIR/ext.neowiki.js" ], "styles": [ "$BUNDLE_DIR/ext.neowiki.css" ] },
+	"ext.neowiki.editing": { "packageFiles": [ "$BUNDLE_DIR/ext.neowiki.editing.js" ], "styles": [ "$BUNDLE_DIR/ext.neowiki.editing.css" ] }
+} }
+JSON
+cat > "$TEMPLATE/clone/extension-model-bundles.json" <<JSON
+{ "ResourceModules": {
+	"ext.neowiki.modelBundles": { "packageFiles": [ "$BUNDLE_DIR/ext.neowiki.modelBundles.js" ], "styles": [ "$BUNDLE_DIR/ext.neowiki.modelBundles.css" ] }
+} }
+JSON
 echo first > "$TEMPLATE/clone/README.md"
 git -C "$TEMPLATE/clone" add -A
 git -C "$TEMPLATE/clone" commit -q -m first
@@ -268,6 +280,7 @@ color '36' "Case 7: an artifact without the stylesheet is refused"
 setup_case no-css
 rm "$ARTIFACT_DIR/ext.neowiki.css"
 assert_refused "Incomplete artifact" 0.1.0
+assert_eq "Incomplete artifact: names the missing file" "$(sut_errors 0.1.0 | grep -c "$BUNDLE_DIR/ext.neowiki.css")" 1
 
 echo
 color '36' "Case 8: a version tagged on origin is refused before any download or signing"
@@ -349,6 +362,21 @@ commit_bundle_by_hand "$ARTIFACT_DIR"
 git -C "$CLONE" tag 0.1.0-rc.1 \
     "$(git -C "$CLONE" commit-tree 'HEAD^{tree}' -p "$SECOND" -p "$side" -m 'bundle with a second parent')"
 assert_refused "Bundle with a second parent" 0.1.0 0.1.0-rc.1
+
+echo
+color '36' "Case 14: the bundle holds the files the tagged commit's extension files name"
+setup_case new-module
+sed -i.bak "s|\"styles\": \[ \"$BUNDLE_DIR/ext.neowiki.editing.css\" \]|&, \"scripts\": [ \"$BUNDLE_DIR/ext.neowiki.later.js\" ]|" \
+    "$CLONE/extension.json"
+rm "$CLONE/extension.json.bak"
+git -C "$CLONE" commit -q -am 'a module more'
+git -C "$CLONE" push -q origin master
+export BUILT_COMMIT
+BUILT_COMMIT=$(git -C "$CLONE" rev-parse HEAD)
+echo 'console.log( "later" );' > "$ARTIFACT_DIR/ext.neowiki.later.js"
+run_sut 0.1.0
+assert_eq "Adds the file only the new module names" \
+    "$(git -C "$CLONE" show "0.1.0:$BUNDLE_DIR/ext.neowiki.later.js" 2>&1)" 'console.log( "later" );'
 
 # ---- Summary -----------------------------------------------------------------
 
