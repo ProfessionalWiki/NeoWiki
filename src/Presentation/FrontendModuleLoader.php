@@ -38,6 +38,14 @@ class FrontendModuleLoader {
 		$this->loadModule( 'ext.neowiki.editing', $out, $skin );
 	}
 
+	/**
+	 * For a page that shows NeoWiki's UI without holding Subjects, such as one carrying only a {{#create_subject}}
+	 * button.
+	 */
+	public function loadWithoutSubjects( OutputPage $out, Skin $skin ): void {
+		$this->loadModule( 'ext.neowiki', $out, $skin );
+	}
+
 	private function loadModule( string $module, OutputPage $out, Skin $skin ): void {
 		$out->addModules( $module );
 		$out->addModuleStyles( 'ext.neowiki.styles' );
@@ -77,10 +85,12 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * The button shows, behind its click, why this viewer may not create a Subject page: null when they may.
+	 * The button shows, behind its click, why this viewer may not create a Subject page: null when they may. It tells
+	 * a viewer through mw.notify when the editors fail to load, which loads its module on first use and so fails too
+	 * when the connection is what failed.
 	 */
 	public function loadCreateSubjectButton( OutputPage $out ): void {
-		$out->addModules( 'ext.neowiki.editing' );
+		$out->addModules( 'mediawiki.notification' );
 		$out->addJsConfigVars( [
 			'wgNeoWikiCreateSubjectPageDeniedReason' => $this->subjectPageCreationDeniedReason( $out ),
 		] );

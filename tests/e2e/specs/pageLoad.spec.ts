@@ -1,6 +1,6 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { createSchema, createSubjectPage, uniqueName } from '../wikiApi';
+import { createSchema, createSubjectPage, savePage, uniqueName } from '../wikiApi';
 
 type MediaWikiGlobal = {
 	config: { get: ( name: string ) => string[] | null };
@@ -27,6 +27,23 @@ test( 'a Subject page loads no editing code while the viewer only reads it', asy
 	await waitForNeoWikiScripts( page );
 
 	expect( await moduleState( page, 'ext.neowiki.editing' ) ).toBe( 'registered' );
+} );
+
+test( 'a page with a Subject creator button loads no editing code until the viewer reaches for it', async ( { page, request } ) => {
+	const schemaName = uniqueName( 'Company' );
+	const pageTitle = uniqueName( 'Companies' );
+	await createSchema( request, schemaName, { Motto: { type: 'text' } } );
+	await savePage( request, pageTitle, `{{#create_subject: schema=${ schemaName } | page=new}}` );
+
+	await page.goto( `index.php?title=${ encodeURIComponent( pageTitle ) }` );
+	const button = page.locator( '.ext-neowiki-create-subject-button button' );
+	await expect( button ).toBeVisible();
+	await waitForNeoWikiScripts( page );
+	const editingCodeBeforeClick = await moduleState( page, 'ext.neowiki.editing' );
+	await button.click();
+
+	await expect( page.getByRole( 'dialog' ) ).toBeVisible();
+	expect( editingCodeBeforeClick ).toBe( 'registered' );
 } );
 
 async function createMottoSubjectPage( request: APIRequestContext, pageTitle: string ): Promise<void> {

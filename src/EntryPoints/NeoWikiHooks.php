@@ -108,7 +108,7 @@ class NeoWikiHooks {
 			self::handleLayoutPage( $out, $skin );
 		} elseif ( $carriesCreateSubjectButton ) {
 			// The button still needs the config the other page kinds load the module with.
-			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $out, $skin );
+			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadWithoutSubjects( $out, $skin );
 		}
 
 		if ( $carriesCreateSubjectButton ) {

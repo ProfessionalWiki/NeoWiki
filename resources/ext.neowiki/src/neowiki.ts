@@ -22,6 +22,7 @@ import { showPendingNotification } from '@/presentation/PendingNotification.ts';
 import { FrontendRegistrar } from '@/presentation/FrontendRegistrar';
 import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/presentation/optionalPropertyTypes';
 import { useSubjectStore } from '@/stores/SubjectStore';
+import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 
@@ -36,7 +37,6 @@ const SubjectsManagerPage = defineAsyncComponent( () => import( '@/components/Su
 const CreateSubjectPage = defineAsyncComponent( () => import( '@/components/CreateSubjectPage/CreateSubjectPage.vue' ) );
 const OverviewPage = defineAsyncComponent( () => import( '@/components/OverviewPage/OverviewPage.vue' ) );
 const ConfigEditor = defineAsyncComponent( () => import( '@/components/ConfigEditor/ConfigEditor.vue' ) );
-const SubjectCreatorButton = defineAsyncComponent( () => import( '@/components/SubjectCreator/SubjectCreatorButton.vue' ) );
 
 const SUBJECT_CREATOR_TRIGGER_SELECTOR = '[data-mw-neowiki-action="open-subject-creator"]';
 const SUBJECT_CREATOR_BUTTON_SELECTOR = '.ext-neowiki-create-subject-button';

@@ -3,19 +3,22 @@
 		<CdxButton
 			action="progressive"
 			weight="primary"
+			:data-mw-neowiki-editing-control="mayCreate ? '' : undefined"
 			@click="openDialog"
 		>
 			<CdxIcon :icon="cdxIconAdd" />
 			{{ buttonLabel }}
 		</CdxButton>
 
-		<SubjectCreatorDialog
-			v-if="mayCreate"
-			v-model:open="creatorOpen"
-			:host-page="hostPage"
-			:initial-schema-name="schemaName"
-			:initial-page="initialPage"
-		/>
+		<template v-if="mayCreate">
+			<LazySubjectCreatorDialog
+				v-if="creatorOpenedOnce"
+				v-model:open="creatorOpen"
+				:host-page="hostPage"
+				:initial-schema-name="schemaName"
+				:initial-page="initialPage"
+			/>
+		</template>
 
 		<CdxDialog
 			v-else
@@ -38,22 +41,27 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
 import { CdxButton, CdxDialog, CdxIcon } from '@wikimedia/codex';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import type { DialogAction } from '@wikimedia/codex';
 import { cdxIconAdd } from '@wikimedia/codex-icons';
-import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import type { SubjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
 import { useSubjectPermissions } from '@/composables/useSubjectPermissions.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
 const props = defineProps<SubjectCreatorButtonProps>();
 
+const LazySubjectCreatorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+);
+
 const creatorOpen = ref( false );
+const creatorOpenedOnce = useOpenedOnce( () => creatorOpen.value );
 const denialOpen = ref( false );
 const permissionKnown = ref( false );
 
