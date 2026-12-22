@@ -18,16 +18,12 @@ import { BooleanType } from '@/domain/propertyTypes/Boolean.ts';
 import BooleanDisplay from '@/components/Value/BooleanDisplay.vue';
 import { MonolingualTextType } from '@/domain/propertyTypes/MonolingualText.ts';
 import MonolingualTextDisplay from '@/components/Value/MonolingualTextDisplay.vue';
-import MonolingualTextInput from '@/components/Value/MonolingualTextInput.vue';
 import { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry.ts';
 import { ViewTypeRegistry } from '@/ViewTypeRegistry.ts';
 import Infobox from '@/components/Views/Infobox.vue';
 import RelationDisplay from '@/components/Value/RelationDisplay.vue';
 import DateTimeDisplay from '@/components/Value/DateTimeDisplay.vue';
-import DateTimeInput from '@/components/Value/DateTimeInput.vue';
 import DateDisplay from '@/components/Value/DateDisplay.vue';
-import DateInput from '@/components/Value/DateInput.vue';
-import BooleanInput from '@/components/Value/BooleanInput.vue';
 import { HttpClient } from '@/infrastructure/HttpClient/HttpClient';
 import { ProductionHttpClient } from '@/infrastructure/HttpClient/ProductionHttpClient';
 import { RestSchemaRepository } from '@/persistence/RestSchemaRepository.ts';
@@ -62,11 +58,6 @@ import { RestSubjectSummaryLookup } from '@/persistence/RestSubjectSummaryLookup
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import { RestSubjectCountLookup } from '@/persistence/RestSubjectCountLookup.ts';
 import { RestPageTitleSearch } from '@/persistence/RestPageTitleSearch.ts';
-import TextInput from '@/components/Value/TextInput.vue';
-import UrlInput from '@/components/Value/UrlInput.vue';
-import NumberInput from '@/components/Value/NumberInput.vue';
-import SelectInput from '@/components/Value/SelectInput.vue';
-import RelationInput from '@/components/Value/RelationInput.vue';
 import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver.ts';
 import { SubjectDeserializer } from '@/persistence/SubjectDeserializer.ts';
 import { Neo } from '@/Neo.ts';
@@ -85,16 +76,6 @@ import {
 import UnregisteredTypeValueDisplay from '@/components/Value/UnregisteredTypeValueDisplay.vue';
 import UnregisteredTypeValueInput from '@/components/Value/UnregisteredTypeValueInput.vue';
 import UnregisteredTypeAttributesEditor from '@/components/SchemaEditor/Property/UnregisteredTypeAttributesEditor.vue';
-import TextAttributesEditor from '@/components/SchemaEditor/Property/TextAttributesEditor.vue';
-import MonolingualTextAttributesEditor from '@/components/SchemaEditor/Property/MonolingualTextAttributesEditor.vue';
-import NumberAttributesEditor from '@/components/SchemaEditor/Property/NumberAttributesEditor.vue';
-import NumberDisplayAttributesEditor from '@/components/DisplayAttributes/NumberDisplayAttributesEditor.vue';
-import SelectAttributesEditor from '@/components/SchemaEditor/Property/SelectAttributesEditor.vue';
-import UrlAttributesEditor from '@/components/SchemaEditor/Property/UrlAttributesEditor.vue';
-import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
-import DateTimeAttributesEditor from '@/components/SchemaEditor/Property/DateTimeAttributesEditor.vue';
-import DateAttributesEditor from '@/components/SchemaEditor/Property/DateAttributesEditor.vue';
-import BooleanAttributesEditor from '@/components/SchemaEditor/Property/BooleanAttributesEditor.vue';
 import { PropertyTypeRegistry } from '@/domain/PropertyType.ts';
 import { StoreStateLoader } from '@/persistence/StoreStateLoader.ts';
 import { createPinia } from 'pinia';
@@ -120,75 +101,57 @@ export class NeoWikiExtension {
 	private newTypeSpecificComponentRegistry(): TypeSpecificComponentRegistry {
 		const registry = new TypeSpecificComponentRegistry();
 
+		// Their editors come with ext.neowiki.editing, which registers them as it loads.
 		registry.registerType( TextType.typeName, {
 			valueDisplayComponent: TextDisplay,
-			valueEditor: TextInput,
-			attributesEditor: TextAttributesEditor,
 			label: 'neowiki-property-type-text',
 			icon: iconMatchCase,
 		} );
 
 		registry.registerType( UrlType.typeName, {
 			valueDisplayComponent: UrlDisplay,
-			valueEditor: UrlInput,
-			attributesEditor: UrlAttributesEditor,
 			label: 'neowiki-property-type-url',
 			icon: iconLink,
 		} );
 
 		registry.registerType( NumberType.typeName, {
 			valueDisplayComponent: NumberDisplay,
-			valueEditor: NumberInput,
-			attributesEditor: NumberAttributesEditor,
-			displayAttributesEditor: NumberDisplayAttributesEditor,
 			label: 'neowiki-property-type-number',
 			icon: iconNumbers,
 		} );
 
 		registry.registerType( SelectType.typeName, {
 			valueDisplayComponent: SelectDisplay,
-			valueEditor: SelectInput,
-			attributesEditor: SelectAttributesEditor,
 			label: 'neowiki-property-type-select',
 			icon: iconChecklist,
 		} );
 
 		registry.registerType( RelationType.typeName, {
 			valueDisplayComponent: RelationDisplay,
-			valueEditor: RelationInput,
-			attributesEditor: RelationAttributesEditor,
 			label: 'neowiki-property-type-relation',
 			icon: iconConversionPath,
 		} );
 
 		registry.registerType( DateTimeType.typeName, {
 			valueDisplayComponent: DateTimeDisplay,
-			valueEditor: DateTimeInput,
-			attributesEditor: DateTimeAttributesEditor,
 			label: 'neowiki-property-type-datetime',
 			icon: iconCalendarClock,
 		} );
 
 		registry.registerType( DateType.typeName, {
 			valueDisplayComponent: DateDisplay,
-			valueEditor: DateInput,
-			attributesEditor: DateAttributesEditor,
 			label: 'neowiki-property-type-date',
 			icon: iconEvent,
 		} );
 
 		registry.registerType( MonolingualTextType.typeName, {
 			valueDisplayComponent: MonolingualTextDisplay,
-			valueEditor: MonolingualTextInput,
-			attributesEditor: MonolingualTextAttributesEditor,
 			label: 'neowiki-property-type-monolingualtext',
 			icon: iconTranslate,
 		} );
 
 		registry.registerType( BooleanType.typeName, {
 			valueDisplayComponent: BooleanDisplay,
-			valueEditor: BooleanInput,
-			attributesEditor: BooleanAttributesEditor,
 			label: 'neowiki-property-type-boolean',
 			icon: iconCheckBox,
 		} );

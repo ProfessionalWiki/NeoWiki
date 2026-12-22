@@ -1,5 +1,6 @@
 import { NeoWikiServices, Service } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
+import { registerBuiltInEditors } from '@/presentation/builtInEditors.ts';
 import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
 import { InMemoryLayoutLookup } from '@/application/LayoutLookup.ts';
 import { StubSubjectRepository } from '@/domain/SubjectRepository.ts';
@@ -12,6 +13,8 @@ export class NeoWikiTestServices extends NeoWikiServices {
 
 	public static getServices(): Record<string, unknown> {
 		const neoWiki = NeoWikiExtension.getInstance();
+		// As once ext.neowiki.editing has loaded, which every editor needs.
+		registerBuiltInEditors( neoWiki.getTypeSpecificComponentRegistry() );
 
 		return {
 			[ Service.ComponentRegistry ]: neoWiki.getTypeSpecificComponentRegistry(),
