@@ -49,10 +49,26 @@ class ParserFunctionFrontendLoadingTest extends NeoWikiIntegrationTestCase {
 		$this->assertArrayHasKey( 'wgNeoWikiValidationDebounceMs', $out->getJsConfigVars() );
 	}
 
-	public function testLoadsTheButtonsCodeOnAContentPageCarryingAButton(): void {
+	public function testLeavesTheEditorsOutOfAContentPageCarryingAButton(): void {
 		$out = $this->displayPage( Title::makeTitle( NS_MAIN, 'Carries a button' ), requestsTheFrontend: true );
 
-		$this->assertContains( 'ext.neowiki.editing', $out->getModules() );
+		$this->assertNotContains( 'ext.neowiki.editing', $out->getModules() );
+	}
+
+	public function testLeavesTheEditorsOutOfAnyOtherPageCarryingAButton(): void {
+		$out = $this->displayPage( Title::makeTitle( NS_HELP, 'Carries a button' ), requestsTheFrontend: true );
+
+		$this->assertNotContains( 'ext.neowiki.editing', $out->getModules() );
+	}
+
+	/**
+	 * The button tells a viewer through mw.notify that the editors failed to load, which fails too when mw.notify has
+	 * yet to load its module over the connection that failed.
+	 */
+	public function testLoadsNotificationsOnAPageCarryingAButton(): void {
+		$out = $this->displayPage( Title::makeTitle( NS_HELP, 'Carries a button' ), requestsTheFrontend: true );
+
+		$this->assertContains( 'mediawiki.notification', $out->getModules() );
 	}
 
 	public function testAddsNoDeniedReasonToAContentPageWithoutAButton(): void {

@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
-import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema } from '@/TestHelpers.ts';
@@ -60,6 +60,8 @@ describe( 'SubjectCreatorButton', () => {
 					CdxButton: { template: '<button class="cdx-button-stub"><slot /></button>' },
 					CdxIcon: true,
 					CdxDialog: CdxDialogStub,
+					// The creator loads once first needed, so its loader renders for the stub to stand in for it.
+					LazySubjectCreatorDialog: false,
 					SubjectCreatorDialog: true,
 				},
 				mocks: { $i18n: createI18nMock() },
@@ -69,6 +71,11 @@ describe( 'SubjectCreatorButton', () => {
 		await flushPromises();
 
 		return wrapper;
+	}
+
+	async function clickButton( wrapper: VueWrapper ): Promise<void> {
+		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await lazyComponentsRendered();
 	}
 
 	it( 'asks whether the user may create a Subject page', async () => {
@@ -116,20 +123,39 @@ describe( 'SubjectCreatorButton', () => {
 	it( 'opens its own dialog when clicked', async () => {
 		const wrapper = await mountButton();
 
-		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( false );
-
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await clickButton( wrapper );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
+	} );
+
+	// Its code comes with the editors, which a reader who never clicks does not download.
+	it( 'renders no creator before its button is first clicked', async () => {
+		const wrapper = await mountButton();
+
+		expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( false );
+	} );
+
+	it( 'marks its button as an editing control for a user who may create', async () => {
+		const wrapper = await mountButton();
+
+		expect( wrapper.find( '.cdx-button-stub' ).attributes() ).toHaveProperty( 'data-mw-neowiki-editing-control' );
+	} );
+
+	it( 'leaves its button unmarked for a user who may not create', async () => {
+		canCreateSubjectPage.value = false;
+
+		const wrapper = await mountButton();
+
+		expect( wrapper.find( '.cdx-button-stub' ).attributes() ).not.toHaveProperty( 'data-mw-neowiki-editing-control' );
 	} );
 
 	it( 'opens no dialog while an editor is opening', async () => {
 		const wrapper = await mountButton();
 		holdAnotherEditorOpening();
 
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await clickButton( wrapper );
 
-		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( false );
+		expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( false );
 	} );
 
 	it( 'asks whether the user may edit the page being viewed when storing on it', async () => {
@@ -144,7 +170,7 @@ describe( 'SubjectCreatorButton', () => {
 		canCreateSubjectPage.value = false;
 
 		const wrapper = await mountButton( { initialPage: THIS_PAGE } );
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await clickButton( wrapper );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
 	} );
@@ -169,7 +195,7 @@ describe( 'SubjectCreatorButton', () => {
 		canCreateSubjectPage.value = false;
 
 		const wrapper = await mountButton( { initialPage: EXISTING_PAGE } );
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await clickButton( wrapper );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
 	} );
@@ -243,6 +269,7 @@ describe( 'SubjectCreatorButton', () => {
 			hostPage: { hasMainSubject: true },
 			initialPage: EXISTING_PAGE,
 		} );
+		await clickButton( wrapper );
 
 		const dialog = wrapper.findComponent( SubjectCreatorDialog );
 		expect( dialog.props( 'initialSchemaName' ) ).toBe( 'Person' );
@@ -252,7 +279,7 @@ describe( 'SubjectCreatorButton', () => {
 
 	it( 'closes its creator when the creator asks to close', async () => {
 		const wrapper = await mountButton();
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		await clickButton( wrapper );
 
 		wrapper.findComponent( SubjectCreatorDialog ).vm.$emit( 'update:open', false );
 		await flushPromises();
