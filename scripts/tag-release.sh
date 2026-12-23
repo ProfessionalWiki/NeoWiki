@@ -37,7 +37,7 @@ build_tree() {
         die "cannot download the $ARTIFACT artifact of $url; it expires after 90 days, and older runs have none"
 
     # The bundle's files are those the commit's extension files have ResourceLoader serve.
-    files=$(git grep -h -o -e "${BUNDLE_DIR//./\\.}/[^\"]*" "$1" -- 'extension*.json' | sort -u)
+    files=$(git grep -h -o -e "${BUNDLE_DIR//./\\.}/[^\"]*" "$1" -- ':(glob)extension*.json' | sort -u)
     [ -n "$files" ] || die "the extension files of $1 name no file in $BUNDLE_DIR"
 
     export GIT_INDEX_FILE=$work/index

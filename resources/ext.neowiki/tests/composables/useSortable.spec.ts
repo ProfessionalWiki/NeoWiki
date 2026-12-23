@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach, onTestFinished } from 
 import { useSortable, UseSortableOptions } from '@/composables/useSortable';
 import { nextTick, Ref, ref } from 'vue';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { deferred } from '../VueTestHelpers.ts';
+import { deferred, lazyComponentsRendered } from '../VueTestHelpers.ts';
 
 const mockDestroy = vi.fn();
 const mockCreate = vi.fn<( container: any, options: any ) => any>( () => ( { destroy: mockDestroy } ) );
@@ -27,13 +27,7 @@ async function mountComposable( containerRef: Ref<HTMLElement | null>, options: 
 			return () => null;
 		},
 	} );
-	await sortableAttached();
-}
-
-async function sortableAttached(): Promise<void> {
-	await flushPromises();
-	await vi.dynamicImportSettled();
-	await flushPromises();
+	await lazyComponentsRendered();
 }
 
 function lastOptions(): any {
@@ -48,7 +42,6 @@ describe( 'useSortable', () => {
 		const containerRef = ref<HTMLElement | null>( container );
 
 		await mountComposable( containerRef, { handle: '.handle', onReorder: vi.fn() } );
-		await flushPromises();
 
 		expect( mockCreate ).toHaveBeenCalledWith( container, expect.objectContaining( {
 			handle: '.handle',
@@ -287,7 +280,7 @@ describe( 'useSortable', () => {
 				return () => null;
 			},
 		} );
-		await sortableAttached();
+		await lazyComponentsRendered();
 
 		expect( sortableLoaded ).not.toHaveBeenCalled();
 	} );
@@ -313,9 +306,38 @@ describe( 'useSortable', () => {
 		containerRef.value = null;
 		await nextTick();
 		loading.resolve();
-		await sortableAttached();
+		await lazyComponentsRendered();
 
 		expect( mockCreate ).not.toHaveBeenCalled();
+	} );
+
+	it( 'makes a container that went away and came back while SortableJS loaded sortable once', async () => {
+		const loading = deferred<void>();
+		vi.resetModules();
+		vi.doMock( 'sortablejs', async () => {
+			await loading.promise;
+			return { default: { create: mockCreate } };
+		} );
+		onTestFinished( () => vi.doUnmock( 'sortablejs' ) );
+		const { useSortable: freshUseSortable } = await import( '@/composables/useSortable' );
+		const container = document.createElement( 'ul' );
+		const containerRef = ref<HTMLElement | null>( container );
+		mount( {
+			setup() {
+				freshUseSortable( containerRef, {} );
+				return () => null;
+			},
+		} );
+		await nextTick();
+
+		containerRef.value = null;
+		await nextTick();
+		containerRef.value = container;
+		await nextTick();
+		loading.resolve();
+		await lazyComponentsRendered();
+
+		expect( mockCreate ).toHaveBeenCalledTimes( 1 );
 	} );
 
 } );
