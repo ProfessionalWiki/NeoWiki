@@ -14,7 +14,7 @@ import { newNumberProperty, type NumberProperty } from '@/domain/propertyTypes/N
 import { DateType, newDateProperty } from '@/domain/propertyTypes/Date';
 import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import { NeoWikiExtension } from '@/NeoWikiExtension';
-import { registerBuiltInEditors } from '../../NeoWikiTestServices.ts';
+import { registerBuiltInEditingComponents } from '../../NeoWikiTestServices.ts';
 import { Service } from '@/NeoWikiServices';
 import { newFrontendRegistrar } from '../../presentation/newFrontendRegistrar';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
@@ -89,7 +89,7 @@ describe( 'PropertyDefinitionEditor', () => {
 
 		// A registry of its own, since registering EDTF date in the shared one would offer it to every other test.
 		const componentRegistry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
-		registerBuiltInEditors( componentRegistry );
+		registerBuiltInEditingComponents( componentRegistry );
 		registerEnabledPropertyTypes(
 			newFrontendRegistrar( { components: componentRegistry } ),
 			OPTIONAL_PROPERTY_TYPES,

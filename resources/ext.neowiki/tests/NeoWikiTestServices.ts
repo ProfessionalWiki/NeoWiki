@@ -12,9 +12,10 @@ import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
 
 /**
- * As once ext.neowiki.editing and ext.neowiki.pages have loaded, whose entries register NeoWiki's own editors.
+ * As once ext.neowiki.editing and ext.neowiki.pages have loaded, whose entries register NeoWiki's own editing
+ * components.
  */
-export function registerBuiltInEditors( registry: TypeSpecificComponentRegistry ): void {
+export function registerBuiltInEditingComponents( registry: TypeSpecificComponentRegistry ): void {
 	registerBuiltInInputs( registry );
 	registerBuiltInAttributesEditors( registry );
 }
@@ -23,7 +24,7 @@ export class NeoWikiTestServices extends NeoWikiServices {
 
 	public static getServices(): Record<string, unknown> {
 		const neoWiki = NeoWikiExtension.getInstance();
-		registerBuiltInEditors( neoWiki.getTypeSpecificComponentRegistry() );
+		registerBuiltInEditingComponents( neoWiki.getTypeSpecificComponentRegistry() );
 
 		return {
 			[ Service.ComponentRegistry ]: neoWiki.getTypeSpecificComponentRegistry(),

@@ -95,7 +95,7 @@ it( 'creates a relation property definition with defaults', () => {
 	expect( property.multiple ).toBe( false );
 } );
 
-// What switching a property's type to Relation hands the editors of the new type.
+// What switching a property's type to Relation hands the editing components of the new type.
 it( 'creates a relation property definition without target schemas from JSON naming none', () => {
 	const property = serializer.propertyDefinitionFromJson( 'test', { type: 'relation' } ) as RelationProperty;
 

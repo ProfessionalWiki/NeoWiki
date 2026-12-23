@@ -20,16 +20,16 @@ import BooleanAttributesEditor from '@/components/SchemaEditor/Property/BooleanA
 import NumberDisplayAttributesEditor from '@/components/DisplayAttributes/NumberDisplayAttributesEditor.vue';
 
 export function registerBuiltInAttributesEditors( registry: TypeSpecificComponentRegistry ): void {
-	registry.registerEditors( TextType.typeName, { attributesEditor: TextAttributesEditor } );
-	registry.registerEditors( UrlType.typeName, { attributesEditor: UrlAttributesEditor } );
-	registry.registerEditors( NumberType.typeName, {
+	registry.registerEditingComponents( TextType.typeName, { attributesEditor: TextAttributesEditor } );
+	registry.registerEditingComponents( UrlType.typeName, { attributesEditor: UrlAttributesEditor } );
+	registry.registerEditingComponents( NumberType.typeName, {
 		attributesEditor: NumberAttributesEditor,
 		displayAttributesEditor: NumberDisplayAttributesEditor,
 	} );
-	registry.registerEditors( SelectType.typeName, { attributesEditor: SelectAttributesEditor } );
-	registry.registerEditors( RelationType.typeName, { attributesEditor: RelationAttributesEditor } );
-	registry.registerEditors( DateTimeType.typeName, { attributesEditor: DateTimeAttributesEditor } );
-	registry.registerEditors( DateType.typeName, { attributesEditor: DateAttributesEditor } );
-	registry.registerEditors( MonolingualTextType.typeName, { attributesEditor: MonolingualTextAttributesEditor } );
-	registry.registerEditors( BooleanType.typeName, { attributesEditor: BooleanAttributesEditor } );
+	registry.registerEditingComponents( SelectType.typeName, { attributesEditor: SelectAttributesEditor } );
+	registry.registerEditingComponents( RelationType.typeName, { attributesEditor: RelationAttributesEditor } );
+	registry.registerEditingComponents( DateTimeType.typeName, { attributesEditor: DateTimeAttributesEditor } );
+	registry.registerEditingComponents( DateType.typeName, { attributesEditor: DateAttributesEditor } );
+	registry.registerEditingComponents( MonolingualTextType.typeName, { attributesEditor: MonolingualTextAttributesEditor } );
+	registry.registerEditingComponents( BooleanType.typeName, { attributesEditor: BooleanAttributesEditor } );
 }
