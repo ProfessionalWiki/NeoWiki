@@ -197,6 +197,7 @@
 	"neowiki-field-dependent-subject-has-label": "A Dependent Subject cannot have a label.",
 	"neowiki-field-dependent-subject-without-host": "A Dependent Subject needs a Host Subject on its page that points to it.",
 	"neowiki-select-placeholder": "Select an option",
+	"neowiki-select-not-set": "(not set)",
 	"neowiki-select-no-results": "No matching options.",
 	"neowiki-select-unknown-option": "(unknown option)",
 

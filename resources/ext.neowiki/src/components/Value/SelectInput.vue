@@ -88,12 +88,15 @@ const offeredOptions = computed( (): SelectOption[] =>
 	props.property.options.filter( ( option ) => option.label.trim() !== '' )
 );
 
-const singleMenuItems = computed( (): MenuItemData[] =>
-	offeredOptions.value.map( ( option ) => ( {
+const NO_OPTION = '';
+
+const singleMenuItems = computed( (): MenuItemData[] => [
+	...( props.property.required ? [] : [ { value: NO_OPTION, label: mw.message( 'neowiki-select-not-set' ).text() } ] ),
+	...offeredOptions.value.map( ( option ) => ( {
 		value: option.id,
 		label: option.label
 	} ) )
-);
+] );
 
 function partsFromValue( value: Value | undefined ): string[] {
 	if ( value && value.type === ValueType.String ) {
@@ -119,9 +122,8 @@ const shownChips = computed( (): ChipInputItem[] => chips.value.map( ( chip ) =>
 const inputValue = ref<string | number>( '' );
 const menuItems = ref<MenuItemData[]>( [] );
 
-const singleSelectedValue = computed( () =>
-	selection.value.length > 0 ? selection.value[ 0 ] : ''
-);
+// Null rather than NO_OPTION, so that an empty field shows its placeholder.
+const singleSelectedValue = computed( (): string | null => selection.value[ 0 ] ?? null );
 
 function getFilteredOptions(): MenuItemData[] {
 	const query = String( inputValue.value ).toLowerCase();
@@ -132,7 +134,7 @@ function getFilteredOptions(): MenuItemData[] {
 }
 
 function onSingleSelect( selected: string ): void {
-	selection.value = selected ? [ selected ] : [];
+	selection.value = selected === NO_OPTION ? [] : [ selected ];
 	emit( 'update:modelValue', selection.value.length > 0 ?
 		newStringValue( selection.value ) : undefined );
 	emitClears( 'all' );

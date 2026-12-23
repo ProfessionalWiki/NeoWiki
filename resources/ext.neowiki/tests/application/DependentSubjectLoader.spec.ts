@@ -3,11 +3,12 @@ import { DependentSubjectLoader } from '@/application/DependentSubjectLoader.ts'
 import { InMemorySchemaLookup } from '@/application/SchemaLookup.ts';
 import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
 import { newRelationProperty, RelationType } from '@/domain/propertyTypes/Relation.ts';
+import { newTextProperty } from '@/domain/propertyTypes/Text.ts';
 import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { PropertyName } from '@/domain/PropertyDefinition.ts';
 import { Statement } from '@/domain/Statement.ts';
 import { StatementList } from '@/domain/StatementList.ts';
-import { newRelation, RelationValue } from '@/domain/Value.ts';
+import { newRelation, newStringValue, RelationValue, type StringValue } from '@/domain/Value.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import type { Schema } from '@/domain/Schema.ts';
 import type { Subject } from '@/domain/Subject.ts';
@@ -33,6 +34,16 @@ function schemaOf( name: string, subjectsAreDependent: boolean, ...relations: Re
 		title: name,
 		subjectsAreDependent,
 		properties: new PropertyDefinitionList( relations.map( ( relation ) => newRelationProperty( relation ) ) ),
+	} );
+}
+
+function schemaWithInitialValue( name: string, subjectsAreDependent: boolean, propertyName: string, initialValue: string ): Schema {
+	return newSchema( {
+		title: name,
+		subjectsAreDependent,
+		properties: new PropertyDefinitionList( [
+			newTextProperty( { name: propertyName, default: newStringValue( initialValue ) } ),
+		] ),
 	} );
 }
 
@@ -148,6 +159,12 @@ function targetIdsOf( subject: Subject, propertyName: string ): string[] {
 	const value = subject.getStatements().has( name ) ? subject.getStatements().get( name ).value : undefined;
 
 	return value instanceof RelationValue ? value.relations.map( ( relation ) => relation.target.text ) : [];
+}
+
+function textOf( subject: Subject, propertyName: string ): string[] {
+	const name = new PropertyName( propertyName );
+
+	return subject.getStatements().has( name ) ? ( subject.getStatements().get( name ).value as StringValue ).parts : [];
 }
 
 describe( 'DependentSubjectLoader', () => {
@@ -319,6 +336,39 @@ describe( 'DependentSubjectLoader', () => {
 			expect( started.dependentSubjects.subjects ).toEqual( [] );
 		} );
 
+		it( 'starts the Subject with the initial values of its Schema', async () => {
+			const artworkSchema = schemaWithInitialValue( 'Artwork', false, 'Condition', 'Good' );
+
+			const started = await newLoader().startFor( subjectOf( HOST_ID, 'Artwork', HOST_PAGE ), artworkSchema, new Map() );
+
+			expect( textOf( started.subject, 'Condition' ) ).toEqual( [ 'Good' ] );
+		} );
+
+		it( 'keeps a value the Subject already holds over the initial value', async () => {
+			const artworkSchema = schemaWithInitialValue( 'Artwork', false, 'Condition', 'Good' );
+			const host = subjectOf( HOST_ID, 'Artwork', HOST_PAGE ).withStatements( new StatementList( [
+				new Statement( new PropertyName( 'Condition' ), 'text', newStringValue( 'Poor' ) ),
+			] ) );
+
+			const started = await newLoader().startFor( host, artworkSchema, new Map() );
+
+			expect( textOf( started.subject, 'Condition' ) ).toEqual( [ 'Poor' ] );
+		} );
+
+		it( 'starts a required property with a new Dependent Subject over an initial value left from an earlier target Schema', async () => {
+			const schema = schemaOf( 'Person', false, {
+				name: 'Birth',
+				targetSchemas: [ 'Birth' ],
+				required: true,
+				default: new RelationValue( [ newRelation( undefined, BIRTH_ID ) ] ),
+			} );
+
+			const started = await newLoader( [], [ schema, ...schemasBesidePerson ] )
+				.startFor( subjectOf( HOST_ID, 'Person', HOST_PAGE ), schema, new Map() );
+
+			expect( targetIdsOf( started.subject, 'Birth' ) ).toEqual( [ FIRST_MINTED_ID ] );
+		} );
+
 		it( 'starts nothing where the Subject already holds a value', async () => {
 			const host = subjectOf( HOST_ID, 'Person', HOST_PAGE, { Birth: BIRTH_ID } );
 
@@ -364,6 +414,14 @@ describe( 'DependentSubjectLoader', () => {
 			expect( birth.getId().text ).toBe( FIRST_MINTED_ID );
 			expect( birth.getLabel() ).toBeNull();
 			expect( targetIdsOf( birth, 'Record' ) ).toEqual( [ record.getId().text ] );
+		} );
+
+		it( 'starts it with the initial values of its Schema', async () => {
+			const schema = schemaWithInitialValue( 'Birth', true, 'Certainty', 'Attested' );
+
+			const [ birth ] = await newLoader().newDependentSubject( schema, HOST_PAGE, new Map( [ [ 'Birth', schema ] ] ) );
+
+			expect( textOf( birth, 'Certainty' ) ).toEqual( [ 'Attested' ] );
 		} );
 
 	} );

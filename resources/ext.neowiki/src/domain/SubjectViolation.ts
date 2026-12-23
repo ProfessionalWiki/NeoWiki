@@ -42,8 +42,7 @@ export function blocksSaving( violation: SubjectViolation, validationEnforced: b
 }
 
 /**
- * Codes for violations that fire only because a field has not been filled in yet. They are the
- * only violations that can occur on a field the user has not touched.
+ * Codes for violations that fire only because a field has not been filled in yet.
  */
 const MISSING_VALUE_CODES: ReadonlySet<string> = new Set( [ 'required' ] );
 
@@ -52,12 +51,11 @@ const RELATION_TARGET_NOT_FOUND = 'relation-target-not-found';
 
 /**
  * Withholds "you have not filled this in yet" violations from the live dry-run
- * while *creating* a subject: every field starts empty and the user is on their
- * way to filling them in, so flagging them mid-creation nags about a mistake
+ * while *creating* a subject: the user is still on their way to filling in the
+ * empty fields, so flagging them mid-creation nags about a mistake
  * not yet made. Editing an existing subject surfaces them normally — there an
  * empty required field is a real gap, not a field still being filled in. Every
- * other violation needs a value to occur, so the field was necessarily touched;
- * those always show live.
+ * other violation needs a value to occur, typed or initial; those always show live.
  */
 export function withoutMissingValueViolations(
 	violations: readonly SubjectViolation[],

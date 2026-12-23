@@ -119,6 +119,16 @@ export class Schema {
 	}
 
 	/**
+	 * Those whose property the Schema declares with the type they were written as.
+	 */
+	public readableStatements( existing: StatementList ): StatementList {
+		return new StatementList( [ ...existing ].filter( ( statement ) =>
+			this.properties.has( statement.propertyName ) &&
+			this.properties.get( statement.propertyName ).type === statement.propertyType,
+		) );
+	}
+
+	/**
 	 * The edited statements, then those of `existing` whose property the Schema does not declare, which a form
 	 * built from statementsFrom() leaves out.
 	 */
