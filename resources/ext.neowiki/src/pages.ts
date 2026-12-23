@@ -1,22 +1,208 @@
-// The build's entry for ext.neowiki.pages: NeoWiki's own pages, such as its special pages, Schema and Layout pages and
-// the Data tab, and the Schema and Layout editors they open. It exports what ext.neowiki and ext.neowiki.editing import
-// from it lazily, which is no API for other extensions, and runs before any of them renders.
+// The build's entry for ext.neowiki.pages: NeoWiki's own pages, such as Special:Schemas, Schema and Layout pages and
+// the Data tab, and the Schema and Layout editors they open. It runs before any of them renders; its exports are no API
+// for other extensions.
+import { createMwApp } from 'vue';
+import { mountNeoWikiApp, onUiStart, registerSubjectCreatorClickHandler } from '@/neowiki';
+import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { registerBuiltInAttributesEditors } from '@/presentation/builtInAttributesEditors.ts';
+import type { SchemaName } from '@/domain/Schema.ts';
+import type { LayoutName } from '@/domain/Layout.ts';
+import { SchemaDeserializer } from '@/persistence/SchemaDeserializer.ts';
+import { LayoutDeserializer } from '@/persistence/LayoutDeserializer.ts';
+import { MediaWikiPageSaver } from '@/persistence/MediaWikiPageSaver.ts';
+import type { ConfigEditorJsConfig } from '@/components/ConfigEditor/configEditing.ts';
+import SchemaDisplay from '@/components/SchemaDisplay/SchemaDisplay.vue';
+import LayoutDisplay from '@/components/LayoutDisplay/LayoutDisplay.vue';
+import SchemasPage from '@/components/SchemasPage/SchemasPage.vue';
+import SubjectsPage from '@/components/SubjectsPage/SubjectsPage.vue';
+import LayoutsPage from '@/components/LayoutsPage/LayoutsPage.vue';
+import MappingsPage from '@/components/MappingsPage/MappingsPage.vue';
+import SubjectsManagerPage from '@/components/SubjectsManager/SubjectsManagerPage.vue';
+import CreateSubjectPage from '@/components/CreateSubjectPage/CreateSubjectPage.vue';
+import OverviewPage from '@/components/OverviewPage/OverviewPage.vue';
+import ConfigEditor from '@/components/ConfigEditor/ConfigEditor.vue';
 
-export { default as SchemaDisplay } from '@/components/SchemaDisplay/SchemaDisplay.vue';
-export { default as LayoutDisplay } from '@/components/LayoutDisplay/LayoutDisplay.vue';
-export { default as SchemasPage } from '@/components/SchemasPage/SchemasPage.vue';
-export { default as SubjectsPage } from '@/components/SubjectsPage/SubjectsPage.vue';
-export { default as LayoutsPage } from '@/components/LayoutsPage/LayoutsPage.vue';
-export { default as MappingsPage } from '@/components/MappingsPage/MappingsPage.vue';
-export { default as SubjectsManagerPage } from '@/components/SubjectsManager/SubjectsManagerPage.vue';
-export { default as CreateSubjectPage } from '@/components/CreateSubjectPage/CreateSubjectPage.vue';
-export { default as OverviewPage } from '@/components/OverviewPage/OverviewPage.vue';
-export { default as ConfigEditor } from '@/components/ConfigEditor/ConfigEditor.vue';
 export { default as SchemaEditorDialog } from '@/components/SchemaEditor/SchemaEditorDialog.vue';
 export { default as SchemaCreatorDialog } from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
 // useSortable loads it for the lists these pages and editors sort.
 export { default as Sortable } from 'sortablejs';
 
+async function initializeSchemaView(): Promise<void> {
+	const viewSchema = document.querySelector( '#ext-neowiki-view-schema' );
+
+	if ( viewSchema !== null ) {
+		const ext = NeoWikiExtension.getInstance();
+
+		const revisionId = mw.config.get( 'wgRevisionId' );
+		const schemaName = mw.config.get( 'wgTitle' ) as SchemaName;
+
+		const restApiUrl = ext.getMediaWiki().util.wikiScript( 'rest' );
+		const response = await ext.newHttpClient().get( `${ restApiUrl }/v1/revision/${ revisionId }` );
+
+		if ( !response.ok ) {
+			throw new Error( 'Error fetching schema revision' );
+		}
+
+		const data = await response.json();
+		const schemaJson = JSON.parse( data.source );
+
+		if ( schemaJson.propertyDefinitions === undefined ) {
+			throw new Error( 'Schema propertyDefinitions is undefined' );
+		}
+
+		const schema = new SchemaDeserializer().deserialize( schemaName, schemaJson );
+
+		const app = createMwApp( SchemaDisplay, { schema } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, viewSchema );
+	}
+}
+
+function initializeSchemasPage(): void {
+	const schemasPage = document.getElementById( 'ext-neowiki-schemas' );
+
+	if ( schemasPage !== null ) {
+		const app = createMwApp( SchemasPage, { notices: NeoWikiExtension.getInstance().getSchemasNotices() } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, schemasPage );
+	}
+}
+
+function initializeSubjectsPage(): void {
+	const subjectsPage = document.getElementById( 'ext-neowiki-subjects' );
+
+	if ( subjectsPage !== null ) {
+		const initialSchema = subjectsPage.dataset.mwNeowikiSchema ?? null;
+
+		const app = createMwApp( SubjectsPage, { initialSchema } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, subjectsPage );
+	}
+}
+
+async function initializeLayoutView(): Promise<void> {
+	const viewLayout = document.querySelector( '#ext-neowiki-view-layout' );
+
+	if ( viewLayout !== null ) {
+		const ext = NeoWikiExtension.getInstance();
+
+		const revisionId = mw.config.get( 'wgRevisionId' );
+		const layoutName = mw.config.get( 'wgTitle' ) as LayoutName;
+
+		const restApiUrl = ext.getMediaWiki().util.wikiScript( 'rest' );
+		const response = await ext.newHttpClient().get( `${ restApiUrl }/v1/revision/${ revisionId }` );
+
+		if ( !response.ok ) {
+			throw new Error( 'Error fetching layout revision' );
+		}
+
+		const data = await response.json();
+		const layoutJson = JSON.parse( data.source );
+
+		const layout = new LayoutDeserializer().deserialize( layoutName, layoutJson );
+
+		const app = createMwApp( LayoutDisplay, { layout } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, viewLayout );
+	}
+}
+
+function initializeLayoutsPage(): void {
+	const layoutsPage = document.getElementById( 'ext-neowiki-layouts' );
+
+	if ( layoutsPage !== null ) {
+		const app = createMwApp( LayoutsPage );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, layoutsPage );
+	}
+}
+
+function initializeMappingsPage(): void {
+	const mappingsPage = document.getElementById( 'ext-neowiki-mappings' );
+
+	if ( mappingsPage !== null ) {
+		const app = createMwApp( MappingsPage );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, mappingsPage );
+	}
+}
+
+function initializeSubjectsManagerPage(): void {
+	const subjectsManager = document.getElementById( 'ext-neowiki-manage-subjects' );
+
+	if ( subjectsManager !== null ) {
+		const app = createMwApp( SubjectsManagerPage );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, subjectsManager );
+		registerSubjectCreatorClickHandler( NeoWikiExtension.getInstance().getPinia() );
+	}
+}
+
+function initializeCreateSubjectPage(): void {
+	const createSubjectPage = document.getElementById( 'ext-neowiki-create-subject' );
+
+	if ( createSubjectPage !== null ) {
+		const schemaName = createSubjectPage.dataset.mwNeowikiSchema;
+
+		const app = createMwApp( CreateSubjectPage, { schemaName } );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, createSubjectPage );
+	}
+}
+
+function initializeOverviewPage(): void {
+	const overviewPage = document.getElementById( 'ext-neowiki-overview' );
+
+	if ( overviewPage !== null ) {
+		const canManageGraphStores = overviewPage.dataset.mwNeowikiCanManageGraphStores === 'true';
+		const canEditConfiguration = overviewPage.dataset.mwNeowikiCanEditConfiguration === 'true';
+		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
+		const extensionLinks = JSON.parse( overviewPage.dataset.mwNeowikiExtensionLinks ?? '[]' );
+		const ext = NeoWikiExtension.getInstance();
+
+		const app = createMwApp( OverviewPage, {
+			canManageGraphStores,
+			canEditConfiguration,
+			wikiHasSubjects,
+			extensionLinks,
+			notices: ext.getOverviewNotices(),
+			cardStatuses: ext.getOverviewCardStatuses(),
+		} );
+		app.use( NeoWikiServices );
+		mountNeoWikiApp( app, overviewPage );
+	}
+}
+
+function initializeConfigEditor(): void {
+	const configEditor = document.getElementById( 'ext-neowiki-config-editor' );
+
+	if ( configEditor === null ) {
+		return;
+	}
+
+	const config = mw.config.get( 'wgNeoWikiConfigEditor' ) as ConfigEditorJsConfig;
+	const app = createMwApp( ConfigEditor, {
+		...config,
+		canEdit: mw.config.get( 'wgIsProbablyEditable' ) === true,
+		pageName: mw.config.get( 'wgPageName' ),
+		pageSaver: new MediaWikiPageSaver( NeoWikiExtension.getInstance().getMediaWiki() ),
+	} );
+	mountNeoWikiApp( app, configEditor );
+}
+
 registerBuiltInAttributesEditors( NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry() );
+
+// One onUiStart each, so that one that throws leaves the others running.
+[
+	initializeSchemaView,
+	initializeLayoutView,
+	initializeSchemasPage,
+	initializeSubjectsPage,
+	initializeLayoutsPage,
+	initializeMappingsPage,
+	initializeSubjectsManagerPage,
+	initializeCreateSubjectPage,
+	initializeOverviewPage,
+	initializeConfigEditor,
+].forEach( ( initialize ) => onUiStart( initialize ) );

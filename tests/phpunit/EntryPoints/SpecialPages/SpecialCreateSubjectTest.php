@@ -32,6 +32,12 @@ class SpecialCreateSubjectTest extends SpecialPageTestBase {
 		$this->assertStringNotContainsString( 'data-mw-neowiki-schema', $output );
 	}
 
+	public function testLoadsTheFrontendModule(): void {
+		$output = $this->outputOf( $this->newSpecialPage(), $this->getTestUser()->getUser() );
+
+		$this->assertContains( 'ext.neowiki.pages', $output->getModules() );
+	}
+
 	public function testTheHelpLinkLeadsToTheDocs(): void {
 		$output = $this->outputOf( $this->newSpecialPage(), $this->getTestUser()->getUser() );
 

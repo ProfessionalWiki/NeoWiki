@@ -52,6 +52,12 @@ class SubjectsActionTest extends NeoWikiIntegrationTestCase {
 		$this->assertTrue( SubjectsAction::isEligibleTitle( $title ) );
 	}
 
+	public function testLoadsTheFrontendModule(): void {
+		$out = $this->runOnView( 'SubjectsActionTest modules', $this->getTestSysop()->getAuthority() );
+
+		$this->assertContains( 'ext.neowiki.pages', $out->getModules() );
+	}
+
 	public function testExposesThatTheViewerMayEditTheSubjects(): void {
 		$out = $this->runOnView( 'SubjectsActionTest editable', $this->getTestSysop()->getAuthority() );
 
