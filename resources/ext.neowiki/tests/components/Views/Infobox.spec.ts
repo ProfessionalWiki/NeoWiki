@@ -81,6 +81,8 @@ describe( 'Infobox', () => {
 				$i18n,
 			},
 			plugins: [ pinia ],
+			// What the Infobox hands its editor is what matters here; the editor itself reads and validates on its own.
+			stubs: { LazySubjectEditorDialog: false, SubjectEditorDialog: true },
 			provide: {
 				[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
 				[ Service.SchemaPermissionHints ]: NeoWikiExtension.getInstance().newSchemaPermissionHints(),
