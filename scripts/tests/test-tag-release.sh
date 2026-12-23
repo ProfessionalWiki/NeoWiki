@@ -126,6 +126,11 @@ cat > "$TEMPLATE/clone/extension-model-bundles.json" <<JSON
 	"ext.neowiki.modelBundles": { "packageFiles": [ "$BUNDLE_DIR/ext.neowiki.modelBundles.js" ], "styles": [ "$BUNDLE_DIR/ext.neowiki.modelBundles.css" ] }
 } }
 JSON
+# Another extension's files in a subdirectory, whose path starts as the extension files' names do.
+mkdir -p "$TEMPLATE/clone/extensions/Other"
+cat > "$TEMPLATE/clone/extensions/Other/extension.json" <<JSON
+{ "ResourceModules": { "ext.other": { "packageFiles": [ "$BUNDLE_DIR/ext.other.js" ] } } }
+JSON
 echo first > "$TEMPLATE/clone/README.md"
 git -C "$TEMPLATE/clone" add -A
 git -C "$TEMPLATE/clone" commit -q -m first
