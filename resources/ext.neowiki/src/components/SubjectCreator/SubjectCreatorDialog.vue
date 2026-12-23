@@ -215,7 +215,7 @@
 	<!-- Mounted only while open, as the confirmations are: Codex stacks dialogs in mount order, and
 		the Schema step it stands in front of is mounted afresh each time the creator starts over. The
 		Schema's Subjects are standalone, as the Subject being created has no Host Subject. -->
-	<SchemaCreatorDialog
+	<LazySchemaCreatorDialog
 		v-if="newSchemaName !== null"
 		:open="true"
 		:initial-name="newSchemaName"
@@ -227,7 +227,8 @@
 
 <script setup lang="ts">
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
-import { ref, shallowRef, computed, watch, nextTick, onMounted } from 'vue';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { ref, shallowRef, computed, watch, nextTick, onMounted, defineAsyncComponent } from 'vue';
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxMessage, CdxRadio } from '@wikimedia/codex';
 import { cdxIconArrowPrevious } from '@wikimedia/codex-icons';
 import DialogHeader from '@/components/common/DialogHeader.vue';
@@ -244,7 +245,6 @@ import type { SubjectId } from '@/domain/SubjectId.ts';
 import type { SubjectRepository } from '@/domain/SubjectRepository.ts';
 import { subjectDisplayName } from '@/presentation/subjectDisplayName.ts';
 import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
-import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
 import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog.vue';
 import PagePicker from '@/components/common/PagePicker.vue';
@@ -310,6 +310,10 @@ const schemaLookupRef = ref<any | null>( null );
 
 // The name the Schema creator stacked on the Schema step opened with, null while it is closed.
 const newSchemaName = ref<string | null>( null );
+// Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
+const LazySchemaCreatorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' ) )
+);
 
 /**
  * The Subject being created, as the editor dialog holds it: an id of its own, so the panes and the
@@ -763,6 +767,7 @@ async function onSchemaSelected( schemaName: string ): Promise<void> {
 	}
 
 	schemaChosenOnStep.value = true;
+	newSchemaName.value = null;
 	markChanged();
 	await loadSchema( schemaName );
 }
@@ -1093,6 +1098,7 @@ async function pinInitialSchema(): Promise<void> {
 
 function resetForm(): void {
 	requestSequence++;
+	newSchemaName.value = null;
 	loadedSchema.value = null;
 	rootSubject.value = null;
 	writtenRoot.value = null;

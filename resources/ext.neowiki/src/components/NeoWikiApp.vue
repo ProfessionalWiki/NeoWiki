@@ -27,8 +27,6 @@
 			:relation-target="subjectStore.subjectCreatorTarget"
 		/>
 	</teleport>
-
-	<EditorOpeningBar />
 </template>
 
 <script setup lang="ts">
@@ -46,7 +44,6 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { canEditSubjectOnItsPage } from '@/presentation/subjectEditPermission.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
-import EditorOpeningBar from '@/components/common/EditorOpeningBar.vue';
 
 /** A View placeholder on the page, before its Subject is known. */
 interface View {

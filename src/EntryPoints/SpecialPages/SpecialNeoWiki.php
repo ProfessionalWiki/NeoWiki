@@ -25,7 +25,7 @@ class SpecialNeoWiki extends SpecialPage {
 		parent::execute( $subPage );
 		$this->addHelpLink( DocumentationUrl::GettingStarted->value, true );
 
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $this->getOutput(), $this->getSkin() );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 
 		$attributes = [ 'id' => 'ext-neowiki-overview' ];
 

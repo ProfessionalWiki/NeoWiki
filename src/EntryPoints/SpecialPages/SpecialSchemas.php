@@ -22,7 +22,7 @@ class SpecialSchemas extends SpecialPage {
 		parent::execute( $subPage );
 		$this->addHelpLink( DocumentationUrl::CreatingSchemas->value, true );
 
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $this->getOutput(), $this->getSkin() );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 		$this->getOutput()->addHTML( '<div id="ext-neowiki-schemas"></div>' );
 	}
 

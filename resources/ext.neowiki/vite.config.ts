@@ -6,12 +6,14 @@ import { resourceLoaderModules } from './resourceLoaderModules';
 
 const READING_MODULE = 'ext.neowiki';
 const EDITING_MODULE = 'ext.neowiki.editing';
+const PAGES_MODULE = 'ext.neowiki.pages';
 const MODEL_BUNDLES_MODULE = 'ext.neowiki.modelBundles';
 
 // Named after the ResourceLoader modules they build, each depending on those before it.
 const entries: Record<string, string> = {
 	[ READING_MODULE ]: 'src/public-api.ts',
 	[ EDITING_MODULE ]: 'src/editing.ts',
+	[ PAGES_MODULE ]: 'src/pages.ts',
 	[ MODEL_BUNDLES_MODULE ]: 'modelBundles/src/modelBundles.ts',
 };
 

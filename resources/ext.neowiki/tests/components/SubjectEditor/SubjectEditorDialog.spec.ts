@@ -33,7 +33,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { createI18nMock, installEscapeLayers, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -327,10 +327,11 @@ describe( 'SubjectEditorDialog', () => {
 
 	it( 'follows a schema saved through the nested schema editor', async () => {
 		const wrapper = mountComponent(
-			false, { SubjectEditor: SubjectEditorStub, SchemaEditorDialog: true }, undefined,
+			true, { SubjectEditor: SubjectEditorStub, SchemaEditorDialog: true }, undefined,
 			schemaWithProperty( 'name' ),
 		);
 		await flushPromises();
+		await openSchemaEditor( wrapper );
 
 		wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'saved', schemaWithProperty( 'nickname' ) );
 		await flushPromises();
@@ -364,7 +365,7 @@ describe( 'SubjectEditorDialog', () => {
 		await flushPromises();
 
 		expect( event.defaultPrevented ).toBe( false );
-		expect( wrapper.findComponent( SchemaEditorDialog ).props( 'open' ) ).toBe( false );
+		expect( schemaEditorOpen( wrapper ) ).toBe( false );
 	} );
 
 	it( 'leaves a modified click to the browser, so the Schema page stays reachable', async () => {
@@ -377,7 +378,50 @@ describe( 'SubjectEditorDialog', () => {
 		await flushPromises();
 
 		expect( event.defaultPrevented ).toBe( false );
-		expect( wrapper.findComponent( SchemaEditorDialog ).props( 'open' ) ).toBe( false );
+		expect( schemaEditorOpen( wrapper ) ).toBe( false );
+	} );
+
+	it( 'renders no Schema editor before the schema badge first opens it', async () => {
+		const wrapper = mountComponent( true, {} );
+		await flushPromises();
+
+		expect( wrapper.findComponent( SchemaEditorDialog ).exists() ).toBe( false );
+	} );
+
+	// The opening is what shows the reload message for a failed load, and keeps other editors waiting.
+	it( 'keeps the editor opening while the Schema editor\'s code loads', async () => {
+		const wrapper = mountComponent( true, {} );
+		await flushPromises();
+
+		clickSchemaBadge( wrapper );
+		await nextTick();
+		const whileLoading = editorOpening.inProgress.value;
+		await lazyComponentsRendered();
+
+		expect( whileLoading ).toBe( true );
+		expect( editorOpening.inProgress.value ).toBe( false );
+	} );
+
+	it( 'keeps the Schema editor mounted once it closes, so that it fades out', async () => {
+		const wrapper = mountComponent( true, {} );
+		await flushPromises();
+		await openSchemaEditor( wrapper );
+
+		wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'update:open', false );
+		await flushPromises();
+
+		expect( wrapper.findComponent( SchemaEditorDialog ).exists() ).toBe( true );
+	} );
+
+	it( 'opens no Schema editor once its code arrives after the Subject editor closed', async () => {
+		const wrapper = mountComponent( true, {} );
+		await flushPromises();
+
+		clickSchemaBadge( wrapper );
+		await wrapper.setProps( { open: false } );
+		await lazyComponentsRendered();
+
+		expect( schemaEditorOpen( wrapper ) ).toBe( false );
 	} );
 
 	it( 'opens SchemaEditorDialog from the schema badge', async () => {
@@ -415,7 +459,7 @@ describe( 'SubjectEditorDialog', () => {
 		await flushPromises();
 
 		expect( event.defaultPrevented ).toBe( false );
-		expect( wrapper.findComponent( SchemaEditorDialog ).props( 'open' ) ).toBe( false );
+		expect( schemaEditorOpen( wrapper ) ).toBe( false );
 	} );
 
 	// The dialog holds unsaved edits for every open pane and nothing guards a navigation away
@@ -460,6 +504,21 @@ describe( 'SubjectEditorDialog', () => {
 
 	function schemaBadge( wrapper: VueWrapper ): Omit<DOMWrapper<Element>, 'exists'> {
 		return dialogHeader( wrapper ).get( 'a.ext-neowiki-schema-name' );
+	}
+
+	// The Schema editor renders from its first opening on.
+	function schemaEditorOpen( wrapper: VueWrapper ): boolean {
+		const schemaEditor = wrapper.findComponent( SchemaEditorDialog );
+		return schemaEditor.exists() && schemaEditor.props( 'open' ) === true;
+	}
+
+	function clickSchemaBadge( wrapper: VueWrapper ): void {
+		schemaBadge( wrapper ).element.dispatchEvent( new MouseEvent( 'click', { button: 0, bubbles: true, cancelable: true } ) );
+	}
+
+	async function openSchemaEditor( wrapper: VueWrapper ): Promise<void> {
+		clickSchemaBadge( wrapper );
+		await lazyComponentsRendered();
 	}
 
 	function schemaBesideTitle( wrapper: VueWrapper ): string {
@@ -1171,12 +1230,13 @@ describe( 'SubjectEditorDialog', () => {
 		} );
 
 		it( 'drops a violation the schema saved through the nested schema editor resolves', async () => {
-			useSubjectStore().validateSubjectUpdate = vi.fn()
-				.mockResolvedValueOnce( [ dryRunViolation ] )
-				.mockResolvedValue( [] );
+			const validate = vi.fn().mockResolvedValue( [ dryRunViolation ] );
+			useSubjectStore().validateSubjectUpdate = validate;
 			const wrapper = mountComponent( true, validationTestStubs );
 			await flushPromises();
 			expect( wrapper.findComponent( SubjectEditor ).props( 'serverViolations' ) ).toEqual( [ dryRunViolation ] );
+			await openSchemaEditor( wrapper );
+			validate.mockResolvedValue( [] );
 
 			wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'saved', schemaWithProperty( 'name' ) );
 			await flushPromises();
@@ -1185,12 +1245,13 @@ describe( 'SubjectEditorDialog', () => {
 		} );
 
 		it( 'surfaces a violation the schema saved through the nested schema editor introduces', async () => {
-			useSubjectStore().validateSubjectUpdate = vi.fn()
-				.mockResolvedValueOnce( [] )
-				.mockResolvedValue( [ dryRunViolation ] );
+			const validate = vi.fn().mockResolvedValue( [] );
+			useSubjectStore().validateSubjectUpdate = validate;
 			const wrapper = mountComponent( true, validationTestStubs );
 			await flushPromises();
 			expect( wrapper.findComponent( SubjectEditor ).props( 'serverViolations' ) ).toEqual( [] );
+			await openSchemaEditor( wrapper );
+			validate.mockResolvedValue( [ dryRunViolation ] );
 
 			wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'saved', schemaWithProperty( 'name' ) );
 			await flushPromises();
@@ -2361,7 +2422,18 @@ describe( 'SubjectEditorDialog', () => {
 					await flushPromises();
 
 					expect( event.defaultPrevented ).toBe( false );
-					expect( wrapper.findComponent( SchemaEditorDialog ).props( 'open' ) ).toBe( false );
+					expect( schemaEditorOpen( wrapper ) ).toBe( false );
+				} );
+
+				it( 'opens no Schema editor once its code arrives after a nested pane came on screen', async () => {
+					const { wrapper } = mountWithTargetRepos();
+					await flushPromises();
+
+					clickSchemaBadge( wrapper );
+					wrapper.findComponent( SubjectEditPane ).vm.$emit( 'edit-relation-target', new SubjectId( 's22222222222222' ) );
+					await lazyComponentsRendered();
+
+					expect( schemaEditorOpen( wrapper ) ).toBe( false );
 				} );
 
 				// The header is outside the form's inert part, so a host's actions there are handed the save's
@@ -3233,7 +3305,7 @@ describe( 'SubjectEditorDialog', () => {
 					rootSubject: relationRootSubject,
 				} );
 
-				wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'saved', mockSchema );
+				await wrapper.setProps( { schema: mockSchema } );
 				await flushPromises();
 
 				expect( wrapper.findAllComponents( SubjectEditPane ) ).toHaveLength( 2 );

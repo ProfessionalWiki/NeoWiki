@@ -11,6 +11,7 @@ import { resourceLoaderModules } from '../resourceLoaderModules';
 
 const READING = 'ext.neowiki';
 const EDITING = 'ext.neowiki.editing';
+const PAGES = 'ext.neowiki.pages';
 const LATER = 'ext.neowiki.later';
 const ENTRIES = { [ READING ]: 'reading.ts', [ EDITING ]: 'editing.ts' };
 
@@ -28,11 +29,9 @@ const SOURCES = {
 		import { store } from './store';
 		export function editorButton() { return CdxButton; }
 		export function count() { return store.count; }
-		export function openPart() { return import( './EditorPart' ); }
 	`,
-	'EditorPart.ts': 'export const part = 1;',
 	'store.ts': 'export const store = { count: 0 };',
-	'editing.ts': 'export {};',
+	'editing.ts': "export * from './Editor';",
 };
 
 interface BuiltModules {
@@ -97,11 +96,32 @@ function symlinkTo( directory: string ): string {
 
 let sharedBuild: Promise<BuiltModules> | undefined;
 let sharedBuildWithLaterEntry: Promise<BuiltModules> | undefined;
+let sharedBuildWithPages: Promise<BuiltModules> | undefined;
 
 // One build serves every test of SOURCES: building is the slow part, and each test runs the result afresh.
 function sourcesBuilt(): Promise<BuiltModules> {
 	sharedBuild ??= buildModules( SOURCES );
 	return sharedBuild;
+}
+
+// Reading code imports the editor and a page lazily, each held by a module of its own, and the editor imports the page
+// lazily too.
+function sourcesWithPagesBuilt(): Promise<BuiltModules> {
+	sharedBuildWithPages ??= buildModules(
+		{
+			...SOURCES,
+			'reading.ts': `${ SOURCES[ 'reading.ts' ] }
+				export function openPage() { return import( './Page' ).then( ( page ) => page.pageName() ); }
+			`,
+			'Editor.ts': `${ SOURCES[ 'Editor.ts' ] }
+				export function openPage() { return import( './Page' ).then( ( page ) => page.pageName() ); }
+			`,
+			'Page.ts': "import { store } from './store'; export function pageName() { return 'Page ' + store.count; }",
+			'pages.ts': "export * from './Page';",
+		},
+		{ entries: { ...ENTRIES, [ PAGES ]: 'pages.ts' } },
+	);
+	return sharedBuildWithPages;
 }
 
 function sourcesWithLaterEntryBuilt(): Promise<BuiltModules> {
@@ -113,10 +133,8 @@ function sourcesWithLaterEntryBuilt(): Promise<BuiltModules> {
 				import { laterOnly } from './laterOnly';
 				export function count() { return store.count + laterOnly; }
 				export function openEditor() { return import( './Editor' ).then( ( editor ) => editor.editorButton() ); }
-				export function openPart() { return import( './laterPart' ); }
 			`,
 			'laterOnly.ts': 'export const laterOnly = 0;',
-			'laterPart.ts': 'export const part = 1;',
 		},
 		{ entries: { ...ENTRIES, [ LATER ]: 'later.ts' } },
 	);
@@ -268,10 +286,36 @@ describe( 'resourceLoaderModules', () => {
 		await expect( resourceLoader.require( READING ).openEditor() ).rejects.toThrow( /reload/ );
 	} );
 
-	it( 'builds one module per entry, with what each module imports lazily only for itself', async () => {
-		const modules = await sourcesWithLaterEntryBuilt();
+	it( 'loads the module whose entry holds what reading code first imports lazily', async () => {
+		const resourceLoader = inResourceLoader( await sourcesWithPagesBuilt() );
 
-		expect( Object.keys( modules ).sort() ).toEqual( [ EDITING, LATER, READING ].sort() );
+		await resourceLoader.require( READING ).openPage();
+
+		expect( resourceLoader.loaded ).toEqual( [ READING, PAGES ] );
+	} );
+
+	it( 'loads the module whose entry holds what editor code imports lazily', async () => {
+		const resourceLoader = inResourceLoader( await sourcesWithPagesBuilt() );
+
+		await resourceLoader.require( EDITING ).openPage();
+
+		expect( resourceLoader.loaded ).toContain( PAGES );
+	} );
+
+	it( 'refuses reading code that imports lazily what no entry holds, naming it', async () => {
+		const sources = { ...SOURCES, 'editing.ts': 'export {};' };
+
+		await expect( buildModules( sources ) ).rejects.toThrow( /Editor\.ts/ );
+	} );
+
+	it( 'refuses editor code that imports lazily what no entry holds, naming it', async () => {
+		const sources = {
+			...SOURCES,
+			'Editor.ts': `${ SOURCES[ 'Editor.ts' ] } export function openPart() { return import( './EditorPart' ); }`,
+			'EditorPart.ts': 'export const part = 1;',
+		};
+
+		await expect( buildModules( sources ) ).rejects.toThrow( /EditorPart\.ts/ );
 	} );
 
 	it( 'builds a later entry into its own module, which requires only the modules holding what it imports', async () => {

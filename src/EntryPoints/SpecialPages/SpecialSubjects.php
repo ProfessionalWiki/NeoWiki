@@ -29,7 +29,7 @@ class SpecialSubjects extends SpecialPage {
 		$this->addHelpLink( DocumentationUrl::Subjects->value, true );
 
 		$out = $this->getOutput();
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $out, $this->getSkin() );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $out, $this->getSkin() );
 
 		$attributes = [ 'id' => 'ext-neowiki-subjects' ];
 

@@ -23,7 +23,6 @@ describe( 'NeoWikiExtension registry caching', () => {
 		expect( registry.getLabel( MonolingualTextType.typeName ) ).toBe( 'neowiki-property-type-monolingualtext' );
 	} );
 
-	// Their code comes with ext.neowiki.editing, which registers them as it loads.
 	it( 'leaves the editors of its own Property Types out', () => {
 		const registry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 

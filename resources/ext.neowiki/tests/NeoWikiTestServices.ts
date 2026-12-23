@@ -1,6 +1,8 @@
 import { NeoWikiServices, Service } from '@/NeoWikiServices.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
-import { registerBuiltInEditors } from '@/presentation/builtInEditors.ts';
+import { registerBuiltInInputs } from '@/presentation/builtInInputs.ts';
+import { registerBuiltInAttributesEditors } from '@/presentation/builtInAttributesEditors.ts';
+import type { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry.ts';
 import { InMemorySchemaRepository } from '@/application/SchemaRepository.ts';
 import { InMemoryLayoutLookup } from '@/application/LayoutLookup.ts';
 import { StubSubjectRepository } from '@/domain/SubjectRepository.ts';
@@ -9,11 +11,18 @@ import type { SubjectSummaryLookup } from '@/application/SubjectSummaryLookup.ts
 import type { SubjectCountLookup } from '@/application/SubjectCountLookup.ts';
 import type { PageTitleSearch } from '@/domain/PageTitleSearch.ts';
 
+/**
+ * As once ext.neowiki.editing and ext.neowiki.pages have loaded, whose entries register NeoWiki's own editors.
+ */
+export function registerBuiltInEditors( registry: TypeSpecificComponentRegistry ): void {
+	registerBuiltInInputs( registry );
+	registerBuiltInAttributesEditors( registry );
+}
+
 export class NeoWikiTestServices extends NeoWikiServices {
 
 	public static getServices(): Record<string, unknown> {
 		const neoWiki = NeoWikiExtension.getInstance();
-		// As once ext.neowiki.editing has loaded, which every editor needs.
 		registerBuiltInEditors( neoWiki.getTypeSpecificComponentRegistry() );
 
 		return {

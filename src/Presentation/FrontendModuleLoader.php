@@ -34,16 +34,19 @@ class FrontendModuleLoader {
 	) {
 	}
 
+	/**
+	 * Loads NeoWiki's UI, whose editors load once the viewer reaches for one.
+	 */
 	public function load( OutputPage $out, Skin $skin ): void {
-		$this->loadModule( 'ext.neowiki.editing', $out, $skin );
+		$this->loadModule( 'ext.neowiki', $out, $skin );
+		$this->loadNotifications( $out );
 	}
 
 	/**
-	 * For a page that shows NeoWiki's UI without holding Subjects, such as one carrying only a {{#create_subject}}
-	 * button.
+	 * For NeoWiki's own pages, such as its special pages, with the Schema and Layout editors they open.
 	 */
-	public function loadWithoutSubjects( OutputPage $out, Skin $skin ): void {
-		$this->loadModule( 'ext.neowiki', $out, $skin );
+	public function loadForNeoWikiPage( OutputPage $out, Skin $skin ): void {
+		$this->loadModule( 'ext.neowiki.pages', $out, $skin );
 	}
 
 	private function loadModule( string $module, OutputPage $out, Skin $skin ): void {
@@ -85,12 +88,18 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * The button shows, behind its click, why this viewer may not create a Subject page: null when they may. It tells
-	 * a viewer through mw.notify when the editors fail to load, which loads its module on first use and so fails too
-	 * when the connection is what failed.
+	 * For a page whose editors' code loads after the page: NeoWiki tells the viewer through mw.notify when that code
+	 * fails to load, and mw.notify loads its module on first use, which fails too when the connection is what failed.
+	 */
+	private function loadNotifications( OutputPage $out ): void {
+		$out->addModules( 'mediawiki.notification' );
+	}
+
+	/**
+	 * The button shows, behind its click, why this viewer may not create a Subject page: null when they may.
 	 */
 	public function loadCreateSubjectButton( OutputPage $out ): void {
-		$out->addModules( 'mediawiki.notification' );
+		$this->loadNotifications( $out );
 		$out->addJsConfigVars( [
 			'wgNeoWikiCreateSubjectPageDeniedReason' => $this->subjectPageCreationDeniedReason( $out ),
 		] );
@@ -120,7 +129,7 @@ class FrontendModuleLoader {
 	}
 
 	public function loadWithSubjectPermissions( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
-		$this->load( $out, $skin );
+		$this->loadForNeoWikiPage( $out, $skin );
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );
 	}
 
@@ -132,10 +141,8 @@ class FrontendModuleLoader {
 		$this->loadModule( 'ext.neowiki', $out, $skin );
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );
 
-		// The frontend tells a viewer through mw.notify that the editors failed to load. mw.notify loads its
-		// module on first use, which fails too when the connection is what failed.
 		if ( $canEditPageSubjects ) {
-			$out->addModules( 'mediawiki.notification' );
+			$this->loadNotifications( $out );
 		}
 	}
 

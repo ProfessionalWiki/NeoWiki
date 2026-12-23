@@ -27,7 +27,7 @@ class SpecialSchemasTest extends SpecialPageTestBase {
 	}
 
 	public function testLoadsTheFrontendModule(): void {
-		$this->assertContains( 'ext.neowiki.editing', $this->outputOf( $this->newSpecialPage() )->getModules() );
+		$this->assertContains( 'ext.neowiki.pages', $this->outputOf( $this->newSpecialPage() )->getModules() );
 	}
 
 	public function testTheHelpLinkLeadsToTheDocs(): void {

@@ -1222,6 +1222,19 @@
 			],
 			"group": "ext.neowiki"
 		},
+		"ext.neowiki.pages": {
+			"dependencies": [
+				"ext.neowiki.editing",
+				"vue"
+			],
+			"packageFiles": [
+				"resources/ext.neowiki/dist/ext.neowiki.pages.js"
+			],
+			"styles": [
+				"resources/ext.neowiki/dist/ext.neowiki.pages.css"
+			],
+			"group": "ext.neowiki"
+		},
 		"ext.neowiki.styles": {
 			"styles": [
 				"resources/ext.neowiki/dist/ext.neowiki.css",
