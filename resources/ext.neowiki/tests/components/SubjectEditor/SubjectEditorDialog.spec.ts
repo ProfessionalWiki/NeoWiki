@@ -3,6 +3,7 @@ import { inject, nextTick, proxyRefs } from 'vue';
 import type { ComponentInternalInstance } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type Mock } from 'vitest';
 import SubjectEditorDialog from '@/components/SubjectEditor/SubjectEditorDialog.vue';
+import { loadSchemaEditor } from '@/components/SubjectEditor/loadSchemaEditor.ts';
 import { Subject } from '@/domain/Subject.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import { StatementList } from '@/domain/StatementList.ts';
@@ -33,7 +34,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { createI18nMock, expectOpeningHeldWhileCodeLoads, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, deferred, expectOpeningHeldWhileCodeLoads, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -123,6 +124,9 @@ const CloseConfirmationDialogStub = {
 	emits: [ 'discard', 'keep-editing' ],
 };
 
+// Spied on rather than replaced: the other tests open the real Schema editor through it.
+vi.mock( '@/components/SubjectEditor/loadSchemaEditor.ts', { spy: true } );
+
 describe( 'SubjectEditorDialog', () => {
 	beforeEach( () => {
 		editorSaveBlocker = null;
@@ -138,6 +142,7 @@ describe( 'SubjectEditorDialog', () => {
 			config: wikiConfig,
 		} );
 		stubUpdateTooltipAccessKeys();
+		vi.mocked( loadSchemaEditor ).mockReset();
 	} );
 
 	let pinia: ReturnType<typeof createPinia>;
@@ -378,6 +383,69 @@ describe( 'SubjectEditorDialog', () => {
 		expect( wrapper.findComponent( SchemaEditorDialog ).exists() ).toBe( false );
 	} );
 
+	describe( 'before the schema badge is clicked', () => {
+
+		async function mountedDialog( canEditSchema: boolean ): Promise<VueWrapper> {
+			const wrapper = mountComponent( canEditSchema, {}, undefined, mockSchema, {}, mockSubject, document.body );
+			await flushPromises();
+
+			return wrapper;
+		}
+
+		it( 'loads no Schema editor code as it opens', async () => {
+			await mountedDialog( true );
+
+			expect( loadSchemaEditor ).not.toHaveBeenCalled();
+		} );
+
+		it( 'starts loading the Schema editor\'s code once the pointer reaches the badge', async () => {
+			const wrapper = await mountedDialog( true );
+
+			pointerReaches( schemaBadge( wrapper ).element );
+
+			expect( loadSchemaEditor ).toHaveBeenCalled();
+		} );
+
+		it( 'starts loading the Schema editor\'s code once focus reaches the badge', async () => {
+			const wrapper = await mountedDialog( true );
+
+			( schemaBadge( wrapper ).element as HTMLElement ).focus();
+
+			expect( loadSchemaEditor ).toHaveBeenCalled();
+		} );
+
+		it( 'loads the Schema editor\'s code without opening it or holding the editor opening', async () => {
+			vi.mocked( loadSchemaEditor ).mockReturnValueOnce( deferred<never>().promise );
+			const wrapper = await mountedDialog( true );
+
+			pointerReaches( schemaBadge( wrapper ).element );
+			await flushPromises();
+
+			expect( editorOpening.inProgress.value ).toBe( false );
+			expect( schemaEditorOpen( wrapper ) ).toBe( false );
+		} );
+
+		it( 'says nothing when the Schema editor\'s code fails to load ahead of a click', async () => {
+			vi.mocked( loadSchemaEditor ).mockRejectedValueOnce( new Error( 'Failed dependency: ext.neowiki.pages' ) );
+			const wrapper = await mountedDialog( true );
+
+			pointerReaches( schemaBadge( wrapper ).element );
+			await flushPromises();
+
+			expect( mw.notify ).not.toHaveBeenCalled();
+		} );
+
+		it( 'loads no Schema editor code for a viewer who may not edit the Schema', async () => {
+			const wrapper = await mountedDialog( false );
+
+			pointerReaches( schemaBadge( wrapper ).element );
+			await flushPromises();
+
+			expect( loadSchemaEditor ).not.toHaveBeenCalled();
+		} );
+
+	} );
+
 	it( 'keeps the editor opening while the Schema editor\'s code loads', async () => {
 		const wrapper = mountComponent( true, {} );
 		await flushPromises();
@@ -485,6 +553,12 @@ describe( 'SubjectEditorDialog', () => {
 
 	function idBesideTitle( wrapper: VueWrapper ): string | null {
 		return dialogHeader( wrapper ).element.querySelector( '.ext-neowiki-subject-editor-dialog__subject-id' )?.textContent?.trim() ?? null;
+	}
+
+	/** What a browser fires as the pointer reaches the element. */
+	function pointerReaches( element: Element ): void {
+		element.dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
+		element.dispatchEvent( new Event( 'pointerenter' ) );
 	}
 
 	function schemaBadge( wrapper: VueWrapper ): Omit<DOMWrapper<Element>, 'exists'> {
@@ -2408,6 +2482,15 @@ describe( 'SubjectEditorDialog', () => {
 
 					expect( event.defaultPrevented ).toBe( false );
 					expect( schemaEditorOpen( wrapper ) ).toBe( false );
+				} );
+
+				it( 'loads no Schema editor code when the pointer reaches a nested pane\'s badge', async () => {
+					const { wrapper } = await mountWithSecondPaneOpen();
+
+					pointerReaches( schemaBadge( wrapper ).element );
+					await flushPromises();
+
+					expect( loadSchemaEditor ).not.toHaveBeenCalled();
 				} );
 
 				it( 'opens no Schema editor once its code arrives after a nested pane came on screen', async () => {
