@@ -244,7 +244,6 @@ import {
 	type NewSubject,
 	type SubjectEdit
 } from '@/domain/SubjectEdit.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
@@ -452,12 +451,7 @@ const draftSubjects = computed( (): Subject[] => panes.value
 
 const draftIds = computed( (): string[] => draftSubjects.value.map( ( subject ) => subject.getId().text ) );
 
-const schemaStore = useSchemaStore();
-const dependentSubjectLoader = new DependentSubjectLoader(
-	subjectRepository,
-	schemaRepository,
-	() => schemaStore.fetchAllSchemaSummaries()
-);
+const dependentSubjectLoader = new DependentSubjectLoader( subjectRepository, schemaRepository );
 
 const dependentSubjectEditing = useDependentSubjectEditing( dependentSubjectLoader, () => !saving.value, draftIds );
 

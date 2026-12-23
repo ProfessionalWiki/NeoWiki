@@ -5,7 +5,7 @@ import type { SubjectRepository } from '@/domain/SubjectRepository';
 import type { PageIdentifiers } from '@/domain/PageIdentifiers';
 import { Statement } from '@/domain/Statement';
 import { StatementList } from '@/domain/StatementList';
-import { type SchemaLookup, type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup';
+import type { SchemaLookup } from '@/application/SchemaLookup';
 import { isValueEmpty, newRelation, RelationValue } from '@/domain/Value';
 import {
 	localTargetSchemaNames,
@@ -16,7 +16,7 @@ import {
 } from '@/domain/propertyTypes/Relation';
 
 /**
- * The Dependent Subjects an editor shows inline, and the Schemas it needs for them, however deep they nest.
+ * The Dependent Subjects an editor shows inline, and the Schemas its relation fields target, however deep they nest.
  */
 export interface DependentSubjectsForEditing {
 	readonly subjects: readonly Subject[];
@@ -32,8 +32,7 @@ export class DependentSubjectLoader {
 
 	public constructor(
 		private readonly subjectRepository: Pick<SubjectRepository, 'getPageSubjects' | 'mintSubjectId'>,
-		private readonly schemaLookup: Pick<SchemaLookup, 'getSchema'>,
-		private readonly schemaSummaries: () => Promise<readonly SchemaSummary[]>,
+		private readonly schemaLookup: Pick<SchemaLookup, 'findSchema'>,
 	) {
 	}
 
@@ -77,13 +76,12 @@ export class DependentSubjectLoader {
 	}
 
 	/**
-	 * Adds the Schemas of the Dependent Subjects that relation properties target, however deep they nest. A
-	 * Schema that does not load maps to null.
+	 * Adds the Schemas that relation properties target, following those with Dependent Subjects however deep they
+	 * nest. A name that resolves to no Schema maps to null.
 	 */
 	public async loadSchemas( start: readonly Schema[], known: LoadedSchemas ): Promise<Map<string, Schema | null>> {
 		const schemas = new Map( known );
 		const expanded = new Set<string>();
-		let subjectsAreDependent: ( ( schemaName: string ) => boolean | undefined ) | null = null;
 		let frontier = [ ...start ];
 
 		start.forEach( ( schema ) => schemas.set( schema.getName(), schema ) );
@@ -94,41 +92,22 @@ export class DependentSubjectLoader {
 			const targetNames = [ ...new Set( frontier.flatMap(
 				( schema ) => relationProperties( schema ).flatMap( localTargetSchemaNames ),
 			) ) ];
-			const unknownNames = targetNames.filter( ( name ) => !schemas.has( name ) );
 
-			if ( unknownNames.length > 0 ) {
-				subjectsAreDependent ??= subjectsAreDependentIn( await this.schemaSummaries() );
-				await this.loadMissingSchemas( unknownNames, subjectsAreDependent, schemas );
-			}
+			await this.loadMissingSchemas( targetNames.filter( ( name ) => !schemas.has( name ) ), schemas );
 
 			frontier = targetNames
 				.map( ( name ) => schemas.get( name ) )
 				.filter( ( schema ): schema is Schema =>
-					schema !== undefined && schema !== null && schema.subjectsAreDependent() && !expanded.has( schema.getName() ) );
+					schema?.subjectsAreDependent() === true && !expanded.has( schema.getName() ) );
 		}
 
 		return schemas;
 	}
 
-	private async loadMissingSchemas(
-		names: readonly string[],
-		subjectsAreDependent: ( schemaName: string ) => boolean | undefined,
-		schemas: Map<string, Schema | null>,
-	): Promise<void> {
-		names.filter( ( name ) => subjectsAreDependent( name ) === undefined ).forEach( ( name ) => schemas.set( name, null ) );
+	private async loadMissingSchemas( names: readonly string[], schemas: Map<string, Schema | null> ): Promise<void> {
+		const loaded = await Promise.all( names.map( ( name ) => this.schemaLookup.findSchema( name ) ) );
 
-		const dependentNames = names.filter( ( name ) => subjectsAreDependent( name ) === true );
-		const loaded = await Promise.all( dependentNames.map( ( name ) => this.schemaOrNull( name ) ) );
-
-		dependentNames.forEach( ( name, index ) => schemas.set( name, loaded[ index ] ) );
-	}
-
-	private async schemaOrNull( name: string ): Promise<Schema | null> {
-		try {
-			return await this.schemaLookup.getSchema( name );
-		} catch {
-			return null;
-		}
+		names.forEach( ( name, index ) => schemas.set( name, loaded[ index ] ) );
 	}
 
 	private async loadStoredDependentSubjects( host: Subject, schemas: LoadedSchemas ): Promise<Subject[]> {

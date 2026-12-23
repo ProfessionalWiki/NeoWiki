@@ -31,7 +31,6 @@ function mountEditor(
 	const loader = new DependentSubjectLoader(
 		{ getPageSubjects: vi.fn(), mintSubjectId },
 		new InMemorySchemaLookup( [ birthSchema, placeSchema ] ),
-		async () => [],
 	);
 
 	const Field = {

@@ -138,7 +138,6 @@ function mountInput( {
 	const loader = new DependentSubjectLoader(
 		{ getPageSubjects: vi.fn(), mintSubjectId },
 		new InMemorySchemaLookup( SCHEMAS ),
-		async () => [],
 	);
 
 	const Host = defineComponent( {
@@ -394,8 +393,19 @@ describe( 'DependentSubjectsInput', () => {
 		expect( groups( wrapper )[ 0 ].find( '.ext-neowiki-dependent-subject-editor__schema' ).exists() ).toBe( false );
 	} );
 
-	it( 'offers additions only of the target Schemas the editor could load', async () => {
+	it( 'offers additions only of the target Schemas the wiki has', async () => {
 		const wrapper = mountInput( { property: namesProperty, schemas: SCHEMAS.filter( ( schema ) => schema !== pseudonymSchema ) } );
+		await flushPromises();
+
+		expect( addButton( wrapper ).text() ).toBe( 'neowiki-dependent-subject-addName' );
+	} );
+
+	// As when the other target Schema was created only after the property was saved.
+	it( 'offers no addition of a target Schema with standalone Subjects', async () => {
+		const wrapper = mountInput( {
+			property: newRelationProperty( { name: 'Names', targetSchemas: [ 'Name', 'Place' ], multiple: true } ),
+			schemas: [ ...SCHEMAS, newSchema( { title: 'Place' } ) ],
+		} );
 		await flushPromises();
 
 		expect( addButton( wrapper ).text() ).toBe( 'neowiki-dependent-subject-addName' );

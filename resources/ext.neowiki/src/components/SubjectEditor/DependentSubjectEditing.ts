@@ -12,6 +12,9 @@ export interface DependentSubjectEditing {
 
 	targetsDependentSubjects( property: RelationProperty ): boolean;
 
+	/**
+	 * Any Schema the editor's relation fields target, standalone ones included. Undefined for one that did not load.
+	 */
 	schema( schemaName: string ): Schema | undefined;
 
 	/**

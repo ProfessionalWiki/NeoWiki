@@ -51,7 +51,6 @@ import type { MenuItemData, ValidationStatusType } from '@wikimedia/codex';
 import { cdxIconAdd } from '@wikimedia/codex-icons';
 import type { Icon } from '@wikimedia/codex-icons';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { schemaNamerFor, type SchemaNamer } from '@/presentation/schemaDisplayName.ts';
 import { SubjectCreationKey } from '@/components/common/SubjectCreation.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
@@ -59,8 +58,8 @@ import type { Subject } from '@/domain/Subject.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { disambiguateSubjectLabels, subjectMenuItem } from '@/presentation/disambiguateSubjectLabels.ts';
 import type { SubjectLabelResult } from '@/domain/SubjectLabelSearch.ts';
-import type { SchemaSummary } from '@/application/SchemaLookup.ts';
 import { useControlledSubjectRight } from '@/composables/useControlledSubjectRight.ts';
+import { useTargetSchemas } from '@/composables/useTargetSchemas.ts';
 
 interface SubjectPickerProps {
 	selected: string | null;
@@ -110,19 +109,17 @@ const { mayEditSubjects } = useControlledSubjectRight();
 
 const targetSchemaNames = computed( (): readonly string[] => props.targetSchemas ?? [] );
 
-// The wiki's Schemas, which say which target Schemas have Controlled Subjects. Null until listed; a
-// picker without target Schemas needs none.
-const schemaSummaries = shallowRef<readonly SchemaSummary[] | null>( targetSchemaNames.value.length === 0 ? [] : null );
+const { schemas: loadedSchemas, loading: loadingSchemas } = useTargetSchemas( () => targetSchemaNames.value );
 
-const controlledTargetSchemas = computed( (): readonly string[] => targetSchemaNames.value.filter(
-	( schemaName ) => schemaSummaries.value?.find( ( summary ) => summary.name === schemaName )?.subjectsAreControlled === true
-) );
+const controlledTargetSchemas = computed( (): readonly string[] => loadedSchemas.value
+	.filter( ( schema ) => schema.subjectsAreControlled() )
+	.map( ( schema ) => schema.getName() ) );
 
 // Creation needs a Schema to create under, which a picker offering every Schema does not name. None is
-// offered before the Schemas are listed, so that no create option shows for a Schema whose Subjects turn
+// offered before the Schemas are read, so that no create option shows for a Schema whose Subjects turn
 // out to be controlled.
 const creatableSchemas = computed( (): readonly string[] =>
-	subjectCreation === undefined || schemaSummaries.value === null ? [] : targetSchemaNames.value.filter(
+	subjectCreation === undefined || loadingSchemas.value ? [] : targetSchemaNames.value.filter(
 		( schemaName ) => mayEditSubjects( controlledTargetSchemas.value.includes( schemaName ) )
 	)
 );
@@ -145,28 +142,16 @@ const shownTargetIsControlled = computed( (): boolean => {
 // The Subjects such a field lists while nothing is typed. Null until they are read.
 const listedSubjects = shallowRef<SubjectLabelResult[] | null>( null );
 
-// Names the Schemas of the create options: by their names until the wiki's Schemas are listed, by their labels once
-// they are.
-const schemaNamer = computed( (): SchemaNamer => schemaNamerFor( schemaSummaries.value ?? [] ) );
+const schemaNamer = computed( (): SchemaNamer => schemaNamerFor( loadedSchemas.value ) );
 
-if ( schemaSummaries.value === null ) {
-	useSchemaStore().fetchAllSchemaSummaries().then(
-		( summaries ) => {
-			schemaSummaries.value = summaries;
-		},
-		() => {
-			schemaSummaries.value = [];
-		}
-	);
-}
-
-watch( listsSubjects, async ( lists ) => {
-	if ( lists ) {
+// Joined, as a host may hand in the same names in a new array. No Schema name holds a "|".
+watch( () => listsSubjects.value ? targetSchemaNames.value.join( '|' ) : null, async ( listedNames ) => {
+	if ( listedNames !== null ) {
 		listedSubjects.value = await searchLabels( '', targetSchemaNames.value );
 	}
-} );
+}, { immediate: true } );
 
-const loading = computed( (): boolean => schemaSummaries.value === null ||
+const loading = computed( (): boolean => loadingSchemas.value ||
 	( listsSubjects.value && listedSubjects.value === null ) );
 
 const selectedSubject = ref<string | null>( props.selected );
