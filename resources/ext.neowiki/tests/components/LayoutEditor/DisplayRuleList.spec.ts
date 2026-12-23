@@ -130,12 +130,6 @@ describe( 'DisplayRuleList', () => {
 		expect( wrapper.text() ).toMatch( /^neowiki-layout-editor-shown\s*Gamma.*neowiki-layout-editor-hidden\s*neowiki-layout-editor-show-all\s*Alpha/s );
 	} );
 
-	it( 'notes a Layout without Display Rules once, over the shown properties', () => {
-		const wrapper = createWrapper( schemaProperties, [], [ new PropertyName( 'Delta' ) ] );
-
-		expect( wrapper.findAll( '.ext-neowiki-display-rule-list__header__note' ) ).toHaveLength( 1 );
-	} );
-
 	it( 'has no group of hidden properties while every property is shown', () => {
 		const wrapper = createWrapper( schemaProperties, [], [] );
 
@@ -330,17 +324,6 @@ describe( 'DisplayRuleList', () => {
 		expect( button.attributes( 'disabled' ) ).toBeDefined();
 		expect( button.attributes( 'title' ) ).toBeUndefined();
 		expect( tooltip.attributes( 'title' ) ).toBe( 'neowiki-layout-editor-keep-one-shown' );
-	} );
-
-	it( 'names the properties targeting Dependent Subjects as left out while there are no rules', () => {
-		const wrapper = createWrapper(
-			[ ...schemaProperties, property( 'Attendance' ) ],
-			[],
-			[ new PropertyName( 'Attendance' ) ],
-		);
-
-		expect( wrapper.find( '.ext-neowiki-display-rule-list__header__note' ).text() )
-			.toBe( 'neowiki-layout-display-no-rules-dependentAttendance1' );
 	} );
 
 	it( 'lists the properties targeting Dependent Subjects hidden in the default state, after the others', () => {

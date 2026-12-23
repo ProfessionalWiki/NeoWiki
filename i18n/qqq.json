@@ -299,7 +299,7 @@
 	"neowiki-layout-display-rule-property": "Column header for the property name in the display rules table.",
 	"neowiki-layout-display-rule-attributes": "Column header for display attributes in the display rules table.",
 	"neowiki-layout-display-no-rules": "Message shown when a layout has no display rules, meaning all schema properties are shown in their default order.",
-	"neowiki-layout-display-no-rules-dependent": "Shown instead of {{msg-mw|neowiki-layout-display-no-rules}} on a layout's page and in its editor when the layout's schema has relation properties whose values are dependent subjects, which a view without display rules leaves out. Parameters:\n* $1 - the names of those properties, separated by {{msg-mw|comma-separator}}\n* $2 - the number of those properties, for PLURAL",
+	"neowiki-layout-display-no-rules-dependent": "Shown instead of {{msg-mw|neowiki-layout-display-no-rules}} on a layout's page when the layout's schema has relation properties whose values are dependent subjects, which a view without display rules leaves out. Parameters:\n* $1 - the names of those properties, separated by {{msg-mw|comma-separator}}\n* $2 - the number of those properties, for PLURAL",
 	"neowiki-layout-sidebar-all-layouts": "Label for the link in the NeoWiki section of the sidebar on Layout pages that navigates to [[Special:Layouts]].",
 
 	"neowiki-editing-layout": "Title of the dialog for editing a layout. $1 is the layout name.",
