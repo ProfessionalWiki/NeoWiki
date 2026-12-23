@@ -19,7 +19,15 @@ export interface SchemaSummaryPage {
 
 export interface SchemaLookup {
 
+	/**
+	 * The latest revision, for editing. Rejects for a Schema that does not exist.
+	 */
 	getSchema( schemaName: SchemaName ): Promise<Schema>;
+	/**
+	 * As the wiki applies it to Subjects. Null for a Schema that does not exist, that the user may not read or that
+	 * is malformed; rejects when the read fails.
+	 */
+	findSchema( schemaName: SchemaName ): Promise<Schema | null>;
 	getSchemaNames( search: string ): Promise<string[]>;
 	getSchemaSummaries( cursor: string | null, limit: number ): Promise<SchemaSummaryPage>;
 
@@ -61,6 +69,10 @@ export class InMemorySchemaLookup implements SchemaLookup {
 			throw new Error( `Schema ${ schemaName } not found` );
 		}
 		return this.schemas.get( schemaName ) as Schema;
+	}
+
+	public async findSchema( schemaName: SchemaName ): Promise<Schema | null> {
+		return this.schemas.get( schemaName ) ?? null;
 	}
 
 	public async getSchemaNames(): Promise<string[]> {

@@ -3,18 +3,19 @@ import { defineComponent, nextTick, shallowRef, type Ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import SubjectPicker from '@/components/common/SubjectPicker.vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
 import { createI18nMock, setupMwMock } from '../../VueTestHelpers.ts';
-import { newSubject } from '@/TestHelpers.ts';
+import { newSchema, newSubject } from '@/TestHelpers.ts';
 import { Subject } from '@/domain/Subject.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import type { SubjectLabelResult, SubjectLabelSearch } from '@/domain/SubjectLabelSearch.ts';
 import { SubjectCreationKey, type SubjectCreation } from '@/components/common/SubjectCreation.ts';
 import type { SubjectPermissionHints } from '@/application/SubjectPermissionHints.ts';
-import type { SchemaSummary } from '@/application/SchemaLookup.ts';
+import { InMemorySchemaLookup } from '@/application/SchemaLookup.ts';
+import type { Schema } from '@/domain/Schema.ts';
+import { DependentSubjectEditingKey, type DependentSubjectEditing } from '@/components/SubjectEditor/DependentSubjectEditing.ts';
 
 const $i18n = createI18nMock();
 
@@ -42,6 +43,7 @@ describe( 'SubjectPicker', () => {
 	let pinia: ReturnType<typeof createPinia>;
 	let subjectStore: any;
 	let mockSubjectLabelSearch: SubjectLabelSearch;
+	let schemaLookup: InMemorySchemaLookup;
 	let mayEditControlledSubjects: boolean;
 
 	function permissionHints(): Partial<SubjectPermissionHints> {
@@ -60,6 +62,7 @@ describe( 'SubjectPicker', () => {
 				plugins: [ pinia ],
 				provide: {
 					[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+					[ Service.SchemaRepository ]: schemaLookup,
 					[ Service.SubjectPermissionHints ]: permissionHints(),
 				},
 				stubs: { CdxLookup: true },
@@ -84,6 +87,7 @@ describe( 'SubjectPicker', () => {
 				plugins: [ pinia ],
 				provide: {
 					[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+					[ Service.SchemaRepository ]: schemaLookup,
 					[ Service.SubjectPermissionHints ]: permissionHints(),
 					...( subjectCreation === undefined ? {} : { [ SubjectCreationKey as symbol ]: subjectCreation } ),
 				},
@@ -107,6 +111,11 @@ describe( 'SubjectPicker', () => {
 		( mockSubjectLabelSearch.searchSubjectLabels as ReturnType<typeof vi.fn> ).mockResolvedValue(
 			results.map( ( result ) => ( { ...result, pageTitle: result.pageTitle ?? result.label } ) ),
 		);
+	}
+
+	function neverAnswersFor( schemaName: string ): Mock {
+		return vi.spyOn( schemaLookup, 'findSchema' ).mockImplementation( ( name ) =>
+			name === schemaName ? new Promise( silence ) : Promise.resolve( newSchema( { title: name } ) ) );
 	}
 
 	function menuItemsOf( wrapper: VueWrapper ): MenuItemData[] {
@@ -138,7 +147,7 @@ describe( 'SubjectPicker', () => {
 			searchSubjectLabels: vi.fn().mockResolvedValue( [] ),
 		};
 		mayEditControlledSubjects = false;
-		useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [] );
+		schemaLookup = new InMemorySchemaLookup( [] );
 	} );
 
 	it( 'searches the Subjects of every target Schema', async () => {
@@ -480,6 +489,7 @@ describe( 'SubjectPicker', () => {
 				plugins: [ pinia ],
 				provide: {
 					[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+					[ Service.SchemaRepository ]: schemaLookup,
 				},
 				stubs: { CdxLookup: CdxLookupStub },
 			},
@@ -511,7 +521,7 @@ describe( 'SubjectPicker', () => {
 				props: { selected, targetSchemas: [ 'Company' ] },
 				global: {
 					plugins: [ pinia ],
-					provide: { [ Service.SubjectLabelSearch ]: mockSubjectLabelSearch },
+					provide: { [ Service.SubjectLabelSearch ]: mockSubjectLabelSearch, [ Service.SchemaRepository ]: schemaLookup },
 					mocks: { $i18n },
 					stubs: { CdxLookup: CdxLookupWithVModel },
 				},
@@ -605,7 +615,7 @@ describe( 'SubjectPicker', () => {
 				props: { selected, targetSchemas: [ 'Company' ] },
 				global: {
 					plugins: [ pinia ],
-					provide: { [ Service.SubjectLabelSearch ]: mockSubjectLabelSearch },
+					provide: { [ Service.SubjectLabelSearch ]: mockSubjectLabelSearch, [ Service.SchemaRepository ]: schemaLookup },
 					mocks: { $i18n },
 					stubs: { CdxLookup: CdxLookupWithVModel },
 				},
@@ -780,10 +790,6 @@ describe( 'SubjectPicker', () => {
 		const MAN = { id: 's1man1aaaaaaaa1', label: 'Man' };
 		const WOMAN = { id: 's1woman1aaaaaa1', label: 'Woman' };
 
-		function summary( name: string, subjectsAreControlled: boolean ): SchemaSummary {
-			return { name, description: '', propertyCount: 1, subjectsAreDependent: false, subjectsAreControlled };
-		}
-
 		function hostCreatingNothing(): SubjectCreation {
 			return { create: async () => null, drafts: () => [] };
 		}
@@ -795,9 +801,9 @@ describe( 'SubjectPicker', () => {
 					'neowiki-subject-picker-loading': 'Loading…',
 				},
 			} );
-			useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [
-				summary( 'Gender', true ),
-				summary( 'Person', false ),
+			schemaLookup = new InMemorySchemaLookup( [
+				newSchema( { title: 'Gender', subjectsAreControlled: true } ),
+				newSchema( { title: 'Person' } ),
 			] );
 		} );
 
@@ -822,6 +828,39 @@ describe( 'SubjectPicker', () => {
 			const wrapper = await mountedPicker( [ 'Gender', 'Person' ], hostCreatingNothing() );
 
 			expect( menuLabelsOf( wrapper ) ).toEqual( [ 'Create a new Gender', 'Create a new Person' ] );
+		} );
+
+		it( 'offers no create option for typed text until every target Schema is read', async () => {
+			neverAnswersFor( 'Gender' );
+			const wrapper = await mountedPicker( [ 'Person', 'Gender' ], hostCreatingNothing() );
+
+			await type( wrapper, 'Wo' );
+
+			expect( menuLabelsOf( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'offers the create options of the target Schemas it is given later', async () => {
+			const wrapper = await mountedPicker( [ 'Gender' ], hostCreatingNothing() );
+
+			await wrapper.setProps( { targetSchemas: [ 'Gender', 'Person' ] } );
+			await flushPromises();
+
+			expect( menuLabelsOf( wrapper ) ).toEqual( [ 'Create a new Person' ] );
+		} );
+
+		it( 'lists the Subjects of the target Schemas it is left with once one is taken away', async () => {
+			schemaLookup = new InMemorySchemaLookup( [
+				newSchema( { title: 'Gender', subjectsAreControlled: true } ),
+				newSchema( { title: 'Color', subjectsAreControlled: true } ),
+			] );
+			mockSubjectLabelSearch.searchSubjectLabels = async ( _search, schemas ) => ( schemas ?? [] )
+				.map( ( name ) => ( { id: `s1${ name.toLowerCase().padEnd( 13, '1' ) }`, label: `A ${ name }`, pageTitle: name } ) );
+			const wrapper = await mountedPicker( [ 'Gender', 'Color' ] );
+
+			await wrapper.setProps( { targetSchemas: [ 'Gender' ] } );
+			await flushPromises();
+
+			expect( menuLabelsOf( wrapper ) ).toEqual( [ 'A Gender' ] );
 		} );
 
 		it( 'narrows the listed Subjects as the user types', async () => {
@@ -863,6 +902,7 @@ describe( 'SubjectPicker', () => {
 					plugins: [ pinia ],
 					provide: {
 						[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+						[ Service.SchemaRepository ]: schemaLookup,
 						[ Service.SubjectPermissionHints ]: permissionHints(),
 					},
 				},
@@ -875,6 +915,69 @@ describe( 'SubjectPicker', () => {
 			expect( wrapper.find( 'input' ).attributes( 'aria-expanded' ) ).toBe( 'true' );
 			expect( wrapper.findAll( '[role="option"]' ).map( ( option ) => option.text() ) ).toEqual( [ 'Man', 'Woman' ] );
 			wrapper.unmount();
+		} );
+
+	} );
+
+	describe( 'reading its target Schemas', () => {
+
+		function mountedIn( editing: DependentSubjectEditing, targetSchemas: string[] ): VueWrapper {
+			return mount( SubjectPicker, {
+				props: { selected: null, targetSchemas },
+				global: {
+					mocks: { $i18n },
+					plugins: [ pinia ],
+					provide: {
+						[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+						[ Service.SchemaRepository ]: schemaLookup,
+						[ Service.SubjectPermissionHints ]: permissionHints(),
+						[ DependentSubjectEditingKey as symbol ]: editing,
+					},
+					stubs: { CdxLookup: CdxLookupWithVModel },
+				},
+			} );
+		}
+
+		function editorHolding( ...schemas: Schema[] ): DependentSubjectEditing {
+			return {
+				schema: ( name: string ) => schemas.find( ( schema ) => schema.getName() === name ),
+			} as Partial<DependentSubjectEditing> as DependentSubjectEditing;
+		}
+
+		it( 'reads each once', async () => {
+			const findSchema = neverAnswersFor( 'Company' );
+
+			createWrapperWithVModel( { targetSchemas: [ 'Person', 'Company' ] } );
+			await flushPromises();
+
+			expect( findSchema.mock.calls.flat().sort() ).toEqual( [ 'Company', 'Person' ] );
+		} );
+
+		it( 'offers the create option for one that does not load', async () => {
+			vi.spyOn( schemaLookup, 'findSchema' ).mockRejectedValue( new Error( 'not found' ) );
+
+			const wrapper = createWrapperWithVModel( { targetSchemas: [ 'Person' ] }, { create: async () => null, drafts: () => [] } );
+			await flushPromises();
+
+			expect( menuItemsOf( wrapper ).map( ( item ) => item.value ) ).toEqual( [ expect.stringContaining( 'Person' ) ] );
+		} );
+
+		it( 'reads only those the editor around it does not hold', async () => {
+			const findSchema = vi.spyOn( schemaLookup, 'findSchema' );
+
+			mountedIn( editorHolding( newSchema( { title: 'Person' } ) ), [ 'Person', 'Company' ] );
+			await flushPromises();
+
+			expect( findSchema.mock.calls ).toEqual( [ [ 'Company' ] ] );
+		} );
+
+		it( 'lists the Controlled Subjects of a Schema the editor around it holds', async () => {
+			searchReturns( [ { id: 's1man1aaaaaaaa1', label: 'Man' } ] );
+
+			const wrapper = mountedIn( editorHolding( newSchema( { title: 'Gender', subjectsAreControlled: true } ) ), [ 'Gender' ] );
+			await flushPromises();
+
+			expect( menuLabelsOf( wrapper ) ).toEqual( [ 'Man' ] );
 		} );
 
 	} );
@@ -895,7 +998,6 @@ describe( 'SubjectPicker', () => {
 					'neowiki-subject-picker-no-results': 'No matches found',
 				},
 			} );
-			useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [] );
 		} );
 
 		afterEach( () => {
@@ -1052,9 +1154,7 @@ describe( 'SubjectPicker', () => {
 		} );
 
 		it( 'names the target Schema in the create option by its label in the reader\'s language', async () => {
-			useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [
-				{ name: 'Product', description: '', propertyCount: 0, subjectsAreDependent: false, labels: { en: 'Merchandise' } },
-			] );
+			schemaLookup = new InMemorySchemaLookup( [ newSchema( { title: 'Product', labels: { en: 'Merchandise' } } ) ] );
 
 			const wrapper = await createWrapperOffering( hostOffering( creatorReturning( null ) ) );
 
@@ -1637,6 +1737,7 @@ describe( 'SubjectPicker', () => {
 					plugins: [ pinia ],
 					provide: {
 						[ Service.SubjectLabelSearch ]: mockSubjectLabelSearch,
+						[ Service.SchemaRepository ]: schemaLookup,
 						[ SubjectCreationKey as symbol ]: subjectCreation,
 					},
 				},

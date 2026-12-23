@@ -187,7 +187,7 @@ if ( paneWrites !== undefined ) {
 const targetSchemaNames = computed( (): string[] => localTargetSchemaNames( props.property ) );
 
 const addableSchemaNames = computed( (): string[] =>
-	targetSchemaNames.value.filter( ( name ) => editing?.schema( name ) !== undefined ) );
+	targetSchemaNames.value.filter( ( name ) => editing?.schema( name )?.subjectsAreDependent() === true ) );
 
 const adding = ref( false );
 

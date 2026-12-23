@@ -110,18 +110,18 @@ class CountingSchemaLookup extends InMemorySchemaLookup {
 
 	public readonly schemaReads: string[] = [];
 
-	public constructor( schemas: Schema[], private readonly unloadable: string[] = [] ) {
+	public constructor( schemas: Schema[], private readonly unreadable: string[] = [] ) {
 		super( schemas );
 	}
 
-	public override async getSchema( schemaName: string ): Promise<Schema> {
+	public override async findSchema( schemaName: string ): Promise<Schema | null> {
 		this.schemaReads.push( schemaName );
 
-		if ( this.unloadable.includes( schemaName ) ) {
-			throw new Error( `Schema ${ schemaName } does not load` );
+		if ( this.unreadable.includes( schemaName ) ) {
+			throw new Error( `Reading Schema ${ schemaName } failed` );
 		}
 
-		return super.getSchema( schemaName );
+		return super.findSchema( schemaName );
 	}
 
 }
@@ -132,11 +132,7 @@ function newLoader(
 	repository = new FakeSubjectRepository( stored ),
 	schemaLookup = new CountingSchemaLookup( schemas ),
 ): DependentSubjectLoader {
-	return new DependentSubjectLoader(
-		repository,
-		schemaLookup,
-		async () => ( await schemaLookup.getSchemaSummaries( null, schemas.length ) ).schemas,
-	);
+	return new DependentSubjectLoader( repository, schemaLookup );
 }
 
 function idsOf( subjects: readonly Subject[] ): string[] {
@@ -195,12 +191,12 @@ describe( 'DependentSubjectLoader', () => {
 			expect( loaded.subjects ).toEqual( [] );
 		} );
 
-		it( 'reads the Schemas of the Dependent Subjects every relation field targets', async () => {
+		it( 'answers the Schemas its relation fields and those of its Dependent Subjects target', async () => {
 			const host = subjectOf( HOST_ID, 'Person', HOST_PAGE );
 
 			const loaded = await newLoader().loadFor( host, personSchema, new Map() );
 
-			expect( namesOf( loaded.schemas ) ).toEqual( expect.arrayContaining( [ 'Birth', 'Name', 'Person', 'Pseudonym', 'Record' ] ) );
+			expect( namesOf( loaded.schemas ) ).toEqual( [ 'Birth', 'Name', 'Person', 'Place', 'Pseudonym', 'Record' ] );
 		} );
 
 		it( 'reads the page of the Subject once, however many Dependent Subjects it holds', async () => {
@@ -232,23 +228,49 @@ describe( 'DependentSubjectLoader', () => {
 			expect( loaded.subjects ).toEqual( [] );
 		} );
 
-		it( 'reads no Schema of a relation field whose target Schemas are standalone', async () => {
+		it( 'reads each target Schema once', async () => {
 			const host = subjectOf( HOST_ID, 'Person', HOST_PAGE );
 			const schemaLookup = new CountingSchemaLookup( SCHEMAS );
 
 			await newLoader( [], SCHEMAS, undefined, schemaLookup ).loadFor( host, personSchema, new Map() );
 
-			expect( schemaLookup.schemaReads ).not.toContain( 'Place' );
+			expect( schemaLookup.schemaReads.sort() ).toEqual( [ 'Birth', 'Name', 'Place', 'Pseudonym', 'Record' ] );
 		} );
 
-		it( 'leaves out a target Schema that does not load', async () => {
+		it( 'reads no Schema that only a standalone Schema targets', async () => {
+			const visitSchema = schemaOf( 'Visit', false, { name: 'Visitor', targetSchemas: [ 'Person' ] } );
+			const host = subjectOf( HOST_ID, 'Visit', HOST_PAGE );
+			const schemaLookup = new CountingSchemaLookup( SCHEMAS );
+
+			await newLoader( [], SCHEMAS, undefined, schemaLookup ).loadFor( host, visitSchema, new Map() );
+
+			expect( schemaLookup.schemaReads ).toEqual( [ 'Person' ] );
+		} );
+
+		it( 'reads no Schema the editor holds already', async () => {
+			const host = subjectOf( HOST_ID, 'Birth', HOST_PAGE );
+			const schemaLookup = new CountingSchemaLookup( SCHEMAS );
+
+			await newLoader( [], SCHEMAS, undefined, schemaLookup )
+				.loadFor( host, birthSchema, new Map( [ [ 'Place', placeSchema ] ] ) );
+
+			expect( schemaLookup.schemaReads ).toEqual( [ 'Record' ] );
+		} );
+
+		it( 'leaves out a target Schema the wiki does not have', async () => {
+			const host = subjectOf( HOST_ID, 'Person', HOST_PAGE );
+
+			const loaded = await newLoader( [], SCHEMAS.filter( ( schema ) => schema !== nameSchema ) ).loadFor( host, personSchema, new Map() );
+
+			expect( namesOf( loaded.schemas ) ).toEqual( [ 'Birth', 'Person', 'Place', 'Pseudonym', 'Record' ] );
+		} );
+
+		// Taken for missing, a Schema with Dependent Subjects would have its field pick them instead.
+		it( 'fails when a target Schema cannot be read', async () => {
 			const host = subjectOf( HOST_ID, 'Person', HOST_PAGE );
 			const schemaLookup = new CountingSchemaLookup( SCHEMAS, [ 'Name' ] );
 
-			const loaded = await newLoader( [], SCHEMAS, undefined, schemaLookup ).loadFor( host, personSchema, new Map() );
-
-			expect( namesOf( loaded.schemas ) ).toEqual( expect.arrayContaining( [ 'Birth', 'Person', 'Pseudonym', 'Record' ] ) );
-			expect( namesOf( loaded.schemas ) ).not.toContain( 'Name' );
+			await expect( newLoader( [], SCHEMAS, undefined, schemaLookup ).loadFor( host, personSchema, new Map() ) ).rejects.toThrow();
 		} );
 
 	} );

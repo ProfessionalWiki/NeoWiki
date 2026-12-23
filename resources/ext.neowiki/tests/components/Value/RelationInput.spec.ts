@@ -11,11 +11,11 @@ import { newTextProperty } from '@/domain/propertyTypes/Text';
 import { RelationTargetEditingKey, ValueInputExposes, ValueInputProps } from '@/components/Value/ValueInputContract';
 import { SubjectId } from '@/domain/SubjectId.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { InMemorySchemaLookup } from '@/application/SchemaLookup.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { NeoWikiTestServices } from '../../NeoWikiTestServices';
 import { createI18nMock, servicesWithTypeNamedIcons, setupMwMock, offeredInfo, fieldDescription } from '../../VueTestHelpers';
-import { newSubject } from '@/TestHelpers';
+import { newSchema, newSubject } from '@/TestHelpers';
 
 // The same stub with no name resolved yet, for the control's id stand-in.
 const SubjectPickerWithoutName = {
@@ -437,9 +437,6 @@ describe( 'RelationInput', () => {
 				setActivePinia( pinia );
 				setupMwMock();
 				useSubjectStore().setSubject( newSubject( { id: 's11111111111111', label: 'Woman', schemaName: 'Gender' } ) );
-				useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [
-					{ name: 'Gender', description: '', propertyCount: 1, subjectsAreDependent: false, subjectsAreControlled: true },
-				] );
 
 				const wrapper = mount( RelationInput, {
 					props: {
@@ -451,6 +448,7 @@ describe( 'RelationInput', () => {
 						plugins: [ pinia ],
 						provide: {
 							...NeoWikiTestServices.getServices(),
+							[ Service.SchemaRepository ]: new InMemorySchemaLookup( [ newSchema( { title: 'Gender', subjectsAreControlled: true } ) ] ),
 							[ Service.SubjectPermissionHints ]: { canEditControlledSubjects: async () => mayEditControlledSubjects },
 							[ RelationTargetEditingKey as symbol ]: true,
 						},

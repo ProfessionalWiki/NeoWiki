@@ -46,7 +46,7 @@ import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
 import { WriteRefusedError } from '@/components/SubjectEditor/WriteRefusedError.ts';
 import { PageIdentifiers } from '@/domain/PageIdentifiers.ts';
 import { PageSubjects } from '@/domain/PageSubjects.ts';
-import { InMemorySchemaLookup, type SchemaLookup } from '@/application/SchemaLookup.ts';
+import { InMemorySchemaLookup } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 
@@ -187,10 +187,6 @@ describe( 'SubjectEditorDialog', () => {
 			canEditSchema: vi.fn().mockResolvedValue( canEditSchema ),
 		};
 
-		// The Schema store pages the wiki's Schema repository, which is the one the dialog is handed as a service.
-		const schemaRepository = { ...NeoWikiTestServices.getServices(), ...provide }[ Service.SchemaRepository ] as SchemaLookup;
-		useSchemaStore().fetchAllSchemaSummaries = async () => ( await schemaRepository.getSchemaSummaries( null, 500 ) ).schemas;
-
 		return mount( SubjectEditorDialog, {
 			attachTo,
 			slots,
@@ -240,12 +236,6 @@ describe( 'SubjectEditorDialog', () => {
 	function callsTo( handler: Mock, kind: keyof typeof HANDLER_PARAMETERS ): Record<string, unknown>[] {
 		return handler.mock.calls.map( ( args ) =>
 			Object.fromEntries( HANDLER_PARAMETERS[ kind ].map( ( name, index ) => [ name, args[ index ] ] ) ) );
-	}
-
-	function summariesOf( schemas: Schema[] ): Mock {
-		const lookup = new InMemorySchemaLookup( schemas );
-
-		return vi.fn( ( cursor: string | null, limit: number ) => lookup.getSchemaSummaries( cursor, limit ) );
 	}
 
 	function schemaWithProperty( propertyName: string ): Schema {
@@ -1812,7 +1802,7 @@ describe( 'SubjectEditorDialog', () => {
 		interface TargetReposMount {
 			wrapper: VueWrapper;
 			mockSubjectRepository: { getSubjectForEditing: Mock; mintSubjectId: Mock };
-			mockSchemaRepository: { getSchema: Mock; getSchemaSummaries: Mock };
+			mockSchemaRepository: { getSchema: Mock; findSchema: Mock };
 			target: Subject;
 		}
 
@@ -1845,7 +1835,7 @@ describe( 'SubjectEditorDialog', () => {
 			};
 			const mockSchemaRepository = {
 				getSchema: vi.fn().mockResolvedValue( personSchema ),
-				getSchemaSummaries: summariesOf( [] ),
+				findSchema: vi.fn().mockResolvedValue( null ),
 			};
 			const wrapper = mountComponent(
 				true,
@@ -4098,7 +4088,7 @@ describe( 'SubjectEditorDialog', () => {
 					mockSchemaRepository.getSchema.mockImplementation(
 						( name: string ) => Promise.resolve( { Born: bornSchema, Birth: birthSchema }[ name ] ?? personSchema ),
 					);
-					mockSchemaRepository.getSchemaSummaries = summariesOf( [ bornSchema, birthSchema ] );
+					mockSchemaRepository.findSchema.mockResolvedValue( birthSchema );
 					mockSubjectRepository.mintSubjectId
 						.mockResolvedValueOnce( new SubjectId( mintedId ) )
 						.mockResolvedValueOnce( new SubjectId( BIRTH_ID ) );
@@ -5319,6 +5309,41 @@ describe( 'SubjectEditorDialog', () => {
 			await flushPromises();
 
 			expect( ( controlOf( wrapper, 'Date', 'input' ) as HTMLInputElement ).value ).toBe( '25 October 1881' );
+		} );
+
+		it( 'opens on one read of each Schema its relation fields target', async () => {
+			const bornInACitySchema = newSchema( {
+				title: 'TestSchema',
+				properties: new PropertyDefinitionList( [
+					createPropertyDefinitionFromJson( 'Birth', { type: 'relation', targetSchemas: [ 'Birth' ] } ),
+					createPropertyDefinitionFromJson( 'City', { type: 'relation', targetSchemas: [ 'City' ] } ),
+					createPropertyDefinitionFromJson( 'Other cities', { type: 'relation', targetSchemas: [ 'City' ], multiple: true } ),
+				] ),
+			} );
+			const schemaLookup = new InMemorySchemaLookup( [ bornInACitySchema, birthSchema, newSchema( { title: 'City' } ) ] );
+			const findSchema = vi.spyOn( schemaLookup, 'findSchema' );
+			const fetchAllSchemaSummaries = vi.spyOn( useSchemaStore(), 'fetchAllSchemaSummaries' );
+
+			mountComponent( true, {}, undefined, bornInACitySchema, { [ Service.SchemaRepository ]: schemaLookup } );
+			await flushPromises();
+
+			expect( findSchema.mock.calls.flat().sort() ).toEqual( [ 'Birth', 'City' ] );
+			expect( fetchAllSchemaSummaries ).not.toHaveBeenCalled();
+		} );
+
+		it( 'edits inline the Dependent Subjects a Schema saved from the editor starts to target', async () => {
+			const wrapper = mountComponent(
+				true, { SchemaEditorDialog: true }, undefined, schemaWithProperty( 'name' ),
+				wikiHolding( [ hostSchema, birthSchema ], [ hostPointingAtBirth, birthBorn( '25 October 1881' ) ] ).provide,
+				hostPointingAtBirth,
+			);
+			await flushPromises();
+			await openSchemaEditor( wrapper );
+
+			wrapper.findComponent( SchemaEditorDialog ).vm.$emit( 'saved', hostSchema );
+			await flushPromises();
+
+			expect( wrapper.findComponent( { name: 'DependentSubjectsInput' } ).exists() ).toBe( true );
 		} );
 
 		it( 'opens a related Subject together with its Dependent Subjects', async () => {
