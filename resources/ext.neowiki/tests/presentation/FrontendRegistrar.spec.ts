@@ -44,7 +44,7 @@ describe( 'FrontendRegistrar', () => {
 
 		expect( componentRegistry.getPropertyTypes() ).toContain( 'bar' );
 		expect( componentRegistry.getValueDisplayComponent( 'bar' ) ).toBe( reg.displayComponent );
-		expect( componentRegistry.getValueEditingComponent( 'bar' ) ).toBe( reg.inputComponent );
+		expect( componentRegistry.getInputComponent( 'bar' ) ).toBe( reg.inputComponent );
 		expect( componentRegistry.getAttributesEditor( 'bar' ) ).toBe( reg.attributesEditor );
 		expect( componentRegistry.getLabel( 'bar' ) ).toBe( 'label-bar' );
 		expect( componentRegistry.getIcon( 'bar' ) ).toBe( reg.icon );

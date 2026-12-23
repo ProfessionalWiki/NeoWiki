@@ -3,7 +3,7 @@ import type { Icon } from '@wikimedia/codex-icons';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 
 export interface TypeSpecificEditingComponents {
-	valueEditor?: Component;
+	inputComponent?: Component;
 	attributesEditor?: Component;
 	displayAttributesEditor?: Component;
 }
@@ -35,7 +35,7 @@ export class TypeSpecificComponentRegistry {
 	public registerEditingComponents( propertyType: string, components: TypeSpecificEditingComponents ): void {
 		const stuff = this.typeMap.get( propertyType );
 
-		if ( stuff !== undefined && ( stuff.valueEditor === undefined || stuff.attributesEditor === undefined ) ) {
+		if ( stuff !== undefined && ( stuff.inputComponent === undefined || stuff.attributesEditor === undefined ) ) {
 			this.typeMap.set( propertyType, { ...stuff, ...components } );
 		}
 	}
@@ -75,8 +75,8 @@ export class TypeSpecificComponentRegistry {
 	 * Returns a Component following ValueInputContract.vue.
 	 * The builder of the Component is responsible for providing a PropertyDefinition of the correct type.
 	 */
-	public getValueEditingComponent( propertyType: string ): Component {
-		return this.registeredEditingComponent( propertyType, this.resolveType( propertyType ).valueEditor );
+	public getInputComponent( propertyType: string ): Component {
+		return this.registeredEditingComponent( propertyType, this.resolveType( propertyType ).inputComponent );
 	}
 
 	private registeredEditingComponent( propertyType: string, component: Component | undefined ): Component {

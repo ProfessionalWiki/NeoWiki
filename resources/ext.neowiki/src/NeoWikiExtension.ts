@@ -160,7 +160,7 @@ export class NeoWikiExtension {
 		// or failed extension) with read-only placeholders instead of throwing.
 		registry.setUnregisteredTypeFallback( {
 			valueDisplayComponent: UnregisteredTypeValueDisplay,
-			valueEditor: UnregisteredTypeValueInput,
+			inputComponent: UnregisteredTypeValueInput,
 			attributesEditor: UnregisteredTypeAttributesEditor,
 			label: 'neowiki-property-type-unregistered',
 			icon: iconExtensionOff,

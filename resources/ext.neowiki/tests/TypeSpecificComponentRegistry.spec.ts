@@ -12,7 +12,7 @@ describe( 'TypeSpecificComponentRegistry', () => {
 
 		const defaultStuff: TypeSpecificStuff = {
 			valueDisplayComponent: mockComponent,
-			valueEditor: mockComponent,
+			inputComponent: mockComponent,
 			attributesEditor: mockComponent,
 			label: 'Default Label',
 			icon: 'Default Icon',
@@ -85,20 +85,20 @@ describe( 'TypeSpecificComponentRegistry', () => {
 		} );
 	} );
 
-	describe( 'getValueEditingComponent', () => {
-		it( 'returns the correct value editing component for a registered type', () => {
+	describe( 'getInputComponent', () => {
+		it( 'returns the input of a registered type', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			registerComponent( registry, 'url', { valueEditor: { name: 'UrlWrong' } } );
-			registerComponent( registry, 'string', { valueEditor: { name: 'StringRight' } } );
-			registerComponent( registry, 'number', { valueEditor: { name: 'NumberWrong' } } );
+			registerComponent( registry, 'url', { inputComponent: { name: 'UrlWrong' } } );
+			registerComponent( registry, 'string', { inputComponent: { name: 'StringRight' } } );
+			registerComponent( registry, 'number', { inputComponent: { name: 'NumberWrong' } } );
 
-			const result = registry.getValueEditingComponent( 'string' );
+			const result = registry.getInputComponent( 'string' );
 			expect( result ).toStrictEqual( { name: 'StringRight' } );
 		} );
 
 		it( 'throws an error for an unregistered type', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			expect( () => registry.getValueEditingComponent( 'unregistered' ) )
+			expect( () => registry.getInputComponent( 'unregistered' ) )
 				.toThrow( 'Unknown property type: unregistered' );
 		} );
 	} );
@@ -130,21 +130,21 @@ describe( 'TypeSpecificComponentRegistry', () => {
 		it( 'keeps the editing components a type was registered with', () => {
 			const registry = new TypeSpecificComponentRegistry();
 			registerWithoutEditingComponents( registry, 'text' );
-			registerComponent( registry, 'text', { valueEditor: { name: 'ExtensionInput' } } );
+			registerComponent( registry, 'text', { inputComponent: { name: 'ExtensionInput' } } );
 
-			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
+			registry.registerEditingComponents( 'text', { inputComponent: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
 
-			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'ExtensionInput' } );
+			expect( registry.getInputComponent( 'text' ) ).toStrictEqual( { name: 'ExtensionInput' } );
 		} );
 
 		it( 'gives a type registered without editing components each one registered for it later', () => {
 			const registry = new TypeSpecificComponentRegistry();
 			registerWithoutEditingComponents( registry, 'text' );
 
-			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' } } );
+			registry.registerEditingComponents( 'text', { inputComponent: { name: 'TextInput' } } );
 			registry.registerEditingComponents( 'text', { attributesEditor: { name: 'TextAttributes' } } );
 
-			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'TextInput' } );
+			expect( registry.getInputComponent( 'text' ) ).toStrictEqual( { name: 'TextInput' } );
 			expect( registry.getAttributesEditor( 'text' ) ).toStrictEqual( { name: 'TextAttributes' } );
 		} );
 
@@ -161,13 +161,13 @@ describe( 'TypeSpecificComponentRegistry', () => {
 			const registry = new TypeSpecificComponentRegistry();
 			registerWithoutEditingComponents( registry, 'text' );
 
-			expect( () => registry.getValueEditingComponent( 'text' ) ).toThrow( 'text' );
+			expect( () => registry.getInputComponent( 'text' ) ).toThrow( 'text' );
 		} );
 
 		it( 'refuses to give the attributes editor of a type only its input is registered for', () => {
 			const registry = new TypeSpecificComponentRegistry();
 			registerWithoutEditingComponents( registry, 'text' );
-			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' } } );
+			registry.registerEditingComponents( 'text', { inputComponent: { name: 'TextInput' } } );
 
 			expect( () => registry.getAttributesEditor( 'text' ) ).toThrow( 'text' );
 		} );
@@ -213,7 +213,7 @@ describe( 'TypeSpecificComponentRegistry', () => {
 
 		const fallback: TypeSpecificStuff = {
 			valueDisplayComponent: { name: 'UnknownDisplay' } as any,
-			valueEditor: { name: 'UnknownEditor' } as any,
+			inputComponent: { name: 'UnknownInput' } as any,
 			attributesEditor: { name: 'UnknownAttributes' } as any,
 			label: 'fallback-label',
 			icon: 'fallback-icon',
@@ -230,7 +230,7 @@ describe( 'TypeSpecificComponentRegistry', () => {
 			const registry = newRegistryWithFallback();
 
 			expect( registry.getValueDisplayComponent( 'color' ) ).toBe( fallback.valueDisplayComponent );
-			expect( registry.getValueEditingComponent( 'color' ) ).toBe( fallback.valueEditor );
+			expect( registry.getInputComponent( 'color' ) ).toBe( fallback.inputComponent );
 			expect( registry.getAttributesEditor( 'color' ) ).toBe( fallback.attributesEditor );
 			expect( registry.getLabel( 'color' ) ).toBe( 'fallback-label' );
 			expect( registry.getIcon( 'color' ) ).toBe( 'fallback-icon' );

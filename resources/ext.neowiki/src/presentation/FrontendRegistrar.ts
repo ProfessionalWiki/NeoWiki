@@ -54,7 +54,7 @@ export class FrontendRegistrar {
 		this.propertyTypeRegistry.registerType( new PropertyTypeAdapter( registration ) );
 		this.componentRegistry.registerType( registration.typeName, {
 			valueDisplayComponent: registration.displayComponent,
-			valueEditor: registration.inputComponent,
+			inputComponent: registration.inputComponent,
 			attributesEditor: registration.attributesEditor,
 			displayAttributesEditor: registration.displayAttributesEditor,
 			valueText: registration.valueText,

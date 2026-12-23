@@ -9,7 +9,7 @@ describe( 'registerBuiltInInputs', () => {
 
 		registerBuiltInInputs( registry );
 
-		expect( () => registry.getPropertyTypes().forEach( ( type ) => registry.getValueEditingComponent( type ) ) ).not.toThrow();
+		expect( () => registry.getPropertyTypes().forEach( ( type ) => registry.getInputComponent( type ) ) ).not.toThrow();
 	} );
 
 } );

@@ -68,7 +68,7 @@ describe( 'valueText', () => {
 		const stub = markRaw( { render: (): null => null } );
 		NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry().registerType( 'shout', {
 			valueDisplayComponent: stub,
-			valueEditor: stub,
+			inputComponent: stub,
 			attributesEditor: stub,
 			label: 'shout',
 			icon: 'icon' as any,

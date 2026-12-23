@@ -26,7 +26,7 @@ describe( 'NeoWikiExtension registry caching', () => {
 	it( 'leaves the editing components of its own Property Types out', () => {
 		const registry = new NeoWikiExtension().getTypeSpecificComponentRegistry();
 
-		expect( () => registry.getValueEditingComponent( MonolingualTextType.typeName ) ).toThrow();
+		expect( () => registry.getInputComponent( MonolingualTextType.typeName ) ).toThrow();
 	} );
 
 	it( 'leaves EDTF date out of the Property Types it offers, to the optional ones', () => {
