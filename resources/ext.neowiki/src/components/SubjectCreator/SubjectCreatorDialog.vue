@@ -751,8 +751,10 @@ onMounted( async () => {
 } );
 
 function openSchemaCreator( schemaName: string ): void {
-	requestSequence++;
-	newSchemaName.value = schemaName;
+	editorOpening.open( () => {
+		requestSequence++;
+		newSchemaName.value = schemaName;
+	} );
 }
 
 // The wiki saved the Schema under its page title, which is the name the picker would list it by.

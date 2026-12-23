@@ -34,7 +34,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { createI18nMock, deferred, expectOpeningHeldWhileCodeLoads, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, deferred, expectOpeningHeldWhileCodeLoads, holdAnotherEditorOpening, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -492,6 +492,17 @@ describe( 'SubjectEditorDialog', () => {
 		// Asserted with the opening: without it the editor opens AND the link is followed,
 		// which in a dialog holding unsaved panes is the worse half of the pair.
 		expect( event.defaultPrevented ).toBe( true );
+	} );
+
+	it( 'opens no Schema editor while another editor is opening', async () => {
+		const wrapper = mountComponent( true, {} );
+		await flushPromises();
+		holdAnotherEditorOpening();
+
+		clickSchemaBadge( wrapper );
+		await lazyComponentsRendered();
+
+		expect( schemaEditorOpen( wrapper ) ).toBe( false );
 	} );
 
 	// Every gesture a browser uses to open a link somewhere of the reader's choosing. Cmd is

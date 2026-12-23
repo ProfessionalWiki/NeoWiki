@@ -651,7 +651,9 @@ function openSchemaEditor( event: MouseEvent ): void {
 	}
 
 	event.preventDefault();
-	isSchemaEditorOpen.value = true;
+	editorOpening.open( () => {
+		isSchemaEditorOpen.value = true;
+	} );
 }
 
 // A failed load surfaces once an editor's own code loader fails.

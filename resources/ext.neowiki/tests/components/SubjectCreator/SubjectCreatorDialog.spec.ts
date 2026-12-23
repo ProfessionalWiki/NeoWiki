@@ -12,6 +12,7 @@ import {
 	createI18nMock,
 	deferred,
 	expectOpeningHeldWhileCodeLoads,
+	holdAnotherEditorOpening,
 	lazyComponentsRendered,
 	NewerCodexAccordionStub,
 	openDialogTitles,
@@ -2734,6 +2735,18 @@ describe( 'SubjectCreatorDialog', () => {
 
 			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 			expect( schemaCreator( wrapper ).exists() ).toBe( true );
+		} );
+
+		it( 'opens no Schema creator while another editor is opening', async () => {
+			const wrapper = mountComponent();
+			await wrapper.setProps( { open: true } );
+			await flushPromises();
+			holdAnotherEditorOpening();
+
+			wrapper.findComponent( SchemaPicker ).vm.$emit( 'create', NEW_SCHEMA_NAME );
+			await lazyComponentsRendered();
+
+			expect( schemaCreator( wrapper ).exists() ).toBe( false );
 		} );
 
 		it( 'keeps the editor opening while the Schema creator\'s code loads', async () => {
