@@ -7,6 +7,7 @@ import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDial
 import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import { Service } from '@/NeoWikiServices.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { newSchema } from '@/TestHelpers.ts';
 
 const canCreateSubjectPage = ref( true );
@@ -126,6 +127,18 @@ describe( 'SubjectCreatorButton', () => {
 		await clickButton( wrapper );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
+	} );
+
+	// Until it has, a failed load shows the reload message and other editors wait.
+	it( 'keeps the editor opening while the creator\'s code loads', async () => {
+		const wrapper = await mountButton();
+
+		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
+		const whileLoading = editorOpening.inProgress.value;
+		await lazyComponentsRendered();
+
+		expect( whileLoading ).toBe( true );
+		expect( editorOpening.inProgress.value ).toBe( false );
 	} );
 
 	// Its code comes with the editors, which a reader who never clicks does not download.
