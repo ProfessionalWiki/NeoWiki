@@ -535,6 +535,7 @@
 	"neowiki-layouts-column-type": "View type",
 	"neowiki-layouts-column-description": "Description",
 	"neowiki-layouts-empty": "No layouts have been created yet.",
+	"neowiki-layouts-load-error": "The layouts could not be loaded.",
 
 	"neowiki-special-mappings": "Ontology mappings",
 	"neowiki-mappings-column-name": "Name",
@@ -542,6 +543,7 @@
 	"neowiki-mappings-schema-count": "($1)",
 	"neowiki-mappings-schemas-none": "None",
 	"neowiki-mappings-empty": "No mappings have been created yet.",
+	"neowiki-mappings-load-error": "The mappings could not be loaded.",
 	"neowiki-mapping-sidebar-all-mappings": "All mappings",
 	"neowiki-mapping-creator-button": "Create",
 	"neowiki-mapping-creator-title": "Create mapping",

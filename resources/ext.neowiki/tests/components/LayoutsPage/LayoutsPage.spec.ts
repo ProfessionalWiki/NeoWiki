@@ -1,11 +1,11 @@
 import { mount, VueWrapper, flushPromises } from '@vue/test-utils';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import LayoutsPage from '@/components/LayoutsPage/LayoutsPage.vue';
 import DeletePageDialog from '@/components/common/DeletePageDialog.vue';
 import LayoutEditorDialog from '@/components/LayoutEditor/LayoutEditorDialog.vue';
-import { createI18nMock, findNextPageButton, setupMwMock } from '../../VueTestHelpers.ts';
+import { createI18nMock, findNextPageButton, findPreviousPageButton, setupMwMock } from '../../VueTestHelpers.ts';
 import { CdxButton } from '@wikimedia/codex';
 import { Service } from '@/NeoWikiServices.ts';
 import { useLayoutStore } from '@/stores/LayoutStore.ts';
@@ -46,6 +46,8 @@ vi.mock( '@/composables/useLayoutPermissions.ts', () => ( {
 // path never reaches the network.
 const getLayoutMock = vi.fn();
 
+const getLayoutsMock = vi.fn();
+
 vi.mock( '@/NeoWikiExtension.ts', () => ( {
 	NeoWikiExtension: {
 		getInstance: () => ( {
@@ -53,10 +55,7 @@ vi.mock( '@/NeoWikiExtension.ts', () => ( {
 				util: { wikiScript: () => '/rest.php' },
 			} ),
 			newHttpClient: () => ( {
-				get: vi.fn().mockResolvedValue( {
-					ok: true,
-					json: () => Promise.resolve( layoutsResponse ),
-				} ),
+				get: getLayoutsMock,
 			} ),
 		} ),
 	},
@@ -122,10 +121,18 @@ describe( 'LayoutsPage', () => {
 		checkEditPermissionMock.mockClear();
 		getLayoutMock.mockReset();
 		layoutsResponse = { layouts: [], nextCursor: null };
+		getLayoutsMock.mockReset().mockImplementation( async () => ( {
+			ok: true,
+			json: () => Promise.resolve( layoutsResponse ),
+		} ) );
 
 		pinia = createPinia();
 		setActivePinia( pinia );
 		layoutStore = useLayoutStore();
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
 	} );
 
 	it( 'links each layout name to its Layout page', async () => {
@@ -231,6 +238,124 @@ describe( 'LayoutsPage', () => {
 
 		expect( wrapper.findComponent( LayoutEditorDialog ).exists() ).toBe( false );
 		expect( mw.notify ).toHaveBeenCalledWith( 'Unknown layout: CompanyOverview', { type: 'error' } );
+	} );
+
+	it.each( [
+		[ 'the server answers with an error', () => Promise.resolve( { ok: false, status: 500 } ) ],
+		[ 'no response arrives', () => Promise.reject( new TypeError( 'Failed to fetch' ) ) ],
+	] )( 'says the Layouts could not be loaded when %s', async ( _case, respond ) => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		getLayoutsMock.mockImplementation( respond );
+		const wrapper = mountComponent();
+		await flushPromises();
+
+		expect( wrapper.text() ).toContain( 'neowiki-layouts-load-error' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-empty' );
+		expect( wrapper.find( '[role="progressbar"]' ).exists() ).toBe( false );
+	} );
+
+	it( 'shows the empty state when there are no layouts', async () => {
+		const wrapper = mountComponent();
+		await flushPromises();
+
+		expect( wrapper.text() ).toContain( 'neowiki-layouts-empty' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-load-error' );
+	} );
+
+	it( 'says only that the Layouts are loading while they load', async () => {
+		getLayoutsMock.mockReturnValue( new Promise( () => {
+			// Never lands.
+		} ) );
+		const wrapper = mountComponent();
+		await flushPromises();
+
+		expect( wrapper.find( '[role="progressbar"]' ).exists() ).toBe( true );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-empty' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-load-error' );
+	} );
+
+	it( 'keeps the table body that the loading bar needs to be visible', async () => {
+		getLayoutsMock.mockReturnValue( new Promise( () => {
+			// Never lands.
+		} ) );
+		const wrapper = mountComponent();
+		await flushPromises();
+
+		expect( wrapper.find( 'tbody' ).exists() ).toBe( true );
+	} );
+
+	it( 'replaces the rows with the load error when the next page could not be loaded', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		const wrapper = mountComponent( fullPage(), 'next-page-cursor' );
+		await flushPromises();
+		getLayoutsMock.mockResolvedValue( { ok: false, status: 500 } );
+
+		await findNextPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		expect( wrapper.text() ).toContain( 'neowiki-layouts-load-error' );
+		expect( wrapper.text() ).not.toContain( 'Layout0' );
+	} );
+
+	it( 'goes back to the previous page after a page that could not be loaded', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		const wrapper = mountComponent( fullPage(), 'next-page-cursor' );
+		await flushPromises();
+		getLayoutsMock.mockResolvedValueOnce( { ok: false, status: 500 } );
+		await findNextPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		await findPreviousPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		expect( wrapper.text() ).toContain( 'Layout0' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-load-error' );
+	} );
+
+	it( 'offers no next page after a page that could not be loaded, also when the total is known', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		const wrapper = mountComponent( fullPage(), 'next-page-cursor' );
+		await flushPromises();
+		await findNextPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+		layoutsResponse = { layouts: [ sampleLayout ], nextCursor: null };
+		await findNextPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+		getLayoutsMock.mockResolvedValueOnce( { ok: false, status: 500 } );
+
+		await findPreviousPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		expect( findNextPageButton( wrapper ).attributes( 'disabled' ) ).toBeDefined();
+	} );
+
+	it( 'shows no pager when the first page could not be loaded', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		getLayoutsMock.mockResolvedValue( { ok: false, status: 500 } );
+		const wrapper = mountComponent();
+		await flushPromises();
+
+		expect( wrapper.find( '.cdx-table-pager' ).exists() ).toBe( false );
+	} );
+
+	it( 'keeps the Layouts listed when an earlier request fails after a later one', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		let failNextPage: () => void = () => undefined;
+		const wrapper = mountComponent( fullPage(), 'next-page-cursor' );
+		await flushPromises();
+		getLayoutsMock.mockReturnValueOnce( new Promise( ( _resolve, reject ) => {
+			failNextPage = () => reject( new TypeError( 'Failed to fetch' ) );
+		} ) );
+		await findNextPageButton( wrapper ).trigger( 'click' );
+		layoutsResponse = { layouts: [ sampleLayout ], nextCursor: null };
+		await findPreviousPageButton( wrapper ).trigger( 'click' );
+		await flushPromises();
+
+		failNextPage();
+		await flushPromises();
+
+		expect( wrapper.text() ).toContain( 'CompanyOverview' );
+		expect( wrapper.text() ).not.toContain( 'neowiki-layouts-load-error' );
 	} );
 
 	it( 'disables next when a full page ends the listing', async () => {

@@ -358,6 +358,7 @@
 	"neowiki-layouts-column-type": "Column header for the view type in the layouts list table on [[Special:Layouts]].",
 	"neowiki-layouts-column-description": "Column header for layout description in the layouts list table on [[Special:Layouts]].",
 	"neowiki-layouts-empty": "Message shown when no layouts exist yet on [[Special:Layouts]].",
+	"neowiki-layouts-load-error": "Shown on [[Special:Layouts]] in place of the layouts when they could not be loaded.",
 
 	"neowiki-special-mappings": "Title and description of the [[Special:Mappings]] page, which lists the ontology mapping pages. Also the title of its card on [[Special:NeoWiki]].",
 	"neowiki-mappings-column-name": "Column header for mapping name in the mappings list table on [[Special:Mappings]].",
@@ -365,6 +366,7 @@
 	"neowiki-mappings-schema-count": "Parenthesized count of mapped schemas, shown after the list of Schema names in a row of the mappings list table on [[Special:Mappings]]. $1 is the number of mapped schemas.",
 	"neowiki-mappings-schemas-none": "Placeholder shown in the mapped-schemas cell of a row on [[Special:Mappings]] when the Mapping has no mapped Schemas.",
 	"neowiki-mappings-empty": "Message shown when no mappings exist yet on [[Special:Mappings]].",
+	"neowiki-mappings-load-error": "Shown on [[Special:Mappings]] in place of the mappings when they could not be loaded.",
 	"neowiki-mapping-sidebar-all-mappings": "Label for the link in the NeoWiki section of the sidebar on Mapping pages that navigates to [[Special:Mappings]].",
 	"neowiki-mapping-creator-button": "Label for the button that opens the mapping creation dialog on [[Special:Mappings]].",
 	"neowiki-mapping-creator-title": "Title of the dialog for creating a new ontology mapping.",

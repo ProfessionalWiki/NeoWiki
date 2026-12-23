@@ -4,8 +4,8 @@
 			:columns="columns"
 			:data="rows"
 			:caption="$i18n( 'neowiki-special-layouts' ).text()"
-			:pending="loading"
-			:paginate="true"
+			:pending="listState === 'loading'"
+			:paginate="listState !== 'failed' || lastOffset > 0"
 			:server-pagination="true"
 			:total-rows="totalRows"
 			:pagination-size-default="paginationSizeOptions[ 0 ].value"
@@ -66,7 +66,28 @@
 			</template>
 
 			<template #empty-state>
-				{{ $i18n( 'neowiki-layouts-empty' ).text() }}
+				<!-- Codex also shows the empty state while the first rows load, and clips the loading bar without it. -->
+				<template v-if="listState !== 'loading'">
+					{{ $i18n( 'neowiki-layouts-empty' ).text() }}
+				</template>
+			</template>
+
+			<template
+				v-if="listState === 'failed'"
+				#tbody
+			>
+				<tbody>
+					<tr>
+						<td :colspan="columns.length">
+							<CdxMessage
+								type="error"
+								:inline="true"
+							>
+								{{ $i18n( 'neowiki-layouts-load-error' ).text() }}
+							</CdxMessage>
+						</td>
+					</tr>
+				</tbody>
 			</template>
 		</CdxTable>
 
@@ -100,7 +121,7 @@
 
 <script setup lang="ts">
 import { ref, shallowRef, onMounted, nextTick } from 'vue';
-import { CdxButton, CdxIcon, CdxTable } from '@wikimedia/codex';
+import { CdxButton, CdxIcon, CdxMessage, CdxTable } from '@wikimedia/codex';
 import type { TableColumn } from '@wikimedia/codex';
 import { cdxIconAdd, cdxIconEdit, cdxIconTrash } from '@wikimedia/codex-icons';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
@@ -119,7 +140,9 @@ const paginationSizeOptions: { value: number }[] = [
 	{ value: 50 }
 ];
 
-const loading = ref( true );
+// Numbers the listings asked for, so one answered after a later one cannot replace its newer list.
+let listingSequence = 0;
+const listState = ref<'loading' | 'loaded' | 'failed'>( 'loading' );
 const isCreatorOpen = ref( false );
 const pageSize = ref( paginationSizeOptions[ 0 ].value );
 const lastOffset = ref( 0 );
@@ -189,7 +212,8 @@ interface LayoutSummary {
 }
 
 async function fetchLayouts( offset: number, limit: number ): Promise<void> {
-	loading.value = true;
+	const sequence = ++listingSequence;
+	listState.value = 'loading';
 	pageSize.value = limit;
 	lastOffset.value = offset;
 
@@ -198,27 +222,41 @@ async function fetchLayouts( offset: number, limit: number ): Promise<void> {
 	const restApiUrl = NeoWikiExtension.getInstance().getMediaWiki().util.wikiScript( 'rest' );
 	const httpClient = NeoWikiExtension.getInstance().newHttpClient();
 
-	const response = await httpClient.get(
-		`${ restApiUrl }/neowiki/v0/layouts?limit=${ limit }${ cursorParam }`
-	);
+	try {
+		const response = await httpClient.get(
+			`${ restApiUrl }/neowiki/v0/layouts?limit=${ limit }${ cursorParam }`
+		);
 
-	if ( !response.ok ) {
-		loading.value = false;
-		return;
+		if ( !response.ok ) {
+			throw new Error( `Error fetching layouts: HTTP ${ response.status }` );
+		}
+
+		const result: { layouts: LayoutSummary[]; nextCursor: string | null } = await response.json();
+
+		if ( sequence !== listingSequence ) {
+			return;
+		}
+
+		rows.value = result.layouts.map( ( summary ) => ( {
+			name: summary.name,
+			schema: summary.schema,
+			type: summary.type,
+			description: summary.description
+		} ) );
+
+		recordNextCursor( offset, limit, result.nextCursor );
+		totalRows.value = result.nextCursor === null ? offset + result.layouts.length : undefined;
+		listState.value = 'loaded';
+	} catch ( error ) {
+		if ( sequence !== listingSequence ) {
+			return;
+		}
+
+		console.error( 'Failed to load layouts:', error );
+		rows.value = [];
+		totalRows.value = undefined;
+		listState.value = 'failed';
 	}
-
-	const result: { layouts: LayoutSummary[]; nextCursor: string | null } = await response.json();
-
-	rows.value = result.layouts.map( ( summary ) => ( {
-		name: summary.name,
-		schema: summary.schema,
-		type: summary.type,
-		description: summary.description
-	} ) );
-
-	recordNextCursor( offset, limit, result.nextCursor );
-	totalRows.value = result.nextCursor === null ? offset + result.layouts.length : undefined;
-	loading.value = false;
 }
 
 function onLoadMore( offset: number, limit: number ): void {
