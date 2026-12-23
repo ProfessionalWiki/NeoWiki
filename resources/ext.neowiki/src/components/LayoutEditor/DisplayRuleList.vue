@@ -13,21 +13,6 @@
 					{{ $i18n( group.label ).text() }}
 				</span>
 				<span
-					v-if="group.shown && isDefault"
-					class="ext-neowiki-display-rule-list__header__note"
-				>
-					<template v-if="propertyNamesLeftOut.length === 0">
-						{{ $i18n( 'neowiki-layout-display-no-rules' ).text() }}
-					</template>
-					<template v-else>
-						{{ $i18n(
-							'neowiki-layout-display-no-rules-dependent',
-							propertyNamesLeftOut.join( $i18n( 'comma-separator' ).text() ),
-							propertyNamesLeftOut.length
-						).text() }}
-					</template>
-				</span>
-				<span
 					v-if="!group.shown"
 					class="ext-neowiki-display-rule-list__header__end"
 				>
@@ -187,8 +172,6 @@ const rulesInEffect = computed( (): DisplayRule[] =>
 	rulesInEffectFor( props.schemaProperties, props.displayRules, props.propertiesTargetingDependentSubjects ) );
 
 const rows = computed( () => unifiedRows( props.schemaProperties, rulesInEffect.value ) );
-const propertyNamesLeftOut = computed( () => props.propertiesTargetingDependentSubjects.map( ( name ) => name.toString() ) );
-const isDefault = computed( () => props.displayRules.length === 0 );
 const shownRows = computed( () => rows.value.filter( ( row ) => row.shown ) );
 const hiddenRows = computed( () => rows.value.filter( ( row ) => !row.shown ) );
 const shownCount = computed( () => shownRows.value.length );
@@ -398,7 +381,6 @@ useSortable( hiddenListRef, {
 .ext-neowiki-display-rule-list {
 	&__header {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: @spacing-50;
 		/* In line with the rows' icons and actions, which start in the dialog's gutter. */
@@ -408,10 +390,6 @@ useSortable( hiddenListRef, {
 
 		&__title {
 			font-weight: @font-weight-bold;
-		}
-
-		&__note {
-			flex: 1 1 @size-1600;
 		}
 
 		&__end {
