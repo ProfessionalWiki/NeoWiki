@@ -1,5 +1,26 @@
-import { computed, defineAsyncComponent, onScopeDispose, ref, shallowReactive } from 'vue';
+import { computed, defineAsyncComponent, defineComponent, onScopeDispose, ref, shallowReactive, watch } from 'vue';
 import type { AsyncComponentLoader, Component } from 'vue';
+
+// Closing makes the host's next opening a change the editor sees. A host that renders the editor only while it is
+// open gets the message from the code loader instead, which Vue runs again for each new render.
+const FailedEditor = defineComponent( {
+	props: {
+		open: { type: Boolean, default: false },
+	},
+	emits: [ 'update:open' ],
+	setup( props, { emit } ) {
+		emit( 'update:open', false );
+
+		watch( () => props.open, ( open ) => {
+			if ( open ) {
+				notifyCodeFailure();
+				emit( 'update:open', false );
+			}
+		} );
+
+		return (): null => null;
+	},
+} );
 
 /**
  * Opens NeoWiki's editors one at a time: each is a modal dialog, and its code may still have to load. A click on a
@@ -52,10 +73,12 @@ export class EditorOpening {
 
 	/**
 	 * An editor whose code loads as it first renders, holding the opening meanwhile. Render it only once the viewer
-	 * opens it: rendered with the page, it would hold every editor's opening until its code arrives.
+	 * opens it: rendered with the page, it would hold every editor's opening until its code arrives. Once its code has
+	 * failed to load, the editor answers each opening, through `open` or a new render, with the message to reload the
+	 * page, and sets `open` back to false.
 	 */
 	public lazyComponent<T extends Component>( load: AsyncComponentLoader<T> ): T {
-		return defineAsyncComponent( this.codeLoader( load ) );
+		return defineAsyncComponent( { loader: this.codeLoader( load ), errorComponent: FailedEditor } );
 	}
 
 	/**
