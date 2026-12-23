@@ -10,9 +10,9 @@ interface Options {
 
 /**
  * Builds the frontend as ResourceLoader modules, one per build.lib entry and named like it, each depending on the
- * entries before it. The first, for readers, holds what its entry imports statically; each later module, what its entry
- * imports statically that no module before it holds. What any of them imports lazily comes with the module whose entry
- * imports it, which loads on the first import().
+ * entries before it. The first holds what its entry imports statically; each later module, what its entry imports
+ * statically that no module before it holds. What any of them imports lazily comes with the module whose entry imports
+ * it, which loads on the first import().
  *
  * All use the Codex copy the first module's CodexModule bundles: Codex components reach each other through injection
  * keys, which a second copy would not share.
@@ -82,28 +82,28 @@ export function resourceLoaderModules( options: Options ): Plugin {
 			}
 
 			// Module ids are as Rollup resolved them, which a path given through a symbolic link is not.
-			const [ reading, ...later ] = await Promise.all( modules.map( async ( module ) => (
+			const [ first, ...later ] = await Promise.all( modules.map( async ( module ) => (
 				{ name: module.name, entry: ( await this.resolve( module.entry ) )!.id }
 			) ) );
 			const staticImportsOf = ( id: string ): readonly string[] => this.getModuleInfo( id )!.importedIds;
 			const lazyImportsOf = ( id: string ): readonly string[] => this.getModuleInfo( id )!.dynamicallyImportedIds;
 
 			// Only the first module's CodexModule holds the files these require.
-			moduleOf = new Map( [ [ codexModuleId, reading.name ], [ iconsModuleId, reading.name ] ] );
-			const importerOf = importersFrom( reading.entry, staticImportsOf, moduleOf );
-			const readingIds = [ ...importerOf.keys() ];
-			readingIds.forEach( ( id ) => moduleOf.set( id, reading.name ) );
+			moduleOf = new Map( [ [ codexModuleId, first.name ], [ iconsModuleId, first.name ] ] );
+			const importerOf = importersFrom( first.entry, staticImportsOf, moduleOf );
+			const firstIds = [ ...importerOf.keys() ];
+			firstIds.forEach( ( id ) => moduleOf.set( id, first.name ) );
 
-			const lazyInReading = readingIds.find( ( id ) => this.getModuleInfo( id )!.dynamicImporters
-				.some( ( importer ) => moduleOf.get( importer ) === reading.name ) );
+			const lazyInFirst = firstIds.find( ( id ) => this.getModuleInfo( id )!.dynamicImporters
+				.some( ( importer ) => moduleOf.get( importer ) === first.name ) );
 
-			if ( lazyInReading !== undefined ) {
-				const chain = importChain( lazyInReading, importerOf ).map( ( id ) => relative( root, id ) ).join( ' → ' );
-				this.error( `${ reading.name } imports lazily what it also imports statically, through ${ chain }. ` +
+			if ( lazyInFirst !== undefined ) {
+				const chain = importChain( lazyInFirst, importerOf ).map( ( id ) => relative( root, id ) ).join( ' → ' );
+				this.error( `${ first.name } imports lazily what it also imports statically, through ${ chain }. ` +
 					'Import it lazily there too, or its module loads for readers who never need it.' );
 			}
 
-			const heldIds = [ ...readingIds ];
+			const heldIds = [ ...firstIds ];
 			later.forEach( ( module ) => importersFrom( module.entry, staticImportsOf, moduleOf ).forEach( ( _importer, id ) => {
 				moduleOf.set( id, module.name );
 				heldIds.push( id );

@@ -43,7 +43,7 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * For NeoWiki's own pages, such as its special pages, with the Schema and Layout editors they open.
+	 * For NeoWiki's own pages, such as Special:Schemas.
 	 */
 	public function loadForNeoWikiPage( OutputPage $out, Skin $skin ): void {
 		$this->loadModule( 'ext.neowiki.pages', $out, $skin );
@@ -134,8 +134,7 @@ class FrontendModuleLoader {
 	}
 
 	/**
-	 * Loads only what shows a content page's Subjects. The editors come with ext.neowiki.editing, which loads once the
-	 * viewer reaches for one.
+	 * Loads only what shows a content page's Subjects, whose editors load once the viewer reaches for one.
 	 */
 	public function loadForContentPage( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
 		$this->loadModule( 'ext.neowiki', $out, $skin );

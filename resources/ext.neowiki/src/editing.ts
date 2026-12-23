@@ -1,5 +1,5 @@
-// The build's entry for ext.neowiki.editing, which content pages load once a viewer reaches for an editor. It exports
-// what ext.neowiki imports from it lazily, which is no API for other extensions, and runs before any editor renders.
+// The build's entry for ext.neowiki.editing: the Subject editor and creator. It runs before either renders; its exports
+// are no API for other extensions.
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { registerBuiltInInputs } from '@/presentation/builtInInputs.ts';
 

@@ -19,7 +19,7 @@ import { OPTIONAL_PROPERTY_TYPES, registerEnabledPropertyTypes } from '@/present
 import { useSubjectStore } from '@/stores/SubjectStore';
 import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { editorOpening, loadEditingCode } from '@/presentation/EditorOpening.ts';
 
 const SUBJECT_CREATOR_TRIGGER_SELECTOR = '[data-mw-neowiki-action="open-subject-creator"]';
 const SUBJECT_CREATOR_BUTTON_SELECTOR = '.ext-neowiki-create-subject-button';
@@ -123,10 +123,10 @@ function initializeSubjectCreatorButtons(): void {
  * Loads the editing code once the pointer or focus reaches an editing control: it then downloads while the viewer
  * clicks it.
  */
-export function prefetchEditingCodeOnIntent( signal?: AbortSignal ): void {
+export function prefetchEditingCodeOnIntent( loadCode: () => void, signal?: AbortSignal ): void {
 	const prefetch = ( event: Event ): void => {
 		if ( event.target instanceof Element && event.target.closest( EDITING_CONTROL_SELECTOR ) !== null ) {
-			mw.loader.load( 'ext.neowiki.editing' );
+			loadCode();
 		}
 	};
 
@@ -189,7 +189,7 @@ if ( !isTestEnvironment ) {
 		whenDocumentParsed( () => {
 			registrar.markUiStarted();
 			initializeUi();
-			prefetchEditingCodeOnIntent();
+			prefetchEditingCodeOnIntent( loadEditingCode );
 		} );
 	} );
 }

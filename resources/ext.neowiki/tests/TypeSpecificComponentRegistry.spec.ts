@@ -121,54 +121,53 @@ describe( 'TypeSpecificComponentRegistry', () => {
 		} );
 	} );
 
-	describe( 'registerEditors', () => {
-		function registerWithoutEditors( registry: TypeSpecificComponentRegistry, type: string ): void {
+	describe( 'registerEditingComponents', () => {
+		function registerWithoutEditingComponents( registry: TypeSpecificComponentRegistry, type: string ): void {
 			registry.registerType( type, { valueDisplayComponent: {}, label: 'Text', icon: 'Icon' } );
 		}
 
-		// As when an extension registers a type under the name of one of NeoWiki's own, whose editors load later.
-		it( 'keeps the editors a type was registered with', () => {
+		// As when an extension registers a type under the name of one of NeoWiki's own, whose editing components load later.
+		it( 'keeps the editing components a type was registered with', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			registerWithoutEditors( registry, 'text' );
+			registerWithoutEditingComponents( registry, 'text' );
 			registerComponent( registry, 'text', { valueEditor: { name: 'ExtensionInput' } } );
 
-			registry.registerEditors( 'text', { valueEditor: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
+			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' }, attributesEditor: { name: 'TextAttributes' } } );
 
 			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'ExtensionInput' } );
 		} );
 
-		// The inputs come with the editors' code, the attributes editors with that of NeoWiki's own pages.
-		it( 'gives a type registered without editors each editor registered for it later', () => {
+		it( 'gives a type registered without editing components each one registered for it later', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			registerWithoutEditors( registry, 'text' );
+			registerWithoutEditingComponents( registry, 'text' );
 
-			registry.registerEditors( 'text', { valueEditor: { name: 'TextInput' } } );
-			registry.registerEditors( 'text', { attributesEditor: { name: 'TextAttributes' } } );
+			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' } } );
+			registry.registerEditingComponents( 'text', { attributesEditor: { name: 'TextAttributes' } } );
 
 			expect( registry.getValueEditingComponent( 'text' ) ).toStrictEqual( { name: 'TextInput' } );
 			expect( registry.getAttributesEditor( 'text' ) ).toStrictEqual( { name: 'TextAttributes' } );
 		} );
 
-		it( 'adds no editor to a type registered with editors of its own', () => {
+		it( 'adds no editing component to a type registered with its own', () => {
 			const registry = new TypeSpecificComponentRegistry();
 			registerComponent( registry, 'number' );
 
-			registry.registerEditors( 'number', { displayAttributesEditor: { name: 'NumberDisplay' } } );
+			registry.registerEditingComponents( 'number', { displayAttributesEditor: { name: 'NumberDisplay' } } );
 
 			expect( registry.getDisplayAttributesEditor( 'number' ) ).toBeUndefined();
 		} );
 
-		it( 'refuses to give the editor of a type whose editors are not registered', () => {
+		it( 'refuses to give the input of a type whose editing components are not registered', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			registerWithoutEditors( registry, 'text' );
+			registerWithoutEditingComponents( registry, 'text' );
 
 			expect( () => registry.getValueEditingComponent( 'text' ) ).toThrow( 'text' );
 		} );
 
 		it( 'refuses to give the attributes editor of a type only its input is registered for', () => {
 			const registry = new TypeSpecificComponentRegistry();
-			registerWithoutEditors( registry, 'text' );
-			registry.registerEditors( 'text', { valueEditor: { name: 'TextInput' } } );
+			registerWithoutEditingComponents( registry, 'text' );
+			registry.registerEditingComponents( 'text', { valueEditor: { name: 'TextInput' } } );
 
 			expect( () => registry.getAttributesEditor( 'text' ) ).toThrow( 'text' );
 		} );

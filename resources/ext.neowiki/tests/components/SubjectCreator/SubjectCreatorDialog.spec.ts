@@ -4,13 +4,14 @@ import { computed, ref, nextTick } from 'vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
 import PagePicker from '@/components/common/PagePicker.vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import {
 	createI18nMock,
+	deferred,
+	expectOpeningHeldWhileCodeLoads,
 	lazyComponentsRendered,
 	NewerCodexAccordionStub,
 	openDialogTitles,
@@ -80,12 +81,6 @@ vi.mock( '@/composables/useControlledSubjectRight.ts', () => ( {
 		whenAnswered: async (): Promise<boolean> => canEditControlledSubjects.value,
 	} ),
 } ) );
-
-interface Deferred<T> {
-	promise: Promise<T>;
-	resolve: ( value: T ) => void;
-	reject: ( error: unknown ) => void;
-}
 
 const SchemaPickerStub = {
 	template: '<div class="schema-lookup-stub"></div>',
@@ -1209,17 +1204,6 @@ describe( 'SubjectCreatorDialog', () => {
 
 		function birthOfTheSubject(): Subject {
 			return newSubject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth' } );
-		}
-
-		function deferred<T>(): Deferred<T> {
-			let resolve!: ( value: T ) => void;
-			let reject!: ( error: unknown ) => void;
-			const promise = new Promise<T>( ( resolvePromise, rejectPromise ) => {
-				resolve = resolvePromise;
-				reject = rejectPromise;
-			} );
-
-			return { promise, resolve, reject };
 		}
 
 		function pageWithMainSubject( name: string ): unknown {
@@ -2752,16 +2736,11 @@ describe( 'SubjectCreatorDialog', () => {
 			expect( schemaCreator( wrapper ).exists() ).toBe( true );
 		} );
 
-		// The opening is what shows the reload message for a failed load, and keeps other editors waiting.
 		it( 'keeps the editor opening while the Schema creator\'s code loads', async () => {
 			const wrapper = mountComponent();
 			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
 			await nextTick();
-			const whileLoading = editorOpening.inProgress.value;
-			await lazyComponentsRendered();
-
-			expect( whileLoading ).toBe( true );
-			expect( editorOpening.inProgress.value ).toBe( false );
+			await expectOpeningHeldWhileCodeLoads();
 		} );
 
 		it( 'opens no schema creator once its code arrives after the subject creator closed', async () => {

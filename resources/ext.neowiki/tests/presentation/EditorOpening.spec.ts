@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { effectScope, nextTick, ref } from 'vue';
 import { EditorOpening } from '@/presentation/EditorOpening.ts';
@@ -10,7 +10,7 @@ describe( 'EditorOpening', () => {
 
 	beforeEach( () => {
 		setupMwMock( { functions: [ 'msg', 'notify' ] } );
-		opening = new EditorOpening();
+		opening = new EditorOpening( () => undefined );
 	} );
 
 	function failingCodeLoad(): Promise<unknown> {
@@ -33,21 +33,12 @@ describe( 'EditorOpening', () => {
 		expect( opening.inProgress.value ).toBe( false );
 	} );
 
-	it( 'starts loading the editors\' code as an editor opens, while its opener still reads', async () => {
-		const editingCodeLoaded = vi.fn();
-		vi.resetModules();
-		vi.doMock( '@/editing', () => {
-			editingCodeLoaded();
-			return {};
-		} );
-		onTestFinished( () => vi.doUnmock( '@/editing' ) );
-		// An EditorOpening of its own, as an earlier test's opening has already imported the real code.
-		const { EditorOpening: FreshOpening } = await import( '@/presentation/EditorOpening.ts' );
+	it( 'starts loading the editing code as an editor opens, while its opener still reads', () => {
+		const loadEditingCode = vi.fn();
 
-		new FreshOpening().open( () => deferred<void>().promise );
-		await vi.dynamicImportSettled();
+		new EditorOpening( loadEditingCode ).open( () => deferred<void>().promise );
 
-		expect( editingCodeLoaded ).toHaveBeenCalled();
+		expect( loadEditingCode ).toHaveBeenCalled();
 	} );
 
 	it( 'is opening an editor while an editor\'s code loads', async () => {

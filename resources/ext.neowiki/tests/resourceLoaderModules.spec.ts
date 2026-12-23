@@ -9,17 +9,17 @@ import { build } from 'vite';
 import type { Rollup } from 'vite';
 import { resourceLoaderModules } from '../resourceLoaderModules';
 
-const READING = 'ext.neowiki';
+const BASE = 'ext.neowiki';
 const EDITING = 'ext.neowiki.editing';
 const PAGES = 'ext.neowiki.pages';
 const LATER = 'ext.neowiki.later';
-const ENTRIES = { [ READING ]: 'reading.ts', [ EDITING ]: 'editing.ts' };
+const ENTRIES = { [ BASE ]: 'base.ts', [ EDITING ]: 'editing.ts' };
 
 const SOURCES = {
-	'reading.ts': `
+	'base.ts': `
 		import { CdxButton } from '@wikimedia/codex';
 		import { store } from './store';
-		export function readerButton() { return CdxButton; }
+		export function baseButton() { return CdxButton; }
 		export function countUp() { store.count++; }
 		export function openEditor() { return import( './Editor' ).then( ( editor ) => editor.editorButton() ); }
 		export function editorCount() { return import( './Editor' ).then( ( editor ) => editor.count() ); }
@@ -104,13 +104,13 @@ function sourcesBuilt(): Promise<BuiltModules> {
 	return sharedBuild;
 }
 
-// Reading code imports the editor and a page lazily, each held by a module of its own, and the editor imports the page
+// Base code imports the editor and a page lazily, each held by a module of its own, and the editor imports the page
 // lazily too.
 function sourcesWithPagesBuilt(): Promise<BuiltModules> {
 	sharedBuildWithPages ??= buildModules(
 		{
 			...SOURCES,
-			'reading.ts': `${ SOURCES[ 'reading.ts' ] }
+			'base.ts': `${ SOURCES[ 'base.ts' ] }
 				export function openPage() { return import( './Page' ).then( ( page ) => page.pageName() ); }
 			`,
 			'Editor.ts': `${ SOURCES[ 'Editor.ts' ] }
@@ -142,7 +142,7 @@ function sourcesWithLaterEntryBuilt(): Promise<BuiltModules> {
 }
 
 /**
- * Runs built modules as ResourceLoader would: only the reading module's CodexModule bundles Codex and its icons. A module
+ * Runs built modules as ResourceLoader would: only the base module's CodexModule bundles Codex and its icons. A module
  * requires the modules it depends on by name as it runs; any other module must have loaded already.
  */
 function inResourceLoader( modules: BuiltModules ): { require: ( name: string ) => any; loaded: string[] } {
@@ -170,7 +170,7 @@ function inResourceLoader( modules: BuiltModules ): { require: ( name: string ) 
 		if ( !exportsByModule.has( moduleName ) ) {
 			loaded.push( moduleName );
 			const module = { exports: {} };
-			const files: Record<string, unknown> = moduleName === READING ? {
+			const files: Record<string, unknown> = moduleName === BASE ? {
 				'../../../codex.js': codexCopyOf( moduleName ),
 				'../../../icons.json': codexCopyOf( moduleName ),
 			} : {};
@@ -204,31 +204,31 @@ function inResourceLoader( modules: BuiltModules ): { require: ( name: string ) 
 
 describe( 'resourceLoaderModules', () => {
 
-	it( 'runs the reading module without loading the editing one', async () => {
+	it( 'runs the base module without loading the editing one', async () => {
 		const resourceLoader = inResourceLoader( await sourcesBuilt() );
 
-		resourceLoader.require( READING );
+		resourceLoader.require( BASE );
 
-		expect( resourceLoader.loaded ).toEqual( [ READING ] );
+		expect( resourceLoader.loaded ).toEqual( [ BASE ] );
 	} );
 
-	it( 'loads the editing module when reading code first imports editor code', async () => {
+	it( 'loads the editing module when base code first imports editor code', async () => {
 		const resourceLoader = inResourceLoader( await sourcesBuilt() );
 
-		await resourceLoader.require( READING ).openEditor();
+		await resourceLoader.require( BASE ).openEditor();
 
-		expect( resourceLoader.loaded ).toEqual( [ READING, EDITING ] );
+		expect( resourceLoader.loaded ).toEqual( [ BASE, EDITING ] );
 	} );
 
-	it( 'gives editor code the Codex copy of the reading module', async () => {
+	it( 'gives editor code the Codex copy of the base module', async () => {
 		const resourceLoader = inResourceLoader( await sourcesBuilt() );
 
-		const editorButton = await resourceLoader.require( READING ).openEditor();
+		const editorButton = await resourceLoader.require( BASE ).openEditor();
 
-		expect( editorButton ).toEqual( { component: 'CdxButton', copyOf: READING } );
+		expect( editorButton ).toEqual( { component: 'CdxButton', copyOf: BASE } );
 	} );
 
-	it( 'gives editor code the reading module\'s icons, though no reading code uses one', async () => {
+	it( 'gives editor code the base module\'s icons, though no base code uses one', async () => {
 		const sources = {
 			...SOURCES,
 			'Editor.ts': "import { cdxIconAdd } from '@wikimedia/codex-icons'; export function editorButton() { return cdxIconAdd; }",
@@ -237,30 +237,30 @@ describe( 'resourceLoaderModules', () => {
 			await buildModules( sources, { codex: { components: [ 'CdxButton' ], icons: [ 'cdxIconAdd' ] } } ),
 		);
 
-		expect( await resourceLoader.require( READING ).openEditor() ).toEqual( { component: 'cdxIconAdd', copyOf: READING } );
+		expect( await resourceLoader.require( BASE ).openEditor() ).toEqual( { component: 'cdxIconAdd', copyOf: BASE } );
 	} );
 
-	it( 'refuses a Codex component the reading module does not list', async () => {
+	it( 'refuses a Codex component the base module does not list', async () => {
 		const sources = { ...SOURCES, 'store.ts': "export { CdxDialog as store } from '@wikimedia/codex';" };
 
 		await expect( buildModules( sources ) ).rejects.toThrow( /CdxDialog/ );
 	} );
 
-	it( 'refuses an icon the reading module does not list', async () => {
+	it( 'refuses an icon the base module does not list', async () => {
 		const sources = { ...SOURCES, 'store.ts': "export { cdxIconEdit as store } from '@wikimedia/codex-icons';" };
 
 		await expect( buildModules( sources, { codex: { components: [ 'CdxButton' ], icons: [ 'cdxIconAdd' ] } } ) )
 			.rejects.toThrow( /cdxIconEdit/ );
 	} );
 
-	it( 'accepts an icon the reading module lists', async () => {
+	it( 'accepts an icon the base module lists', async () => {
 		const sources = { ...SOURCES, 'store.ts': "export { cdxIconAdd as store } from '@wikimedia/codex-icons';" };
 
 		await expect( buildModules( sources, { codex: { components: [ 'CdxButton' ], icons: [ 'cdxIconAdd' ] } } ) )
 			.resolves.toBeDefined();
 	} );
 
-	it( 'refuses reading code that statically imports what it imports lazily, naming the imports that do', async () => {
+	it( 'refuses base code that statically imports what it imports lazily, naming the imports that do', async () => {
 		const sources = {
 			...SOURCES,
 			'store.ts': "export { count as store } from './Editor';",
@@ -276,22 +276,22 @@ describe( 'resourceLoaderModules', () => {
 	it( 'builds the same modules from a root reached through a symbolic link', async () => {
 		const modules = await buildModules( SOURCES, { rootThroughSymlink: true } );
 
-		expect( Object.keys( modules ).sort() ).toEqual( [ EDITING, READING ].sort() );
+		expect( Object.keys( modules ).sort() ).toEqual( [ EDITING, BASE ].sort() );
 	} );
 
-	it( 'refuses to run the editing module of another build than the reading module\'s', async () => {
+	it( 'refuses to run the editing module of another build than the base module\'s', async () => {
 		const otherBuild = await buildModules( SOURCES, { minify: true } );
 		const resourceLoader = inResourceLoader( { ...await sourcesBuilt(), [ EDITING ]: otherBuild[ EDITING ] } );
 
-		await expect( resourceLoader.require( READING ).openEditor() ).rejects.toThrow( /reload/ );
+		await expect( resourceLoader.require( BASE ).openEditor() ).rejects.toThrow( /reload/ );
 	} );
 
-	it( 'loads the module whose entry holds what reading code first imports lazily', async () => {
+	it( 'loads the module whose entry holds what base code first imports lazily', async () => {
 		const resourceLoader = inResourceLoader( await sourcesWithPagesBuilt() );
 
-		await resourceLoader.require( READING ).openPage();
+		await resourceLoader.require( BASE ).openPage();
 
-		expect( resourceLoader.loaded ).toEqual( [ READING, PAGES ] );
+		expect( resourceLoader.loaded ).toEqual( [ BASE, PAGES ] );
 	} );
 
 	it( 'loads the module whose entry holds what editor code imports lazily', async () => {
@@ -302,7 +302,7 @@ describe( 'resourceLoaderModules', () => {
 		expect( resourceLoader.loaded ).toContain( PAGES );
 	} );
 
-	it( 'refuses reading code that imports lazily what no entry holds, naming it', async () => {
+	it( 'refuses base code that imports lazily what no entry holds, naming it', async () => {
 		const sources = { ...SOURCES, 'editing.ts': 'export {};' };
 
 		await expect( buildModules( sources ) ).rejects.toThrow( /Editor\.ts/ );
@@ -323,7 +323,7 @@ describe( 'resourceLoaderModules', () => {
 
 		resourceLoader.require( LATER );
 
-		expect( resourceLoader.loaded ).toEqual( [ LATER, READING ] );
+		expect( resourceLoader.loaded ).toEqual( [ LATER, BASE ] );
 	} );
 
 	it( 'leaves to an earlier module what a later entry imports from it lazily', async () => {
@@ -331,7 +331,7 @@ describe( 'resourceLoaderModules', () => {
 
 		await resourceLoader.require( LATER ).openEditor();
 
-		expect( resourceLoader.loaded ).toEqual( [ LATER, READING, EDITING ] );
+		expect( resourceLoader.loaded ).toEqual( [ LATER, BASE, EDITING ] );
 	} );
 
 } );

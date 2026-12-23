@@ -115,7 +115,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, provide, ref, shallowRef } from 'vue';
+import { computed, onMounted, provide, ref, shallowRef } from 'vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import type { DependentSubjects, NewSubject, SubjectEdit } from '@/domain/SubjectEdit.ts';
@@ -141,11 +141,11 @@ import { isDependentSubject } from '@/domain/dependentSubjects.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
-const LazySubjectEditorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
+const LazySubjectEditorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' )
 );
-const LazySubjectCreatorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+const LazySubjectCreatorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
 );
 
 const props = withDefaults( defineProps<{

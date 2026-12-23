@@ -33,7 +33,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { createI18nMock, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { createI18nMock, expectOpeningHeldWhileCodeLoads, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -388,18 +388,13 @@ describe( 'SubjectEditorDialog', () => {
 		expect( wrapper.findComponent( SchemaEditorDialog ).exists() ).toBe( false );
 	} );
 
-	// The opening is what shows the reload message for a failed load, and keeps other editors waiting.
 	it( 'keeps the editor opening while the Schema editor\'s code loads', async () => {
 		const wrapper = mountComponent( true, {} );
 		await flushPromises();
 
 		clickSchemaBadge( wrapper );
 		await nextTick();
-		const whileLoading = editorOpening.inProgress.value;
-		await lazyComponentsRendered();
-
-		expect( whileLoading ).toBe( true );
-		expect( editorOpening.inProgress.value ).toBe( false );
+		await expectOpeningHeldWhileCodeLoads();
 	} );
 
 	it( 'keeps the Schema editor mounted once it closes, so that it fades out', async () => {

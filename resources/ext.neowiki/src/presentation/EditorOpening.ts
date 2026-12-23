@@ -1,4 +1,5 @@
-import { computed, onScopeDispose, ref, shallowReactive } from 'vue';
+import { computed, defineAsyncComponent, onScopeDispose, ref, shallowReactive } from 'vue';
+import type { AsyncComponentLoader, Component } from 'vue';
 
 /**
  * Opens NeoWiki's editors one at a time: each is a modal dialog, and its code may still have to load. A click on a
@@ -18,6 +19,9 @@ export class EditorOpening {
 		() => this.pending.value > 0 || [ ...this.holds ].some( ( waiting ) => waiting() ),
 	);
 
+	public constructor( private readonly loadCode: () => void ) {
+	}
+
 	/**
 	 * Runs `open` unless an editor is opening already. Once an editor's code failed to load, says so instead:
 	 * ResourceLoader does not retry a module that failed, so only a reload brings the editors back.
@@ -32,9 +36,8 @@ export class EditorOpening {
 			return;
 		}
 
-		// So that ext.neowiki.editing downloads while the opener reads what its editor shows, not after. A failed
-		// download surfaces once the editor's own code loader fails.
-		import( '@/editing' ).catch( () => undefined );
+		// So that the editing code downloads while the opener reads what its editor shows, not after.
+		this.loadCode();
 		await this.whilePending( open );
 	}
 
@@ -45,6 +48,14 @@ export class EditorOpening {
 	public holdWhile( waiting: () => boolean ): void {
 		this.holds.add( waiting );
 		onScopeDispose( () => this.holds.delete( waiting ) );
+	}
+
+	/**
+	 * An editor whose code loads as it first renders, holding the opening meanwhile. Render it only once the viewer
+	 * opens it: rendered with the page, it would hold every editor's opening until its code arrives.
+	 */
+	public lazyComponent<T extends Component>( load: AsyncComponentLoader<T> ): T {
+		return defineAsyncComponent( this.codeLoader( load ) );
 	}
 
 	/**
@@ -71,8 +82,15 @@ export class EditorOpening {
 
 }
 
+/**
+ * A failed load surfaces once an editor's own code loader fails.
+ */
+export function loadEditingCode(): void {
+	import( '@/editing' ).catch( () => undefined );
+}
+
 function notifyCodeFailure(): void {
 	mw.notify( mw.msg( 'neowiki-editor-load-error' ), { type: 'error', tag: 'neowiki-editor-load-error' } );
 }
 
-export const editorOpening = new EditorOpening();
+export const editorOpening = new EditorOpening( loadEditingCode );

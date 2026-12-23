@@ -34,7 +34,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 	/** @var array<string, mixed> */
 	private array $addedJsConfigVars = [];
 
-	public function testAddsCoreModuleWhenNoExtensionsHandleHook(): void {
+	public function testLoadsTheBaseModuleWithNotifications(): void {
 		$this->clearHook( 'NeoWikiGetFrontendModules' );
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
@@ -50,7 +50,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 		$this->assertSame( [ 'ext.neowiki.pages' ], $this->addedModules );
 	}
 
-	public function testAddsCoreModuleStyles(): void {
+	public function testAddsNeoWikisStylesModule(): void {
 		$this->clearHook( 'NeoWikiGetFrontendModules' );
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
