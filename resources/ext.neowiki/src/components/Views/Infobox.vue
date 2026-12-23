@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { Component, computed, defineAsyncComponent, provide } from 'vue';
+import { Component, computed, provide } from 'vue';
 import { Subject } from '@/domain/Subject.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
@@ -87,8 +87,8 @@ import type { ViewProps } from '@/components/Views/ViewContract.ts';
 import { EnclosingSubjectIdsKey } from '@/components/Value/ValueDisplayContract.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-const LazySubjectEditorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ) )
+const LazySubjectEditorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' )
 );
 
 const props = defineProps<ViewProps>();

@@ -10,7 +10,7 @@ import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDial
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
-import { CdxDialogStub, createI18nMock, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, expectOpeningHeldWhileCodeLoads, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { Subject } from '@/domain/Subject.ts';
@@ -32,7 +32,6 @@ import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema, newSubject, unresolvedPage } from '@/TestHelpers.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -980,7 +979,6 @@ describe( 'SubjectPage', () => {
 		expect( creator.props( 'hostPage' ) ).toBeNull();
 	} );
 
-	// Until it has, a failed load shows the reload message and other editors wait.
 	it( 'keeps the editor opening while the creator\'s code loads', async () => {
 		mayCreateSubjectPage = true;
 		getSchemaMock.mockResolvedValue( newSchema( {
@@ -996,11 +994,7 @@ describe( 'SubjectPage', () => {
 		const wrapper = await mountLoadedPage( false, true );
 
 		await wrapper.find( `${ REQUESTED_ROW } a.new` ).trigger( 'click' );
-		const whileLoading = editorOpening.inProgress.value;
-		await lazyComponentsRendered();
-
-		expect( whileLoading ).toBe( true );
-		expect( editorOpening.inProgress.value ).toBe( false );
+		await expectOpeningHeldWhileCodeLoads();
 	} );
 
 	// The reader is on one Subject's page while every row names another: a fragment of the current
@@ -1060,6 +1054,14 @@ describe( 'SubjectPage', () => {
 		beforeEach( () => {
 			canEditSubjectRef.value = true;
 			getSubjectForEditingMock.mockResolvedValue( freshSubject );
+		} );
+
+		it( 'keeps the editor opening while the editor\'s code loads', async () => {
+			const wrapper = await mountLoadedPage();
+
+			await wrapper.find( EDIT_CONTROL ).trigger( 'click' );
+
+			await expectOpeningHeldWhileCodeLoads();
 		} );
 
 		it( 'opens the editor on the Subject and Schema fetched from the repositories', async () => {

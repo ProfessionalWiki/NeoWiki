@@ -139,6 +139,18 @@ export async function lazyComponentsRendered(): Promise<void> {
 	await flushPromises();
 }
 
+/**
+ * Call it once the render that starts the components' code loading has flushed, such as right after awaiting the click
+ * that opens them: awaiting more lets that code arrive first.
+ */
+export async function expectOpeningHeldWhileCodeLoads(): Promise<void> {
+	const whileLoading = editorOpening.inProgress.value;
+	await lazyComponentsRendered();
+
+	expect( whileLoading, 'the opening ended before the code loaded' ).toBe( true );
+	expect( editorOpening.inProgress.value, 'the opening outlasted the code' ).toBe( false );
+}
+
 export function accessibleName( element: Element ): string {
 	const label = element.getAttribute( 'aria-label' );
 

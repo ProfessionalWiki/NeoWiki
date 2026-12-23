@@ -228,7 +228,7 @@
 <script setup lang="ts">
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
-import { ref, shallowRef, computed, watch, nextTick, onMounted, defineAsyncComponent } from 'vue';
+import { ref, shallowRef, computed, watch, nextTick, onMounted } from 'vue';
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxMessage, CdxRadio } from '@wikimedia/codex';
 import { cdxIconArrowPrevious } from '@wikimedia/codex-icons';
 import DialogHeader from '@/components/common/DialogHeader.vue';
@@ -311,8 +311,8 @@ const schemaLookupRef = ref<any | null>( null );
 // The name the Schema creator stacked on the Schema step opened with, null while it is closed.
 const newSchemaName = ref<string | null>( null );
 // Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
-const LazySchemaCreatorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' ) )
+const LazySchemaCreatorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' )
 );
 
 /**

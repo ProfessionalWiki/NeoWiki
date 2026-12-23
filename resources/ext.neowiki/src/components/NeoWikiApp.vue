@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { defineAsyncComponent, onMounted, provide, ref } from 'vue';
+import { onMounted, provide, ref } from 'vue';
 import { SubjectId } from '@/domain/SubjectId';
 import Infobox from '@/components/Views/Infobox.vue';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
@@ -72,8 +72,8 @@ const shouldShowSubjectCreator = ref( props.showSubjectCreator );
 // The creator is teleported onto the page being viewed, which is the page it offers first.
 const hostPage = ref( { hasMainSubject: props.pageHasMainSubject } );
 const subjectStore = useSubjectStore();
-const LazySubjectCreatorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+const LazySubjectCreatorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
 );
 const subjectCreatorOpenedOnce = useOpenedOnce( () => subjectStore.subjectCreatorOpen );
 const subjectPermissionHints = NeoWikiServices.getSubjectPermissionHints();

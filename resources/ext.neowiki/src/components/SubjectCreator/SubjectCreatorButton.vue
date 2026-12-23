@@ -41,7 +41,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { CdxButton, CdxDialog, CdxIcon } from '@wikimedia/codex';
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import type { DialogAction } from '@wikimedia/codex';
@@ -56,8 +56,8 @@ import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
 const props = defineProps<SubjectCreatorButtonProps>();
 
-const LazySubjectCreatorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ) )
+const LazySubjectCreatorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
 );
 
 const creatorOpen = ref( false );

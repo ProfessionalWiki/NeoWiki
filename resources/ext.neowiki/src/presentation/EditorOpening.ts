@@ -1,4 +1,5 @@
-import { computed, onScopeDispose, ref, shallowReactive } from 'vue';
+import { computed, defineAsyncComponent, onScopeDispose, ref, shallowReactive } from 'vue';
+import type { AsyncComponentLoader, Component } from 'vue';
 
 /**
  * Opens NeoWiki's editors one at a time: each is a modal dialog, and its code may still have to load. A click on a
@@ -45,6 +46,14 @@ export class EditorOpening {
 	public holdWhile( waiting: () => boolean ): void {
 		this.holds.add( waiting );
 		onScopeDispose( () => this.holds.delete( waiting ) );
+	}
+
+	/**
+	 * An editor whose code loads as it first renders, holding the opening meanwhile. Render it only once the viewer
+	 * opens it: rendered with the page, it would hold every editor's opening until its code arrives.
+	 */
+	public lazyComponent<T extends Component>( load: AsyncComponentLoader<T> ): T {
+		return defineAsyncComponent( this.codeLoader( load ) );
 	}
 
 	/**

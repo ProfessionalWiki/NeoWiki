@@ -189,7 +189,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, shallowReactive, nextTick, computed, provide, watch, onBeforeUnmount, defineAsyncComponent } from 'vue';
+import { ref, shallowRef, shallowReactive, nextTick, computed, provide, watch, onBeforeUnmount } from 'vue';
 import SubjectEditPane from '@/components/SubjectEditor/SubjectEditPane.vue';
 import type { SubjectEditPaneExposes } from '@/components/SubjectEditor/SubjectEditPane.vue';
 import OpenSubjectList, { type OpenSubjectListExposes } from '@/components/SubjectEditor/OpenSubjectList.vue';
@@ -327,8 +327,8 @@ const grownHeightStyle = computed( () => ( {
 
 const isSchemaEditorOpen = ref( false );
 // Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
-const LazySchemaEditorDialog = defineAsyncComponent(
-	editorOpening.codeLoader( () => import( '@/components/SchemaEditor/SchemaEditorDialog.vue' ) )
+const LazySchemaEditorDialog = editorOpening.lazyComponent(
+	() => import( '@/components/SchemaEditor/SchemaEditorDialog.vue' )
 );
 const schemaEditorOpenedOnce = useOpenedOnce( () => isSchemaEditorOpen.value );
 // Mirrors the prop so a schema saved through the nested SchemaEditorDialog takes effect here

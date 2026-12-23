@@ -4,13 +4,13 @@ import { computed, ref, nextTick } from 'vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
 import PagePicker from '@/components/common/PagePicker.vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import {
 	createI18nMock,
+	expectOpeningHeldWhileCodeLoads,
 	lazyComponentsRendered,
 	NewerCodexAccordionStub,
 	openDialogTitles,
@@ -2752,16 +2752,11 @@ describe( 'SubjectCreatorDialog', () => {
 			expect( schemaCreator( wrapper ).exists() ).toBe( true );
 		} );
 
-		// The opening is what shows the reload message for a failed load, and keeps other editors waiting.
 		it( 'keeps the editor opening while the Schema creator\'s code loads', async () => {
 			const wrapper = mountComponent();
 			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
 			await nextTick();
-			const whileLoading = editorOpening.inProgress.value;
-			await lazyComponentsRendered();
-
-			expect( whileLoading ).toBe( true );
-			expect( editorOpening.inProgress.value ).toBe( false );
+			await expectOpeningHeldWhileCodeLoads();
 		} );
 
 		it( 'opens no schema creator once its code arrives after the subject creator closed', async () => {
