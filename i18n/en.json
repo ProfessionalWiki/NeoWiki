@@ -7,7 +7,6 @@
 			"Waseem Abbas"
 		]
 	},
-	"neowiki-name": "NeoWiki",
 	"neowiki-description": "Collaborative knowledge graph: model it with schemas, edit it in generated forms, query it in Neo4j or SPARQL stores, and open it to AI agents via API or MCP.",
 
 	"right-neowiki-schema-edit": "Create and edit NeoWiki schemas",
@@ -486,9 +485,7 @@
 	"neowiki-edit-layout": "Edit layout",
 	"neowiki-layout-display-schema": "Schema",
 	"neowiki-layout-display-view-type": "View type",
-	"neowiki-layout-display-rules-caption": "Display rules",
 	"neowiki-layout-display-rule-property": "Property",
-	"neowiki-layout-display-rule-type": "Type",
 	"neowiki-layout-display-rule-attributes": "Display attributes",
 	"neowiki-layout-display-no-rules": "All properties shown in schema order",
 	"neowiki-layout-display-no-rules-dependent": "All properties shown in schema order, except $1, whose values are Dependent Subjects",
