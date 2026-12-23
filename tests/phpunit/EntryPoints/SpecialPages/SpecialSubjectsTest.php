@@ -49,7 +49,7 @@ class SpecialSubjectsTest extends NeoWikiIntegrationTestCase {
 	}
 
 	public function testLoadsTheFrontendModule(): void {
-		$this->assertContains( 'ext.neowiki.editing', $this->outputPageFor( null )->getModules() );
+		$this->assertContains( 'ext.neowiki.pages', $this->outputPageFor( null )->getModules() );
 	}
 
 	public function testTheHelpLinkLeadsToTheDocs(): void {

@@ -67,7 +67,7 @@
 	"ResourceModules": {
 		"ext.neowiki.modelBundles": {
 			"dependencies": [
-				"ext.neowiki.editing",
+				"ext.neowiki.pages",
 				"vue",
 				"pinia",
 				"mediawiki.api",

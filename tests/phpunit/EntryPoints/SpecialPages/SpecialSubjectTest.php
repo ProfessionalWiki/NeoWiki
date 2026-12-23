@@ -221,7 +221,7 @@ class SpecialSubjectTest extends NeoWikiIntegrationTestCase {
 	public function testLoadsTheFrontendModule(): void {
 		$out = $this->executeWith( self::SUBJECT_ID );
 
-		$this->assertContains( 'ext.neowiki.editing', $out->getModules() );
+		$this->assertContains( 'ext.neowiki', $out->getModules() );
 	}
 
 	public function testExposesEachMappingWithTheSchemasItMaps(): void {

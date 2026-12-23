@@ -10,9 +10,9 @@ interface Options {
 
 /**
  * Builds the frontend as ResourceLoader modules, one per build.lib entry and named like it, each depending on the
- * entries before it. The first, for readers, holds what its entry imports statically. What it imports lazily goes to
- * the second, which loads on that first import(). Each module holds what its entry reaches that no module before it
- * holds.
+ * entries before it. The first, for readers, holds what its entry imports statically; each later module, what its entry
+ * imports statically that no module before it holds. What any of them imports lazily comes with the module whose entry
+ * imports it, which loads on the first import().
  *
  * All use the Codex copy the first module's CodexModule bundles: Codex components reach each other through injection
  * keys, which a second copy would not share.
@@ -82,16 +82,15 @@ export function resourceLoaderModules( options: Options ): Plugin {
 			}
 
 			// Module ids are as Rollup resolved them, which a path given through a symbolic link is not.
-			const [ reading, lazilyLoaded, ...later ] = await Promise.all( modules.map( async ( module ) => (
+			const [ reading, ...later ] = await Promise.all( modules.map( async ( module ) => (
 				{ name: module.name, entry: ( await this.resolve( module.entry ) )!.id }
 			) ) );
 			const staticImportsOf = ( id: string ): readonly string[] => this.getModuleInfo( id )!.importedIds;
 			const lazyImportsOf = ( id: string ): readonly string[] => this.getModuleInfo( id )!.dynamicallyImportedIds;
-			const importsOf = ( id: string ): string[] => [ ...staticImportsOf( id ), ...lazyImportsOf( id ) ];
 
 			// Only the first module's CodexModule holds the files these require.
 			moduleOf = new Map( [ [ codexModuleId, reading.name ], [ iconsModuleId, reading.name ] ] );
-			const importerOf = importersFrom( [ reading.entry ], staticImportsOf, moduleOf );
+			const importerOf = importersFrom( reading.entry, staticImportsOf, moduleOf );
 			const readingIds = [ ...importerOf.keys() ];
 			readingIds.forEach( ( id ) => moduleOf.set( id, reading.name ) );
 
@@ -101,14 +100,23 @@ export function resourceLoaderModules( options: Options ): Plugin {
 			if ( lazyInReading !== undefined ) {
 				const chain = importChain( lazyInReading, importerOf ).map( ( id ) => relative( root, id ) ).join( ' → ' );
 				this.error( `${ reading.name } imports lazily what it also imports statically, through ${ chain }. ` +
-					`Import it lazily there too, or ${ lazilyLoaded.name } loads for readers who never need it.` );
+					'Import it lazily there too, or its module loads for readers who never need it.' );
 			}
 
-			[
-				{ name: lazilyLoaded.name, roots: [ lazilyLoaded.entry, ...readingIds.flatMap( lazyImportsOf ) ] },
-				...later.map( ( module ) => ( { name: module.name, roots: [ module.entry ] } ) ),
-			].forEach( ( module ) => importersFrom( module.roots, importsOf, moduleOf )
-				.forEach( ( _importer, id ) => moduleOf.set( id, module.name ) ) );
+			const heldIds = [ ...readingIds ];
+			later.forEach( ( module ) => importersFrom( module.entry, staticImportsOf, moduleOf ).forEach( ( _importer, id ) => {
+				moduleOf.set( id, module.name );
+				heldIds.push( id );
+			} ) );
+
+			heldIds.forEach( ( id ) => {
+				const unheld = lazyImportsOf( id ).find( ( lazy ) => !moduleOf.has( lazy ) );
+
+				if ( unheld !== undefined ) {
+					this.error( `${ relative( root, id ) } imports ${ relative( root, unheld ) } lazily, but no module's ` +
+						'entry imports it. Import it from the entry of the module it should come with.' );
+				}
+			} );
 		},
 
 		// Rollup calls this only for an import() across chunks, and so across ResourceLoader modules.
@@ -176,14 +184,14 @@ function namedExportsOf( file: string, names: string[] ): string {
 }
 
 /**
- * Each module the roots reach through importsOf and no module holds yet, with the module that first imported it.
+ * Each module the entry reaches through importsOf and no module holds yet, with the module that first imported it.
  */
 function importersFrom(
-	roots: string[],
+	entry: string,
 	importsOf: ( id: string ) => readonly string[],
 	moduleOf: Map<string, string>,
 ): Map<string, string|null> {
-	const importerOf = new Map<string, string|null>( roots.filter( ( id ) => !moduleOf.has( id ) ).map( ( id ) => [ id, null ] ) );
+	const importerOf = new Map<string, string|null>( moduleOf.has( entry ) ? [] : [ [ entry, null ] ] );
 	const queue = [ ...importerOf.keys() ];
 
 	for ( let id = queue.shift(); id !== undefined; id = queue.shift() ) {

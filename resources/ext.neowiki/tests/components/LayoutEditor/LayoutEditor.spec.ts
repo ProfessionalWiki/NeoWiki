@@ -15,7 +15,7 @@ import { newRelationProperty } from '@/domain/propertyTypes/Relation.ts';
 import { newTextProperty } from '@/domain/propertyTypes/Text.ts';
 import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
-import { registerBuiltInEditors } from '@/presentation/builtInEditors.ts';
+import { registerBuiltInEditors } from '../../NeoWikiTestServices.ts';
 import type { TypeSpecificComponentRegistry } from '@/TypeSpecificComponentRegistry.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newDisplayRules, newSchema } from '@/TestHelpers.ts';
@@ -58,7 +58,6 @@ describe( 'LayoutEditor', () => {
 		vi.restoreAllMocks();
 	} );
 
-	// As once ext.neowiki.editing has loaded, which registers NeoWiki's own types' editors.
 	function componentRegistry(): TypeSpecificComponentRegistry {
 		const registry = NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry();
 		registerBuiltInEditors( registry );

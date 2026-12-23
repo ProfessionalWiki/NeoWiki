@@ -108,7 +108,7 @@ class NeoWikiHooks {
 			self::handleLayoutPage( $out, $skin );
 		} elseif ( $carriesCreateSubjectButton ) {
 			// The button still needs the config the other page kinds load the module with.
-			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadWithoutSubjects( $out, $skin );
+			NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $out, $skin );
 		}
 
 		if ( $carriesCreateSubjectButton ) {
@@ -507,7 +507,7 @@ class NeoWikiHooks {
 	}
 
 	private static function handleSchemaPage( OutputPage $out, Skin $skin ): void {
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $out, $skin );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $out, $skin );
 
 		$out->addHTML(
 			Html::element(
@@ -1363,7 +1363,7 @@ class NeoWikiHooks {
 	}
 
 	private static function handleLayoutPage( OutputPage $out, Skin $skin ): void {
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $out, $skin );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $out, $skin );
 
 		$out->addHTML(
 			Html::element(
@@ -1479,7 +1479,7 @@ class NeoWikiHooks {
 	private static function showConfigEditor( OutputPage $out, Skin $skin, Title $title ): void {
 		$extension = NeoWikiExtension::getInstance();
 
-		$extension->newFrontendModuleLoader()->load( $out, $skin );
+		$extension->newFrontendModuleLoader()->loadForNeoWikiPage( $out, $skin );
 		$out->setPageTitleMsg( $out->msg( 'neowiki-config-editor-title' ) );
 		$out->addJsConfigVars(
 			'wgNeoWikiConfigEditor',

@@ -171,7 +171,8 @@
 			</template>
 		</CdxDialog>
 
-		<SchemaEditorDialog
+		<LazySchemaEditorDialog
+			v-if="schemaEditorOpenedOnce"
 			:open="isSchemaEditorOpen"
 			:initial-schema="currentSchema"
 			:on-save="props.onSaveSchema"
@@ -188,7 +189,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, shallowRef, shallowReactive, nextTick, computed, provide, watch, onBeforeUnmount } from 'vue';
+import { ref, shallowRef, shallowReactive, nextTick, computed, provide, watch, onBeforeUnmount, defineAsyncComponent } from 'vue';
 import SubjectEditPane from '@/components/SubjectEditor/SubjectEditPane.vue';
 import type { SubjectEditPaneExposes } from '@/components/SubjectEditor/SubjectEditPane.vue';
 import OpenSubjectList, { type OpenSubjectListExposes } from '@/components/SubjectEditor/OpenSubjectList.vue';
@@ -205,7 +206,6 @@ import { StatementList } from '@/domain/StatementList.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { SubjectCreationKey } from '@/components/common/SubjectCreation.ts';
 import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
-import SchemaEditorDialog from '@/components/SchemaEditor/SchemaEditorDialog.vue';
 import type { SchemaSaveHandler } from '@/components/SchemaEditor/SchemaEditorDialog.vue';
 import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog.vue';
 import { useGrowOnlyHeight } from '@/composables/useGrowOnlyHeight.ts';
@@ -246,6 +246,7 @@ import {
 } from '@/domain/SubjectEdit.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
 /**
  * Writes the edit of a Subject the wiki holds and its `dependentSubjects` in one write. Resolves to false when the
@@ -325,6 +326,11 @@ const grownHeightStyle = computed( () => ( {
 } ) );
 
 const isSchemaEditorOpen = ref( false );
+// Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
+const LazySchemaEditorDialog = defineAsyncComponent(
+	editorOpening.codeLoader( () => import( '@/components/SchemaEditor/SchemaEditorDialog.vue' ) )
+);
+const schemaEditorOpenedOnce = useOpenedOnce( () => isSchemaEditorOpen.value );
 // Mirrors the prop so a schema saved through the nested SchemaEditorDialog takes effect here
 // without waiting for the host to pass a new one down.
 const currentSchema = shallowRef<Schema>( props.schema );
@@ -371,6 +377,12 @@ editorOpening.holdWhile( () => props.open && !visible.value );
 
 const extraPanes = shallowRef<EditPane[]>( [] );
 const activePaneId = ref<string>( rootPaneId.value );
+
+// The Schema editor's code may still be loading when the viewer moves on, and would then open in front of something
+// it was not asked over.
+watch( [ () => props.open, activePaneId ], () => {
+	isSchemaEditorOpen.value = false;
+} );
 
 // Set when a save wrote some Subjects and then failed: the toast that says so vanishes,
 // and the dialog is still open.

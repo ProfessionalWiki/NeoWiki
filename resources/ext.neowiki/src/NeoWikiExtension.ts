@@ -101,7 +101,7 @@ export class NeoWikiExtension {
 	private newTypeSpecificComponentRegistry(): TypeSpecificComponentRegistry {
 		const registry = new TypeSpecificComponentRegistry();
 
-		// Their editors come with ext.neowiki.editing, which registers them as it loads.
+		// ext.neowiki.editing registers their inputs as it loads, and ext.neowiki.pages their attributes editors.
 		registry.registerType( TextType.typeName, {
 			valueDisplayComponent: TextDisplay,
 			label: 'neowiki-property-type-text',

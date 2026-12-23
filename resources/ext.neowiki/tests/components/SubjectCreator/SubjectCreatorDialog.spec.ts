@@ -4,12 +4,14 @@ import { computed, ref, nextTick } from 'vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
 import SchemaCreatorDialog from '@/components/SchemaCreator/SchemaCreatorDialog.vue';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 import PagePicker from '@/components/common/PagePicker.vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import {
 	createI18nMock,
+	lazyComponentsRendered,
 	NewerCodexAccordionStub,
 	openDialogTitles,
 	pressHeaderClose,
@@ -2663,10 +2665,14 @@ describe( 'SubjectCreatorDialog', () => {
 			return wrapper.findComponent( SchemaCreatorDialog );
 		}
 
-		async function openSchemaCreator( wrapper: VueWrapper, typedName: string ): Promise<void> {
+		async function startCreatingSchema( wrapper: VueWrapper, typedName: string ): Promise<void> {
 			await wrapper.setProps( { open: true } );
 			await flushPromises();
 			wrapper.findComponent( SchemaPicker ).vm.$emit( 'create', typedName );
+		}
+
+		async function openSchemaCreator( wrapper: VueWrapper, typedName: string ): Promise<void> {
+			await startCreatingSchema( wrapper, typedName );
 			await flushPromises();
 		}
 
@@ -2744,6 +2750,37 @@ describe( 'SubjectCreatorDialog', () => {
 
 			expect( wrapper.findComponent( SubjectEditorDialog ).exists() ).toBe( false );
 			expect( schemaCreator( wrapper ).exists() ).toBe( true );
+		} );
+
+		// The opening is what shows the reload message for a failed load, and keeps other editors waiting.
+		it( 'keeps the editor opening while the Schema creator\'s code loads', async () => {
+			const wrapper = mountComponent();
+			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
+			await nextTick();
+			const whileLoading = editorOpening.inProgress.value;
+			await lazyComponentsRendered();
+
+			expect( whileLoading ).toBe( true );
+			expect( editorOpening.inProgress.value ).toBe( false );
+		} );
+
+		it( 'opens no schema creator once its code arrives after the subject creator closed', async () => {
+			const wrapper = mountComponent();
+			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
+			await wrapper.setProps( { open: false } );
+			await lazyComponentsRendered();
+
+			expect( schemaCreator( wrapper ).exists() ).toBe( false );
+		} );
+
+		it( 'opens no schema creator once its code arrives after a schema was picked', async () => {
+			const wrapper = mountComponent();
+			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
+			wrapper.findComponent( SchemaPicker ).vm.$emit( 'select', SCHEMA_NAME );
+			await lazyComponentsRendered();
+
+			expect( schemaCreator( wrapper ).exists() ).toBe( false );
+			expect( subjectBeingCreated( wrapper ).getSchemaName() ).toBe( SCHEMA_NAME );
 		} );
 
 		it( 'returns to the picker when the schema creator closes without creating one', async () => {

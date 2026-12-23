@@ -9,6 +9,7 @@ import '@/codex/dialog-spacing.less';
 import '@/codex/dialog-fade.less';
 import { closeInnermostLayerOnEscape } from '@/composables/useEscapeLayer.ts';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
+import EditorOpeningBar from '@/components/common/EditorOpeningBar.vue';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import SubjectPage from '@/components/SubjectPage/SubjectPage.vue';
 import type { ConfigEditorJsConfig } from '@/components/ConfigEditor/configEditing.ts';
@@ -26,7 +27,7 @@ import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButt
 import { subjectCreatorButtonProps } from '@/components/SubjectCreator/subjectCreatorButtonProps.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 
-// Only pages that load ext.neowiki.editing show these.
+// Only pages that load ext.neowiki.pages show these.
 const SchemaDisplay = defineAsyncComponent( () => import( '@/components/SchemaDisplay/SchemaDisplay.vue' ) );
 const LayoutDisplay = defineAsyncComponent( () => import( '@/components/LayoutDisplay/LayoutDisplay.vue' ) );
 const SchemasPage = defineAsyncComponent( () => import( '@/components/SchemasPage/SchemasPage.vue' ) );
@@ -68,6 +69,12 @@ export function registerSubjectCreatorClickHandler( pinia: Pinia, signal?: Abort
 export function mountNeoWikiApp( app: App, element: Element ): void {
 	element.classList.add( 'ext-neowiki-ui' );
 	app.mount( element );
+}
+
+function mountEditorOpeningBar(): void {
+	const element = document.createElement( 'div' );
+	document.body.appendChild( element );
+	mountNeoWikiApp( createMwApp( EditorOpeningBar ), element );
 }
 
 function newFrontendRegistrar(): FrontendRegistrar {
@@ -331,6 +338,7 @@ function initializeUi(): void {
 
 	// Each in its own microtask, so that one that throws leaves the others running.
 	[
+		mountEditorOpeningBar,
 		initializeNeoWikiApp,
 		initializeSchemaView,
 		initializeLayoutView,

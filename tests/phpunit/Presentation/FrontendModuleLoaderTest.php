@@ -39,7 +39,15 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
 
-		$this->assertSame( [ 'ext.neowiki.editing' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki', 'mediawiki.notification' ], $this->addedModules );
+	}
+
+	public function testLoadsNeoWikisOwnPagesWithTheirEditors(): void {
+		$this->clearHook( 'NeoWikiGetFrontendModules' );
+
+		$this->newLoader()->loadForNeoWikiPage( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
+
+		$this->assertSame( [ 'ext.neowiki.pages' ], $this->addedModules );
 	}
 
 	public function testAddsCoreModuleStyles(): void {
@@ -55,7 +63,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 
 		$this->newLoader()->load( $this->newCapturingOutputPage(), $this->createMock( Skin::class ) );
 
-		$this->assertSame( [ 'ext.neowiki.editing', 'ext.redherb-test' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki', 'ext.redherb-test', 'mediawiki.notification' ], $this->addedModules );
 	}
 
 	private function contributeFrontendModule( string $module ): void {
@@ -208,7 +216,7 @@ class FrontendModuleLoaderTest extends MediaWikiIntegrationTestCase {
 			true
 		);
 
-		$this->assertSame( [ 'ext.neowiki.editing' ], $this->addedModules );
+		$this->assertSame( [ 'ext.neowiki.pages' ], $this->addedModules );
 	}
 
 	public function testAppendsModulesContributedByExtensionsOnAContentPage(): void {

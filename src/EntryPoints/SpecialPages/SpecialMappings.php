@@ -22,7 +22,7 @@ class SpecialMappings extends SpecialPage {
 		parent::execute( $subPage );
 		$this->addHelpLink( DocumentationUrl::AuthoringMappings->value, true );
 
-		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->load( $this->getOutput(), $this->getSkin() );
+		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 		$this->getOutput()->addHTML( '<div id="ext-neowiki-mappings"></div>' );
 	}
 

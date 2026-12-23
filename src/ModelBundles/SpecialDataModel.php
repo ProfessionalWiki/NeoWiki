@@ -30,7 +30,7 @@ class SpecialDataModel extends SpecialPage {
 		$this->addHelpLink( DocumentationUrl::ModelBundles->value, true );
 
 		$extension = NeoWikiExtension::getInstance();
-		$extension->newFrontendModuleLoader()->load( $this->getOutput(), $this->getSkin() );
+		$extension->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 		$this->getOutput()->addModules( 'ext.neowiki.modelBundles' );
 		if ( $this->getAuthority()->isAllowedAll( ...ModelBundlesNoticeHook::INSTALL_RIGHTS ) ) {
 			$this->getOutput()->addJsConfigVars( [

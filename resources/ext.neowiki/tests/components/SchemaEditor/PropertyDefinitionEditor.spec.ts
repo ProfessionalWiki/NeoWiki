@@ -14,7 +14,7 @@ import { newNumberProperty, type NumberProperty } from '@/domain/propertyTypes/N
 import { DateType, newDateProperty } from '@/domain/propertyTypes/Date';
 import { EdtfType } from '@/domain/propertyTypes/Edtf';
 import { NeoWikiExtension } from '@/NeoWikiExtension';
-import { registerBuiltInEditors } from '@/presentation/builtInEditors.ts';
+import { registerBuiltInEditors } from '../../NeoWikiTestServices.ts';
 import { Service } from '@/NeoWikiServices';
 import { newFrontendRegistrar } from '../../presentation/newFrontendRegistrar';
 import { PropertyTypeRegistry } from '@/domain/PropertyType';
