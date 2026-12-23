@@ -7,7 +7,6 @@
 			"Waseem Abbas"
 		]
 	},
-	"neowiki-name": "{{Name}}",
 	"neowiki-description": "{{Desc|name=NeoWiki|url=https://neowiki.ai}}",
 	"right-neowiki-schema-edit": "{{doc-right|neowiki-schema-edit}}\nName of the user right required to create and edit pages in the NeoWiki Schema namespace.",
 	"right-neowiki-layout-edit": "{{doc-right|neowiki-layout-edit}}\nName of the user right required to create and edit pages in the NeoWiki Layout namespace.",
@@ -297,9 +296,7 @@
 	"neowiki-edit-layout": "Aria label for the edit button on a Layout page.",
 	"neowiki-layout-display-schema": "Label for the schema field in the layout display.",
 	"neowiki-layout-display-view-type": "Label for the view type field in the layout display.",
-	"neowiki-layout-display-rules-caption": "Caption for the display rules table in the layout display (hidden visually).",
 	"neowiki-layout-display-rule-property": "Column header for the property name in the display rules table.",
-	"neowiki-layout-display-rule-type": "Column header for the property type in the display rules table.",
 	"neowiki-layout-display-rule-attributes": "Column header for display attributes in the display rules table.",
 	"neowiki-layout-display-no-rules": "Message shown when a layout has no display rules, meaning all schema properties are shown in their default order.",
 	"neowiki-layout-display-no-rules-dependent": "Shown instead of {{msg-mw|neowiki-layout-display-no-rules}} on a layout's page and in its editor when the layout's schema has relation properties whose values are dependent subjects, which a view without display rules leaves out. Parameters:\n* $1 - the names of those properties, separated by {{msg-mw|comma-separator}}\n* $2 - the number of those properties, for PLURAL",

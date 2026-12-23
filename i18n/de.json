@@ -4,7 +4,6 @@
 			"Klaus Feldmann"
 		]
 	},
-	"neowiki-name": "NeoWiki",
 	"neowiki-description": "Gemeinschaftlich gepflegter Wissensgraph: mit Schemata modellieren, in automatisch erzeugten Formularen bearbeiten, in Neo4j- oder SPARQL-Speichern abfragen und über API oder MCP für KI-Agenten zugänglich machen.",
 	"right-neowiki-schema-edit": "NeoWiki-Schemata erstellen und bearbeiten",
 	"right-neowiki-layout-edit": "NeoWiki-Layouts erstellen und bearbeiten",
@@ -365,9 +364,7 @@
 	"neowiki-edit-layout": "Layout bearbeiten",
 	"neowiki-layout-display-schema": "Schema",
 	"neowiki-layout-display-view-type": "Ansichtstyp",
-	"neowiki-layout-display-rules-caption": "Darstellungsregeln",
 	"neowiki-layout-display-rule-property": "Eigenschaft",
-	"neowiki-layout-display-rule-type": "Typ",
 	"neowiki-layout-display-rule-attributes": "Darstellungsattribute",
 	"neowiki-layout-display-no-rules": "Alle Eigenschaften werden in der Reihenfolge des Schemas angezeigt",
 	"neowiki-layout-display-no-rules-dependent": "Alle Eigenschaften werden in der Reihenfolge des Schemas angezeigt, außer $1, deren Werte abhängige Subjekte sind",
