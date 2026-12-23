@@ -3,6 +3,7 @@ import { SubjectId } from '@/domain/SubjectId';
 import type { Schema } from '@/domain/Schema';
 import type { SubjectRepository } from '@/domain/SubjectRepository';
 import type { PageIdentifiers } from '@/domain/PageIdentifiers';
+import { initialStatements } from '@/domain/initialStatements';
 import { Statement } from '@/domain/Statement';
 import { StatementList } from '@/domain/StatementList';
 import type { SchemaLookup } from '@/application/SchemaLookup';
@@ -50,8 +51,8 @@ export class DependentSubjectLoader {
 	}
 
 	/**
-	 * For a Subject the wiki does not hold yet: each required relation property whose only target Schema has
-	 * Dependent Subjects starts with one. The Subject answered points at them.
+	 * For a Subject the wiki does not hold yet: it starts with its Schema's initial values, and each required relation
+	 * property whose only target Schema has Dependent Subjects starts with one. The Subject answered holds them.
 	 */
 	public async startFor(
 		subject: Subject,
@@ -59,7 +60,7 @@ export class DependentSubjectLoader {
 		known: LoadedSchemas,
 	): Promise<{ subject: Subject; dependentSubjects: DependentSubjectsForEditing }> {
 		const schemas = await this.loadSchemas( [ schema ], known );
-		const started = await this.withStartingDependentSubjects( subject, schema, schemas, [ schema.getName() ] );
+		const started = await this.withStartingValues( subject, schema, schemas, [ schema.getName() ] );
 
 		return {
 			subject: started.subject,
@@ -139,13 +140,13 @@ export class DependentSubjectLoader {
 		return loaded;
 	}
 
-	private async withStartingDependentSubjects(
+	private async withStartingValues(
 		subject: Subject,
 		schema: Schema,
 		schemas: LoadedSchemas,
 		ancestorSchemaNames: readonly string[],
 	): Promise<{ subject: Subject; added: Subject[] }> {
-		let started = subject;
+		let started = withInitialValues( subject, schema, schemas );
 		const added: Subject[] = [];
 
 		for ( const property of relationProperties( schema ) ) {
@@ -195,11 +196,21 @@ export class DependentSubjectLoader {
 			null,
 		);
 
-		const started = await this.withStartingDependentSubjects( blank, schema, schemas, ancestorSchemaNames );
+		const started = await this.withStartingValues( blank, schema, schemas, ancestorSchemaNames );
 
 		return [ started.subject, ...started.added ];
 	}
 
+}
+
+function withInitialValues( subject: Subject, schema: Schema, schemas: LoadedSchemas ): Subject {
+	const held = subject.getStatements();
+	const initial = initialStatements( schema, ( schemaName ) => schemas.get( schemaName )?.subjectsAreDependent() );
+
+	return subject.withStatements( new StatementList( [
+		...held,
+		...[ ...initial ].filter( ( statement ) => !held.has( statement.propertyName ) ),
+	] ) );
 }
 
 function dependentTargetIds( subject: Subject, schemas: LoadedSchemas ): string[] {

@@ -162,9 +162,9 @@ if ( savedViolations !== undefined ) {
 	} );
 }
 
-// A Dependent Subject the wiki holds is expected to be complete, as a pane's Subject is.
+// One the wiki holds is expected to be complete, and a new one may start with initial values.
 watch( subjectEditorRef, ( editor ) => {
-	if ( editor !== null && !props.isNew ) {
+	if ( editor !== null && ( !props.isNew || [ ...statements.value.withNonEmptyValues() ].length > 0 ) ) {
 		flush();
 	}
 }, { flush: 'post' } );

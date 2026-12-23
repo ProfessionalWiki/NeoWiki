@@ -471,6 +471,49 @@ describe( 'SubjectEditPane', () => {
 			.map( ( v ) => v.code );
 	}
 
+	describe( 'A subject the server has never seen, once its Schema changes', () => {
+		async function builtAfterSchemaChange( schema: Schema, subject = subjectWithOnlyName ): Promise<Subject> {
+			useSubjectStore().validateSubject = vi.fn().mockResolvedValue( [] );
+			const wrapper = mountPane( { subject, schema: schemaWithNameAndAge, isNew: true } );
+
+			await wrapper.setProps( { schema } );
+			await flushPromises();
+
+			return ( wrapper.vm as any ).buildUpdatedSubject();
+		}
+
+		it( 'drops the value of a removed property, which no field shows', async () => {
+			const subject = await builtAfterSchemaChange( newSchema( {
+				properties: new PropertyDefinitionList( [ newNumberProperty( { name: 'Age' } ) ] ),
+			} ) );
+
+			expect( [ ...subject.getStatements() ] ).toEqual( [] );
+		} );
+
+		// The subject creator's root stays new to its pane after a save that wrote it and then stopped.
+		it( 'keeps the value of a removed property once the wiki holds it', async () => {
+			const stored = newSubject( {
+				schemaName: 'TestSchema',
+				statements: subjectWithOnlyName.getStatements(),
+				revisionId: 7,
+			} );
+
+			const subject = await builtAfterSchemaChange( newSchema( {
+				properties: new PropertyDefinitionList( [ newNumberProperty( { name: 'Age' } ) ] ),
+			} ), stored );
+
+			expect( [ ...subject.getStatements() ] ).toEqual( [ ...stored.getStatements() ] );
+		} );
+
+		it( 'drops the value of a property given another type', async () => {
+			const subject = await builtAfterSchemaChange( newSchema( {
+				properties: new PropertyDefinitionList( [ newNumberProperty( { name: 'Name' } ) ] ),
+			} ) );
+
+			expect( [ ...subject.getStatements() ] ).toEqual( [] );
+		} );
+	} );
+
 	// A Subject this session invented has no stored version to dry-run an update against, so the
 	// pane validates it the way the subject creator does.
 	describe( 'Validating a subject the server has never seen', () => {
@@ -501,8 +544,8 @@ describe( 'SubjectEditPane', () => {
 			expect( update ).not.toHaveBeenCalled();
 		} );
 
-		// Its fields all start empty, so an unfilled required one is a field the user is still on
-		// their way to, not a gap. Anything else needs a value to occur.
+		// An unfilled required field is one the user is still on their way to, not a gap. Anything else
+		// needs a value to occur.
 		it( 'withholds an unfilled required field while surfacing every other violation', async () => {
 			stubCreationValidation( [ violation( 'required', 'Name' ), violation( 'max-length', 'Name' ) ] );
 

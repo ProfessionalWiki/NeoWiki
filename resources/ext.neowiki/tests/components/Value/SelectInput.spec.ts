@@ -36,7 +36,7 @@ describe( 'SelectInput', () => {
 		const options = [ { id: 'open', label: 'Open' }, { id: 'o2', label: ' ' }, { id: 'closed', label: 'Closed' } ];
 
 		it( 'is not offered by the single select', () => {
-			const wrapper = newWrapper( { property: newSelectProperty( { name: 'Status', options } ) } );
+			const wrapper = newWrapper( { property: newSelectProperty( { name: 'Status', required: true, options } ) } );
 
 			expect( wrapper.findComponent( CdxSelect ).props( 'menuItems' ) ).toEqual( [
 				{ value: 'open', label: 'Open' },
@@ -53,6 +53,41 @@ describe( 'SelectInput', () => {
 				{ value: 'open', label: 'Open' },
 				{ value: 'closed', label: 'Closed' },
 			] );
+		} );
+	} );
+
+	describe( 'emptying a single select', () => {
+		function wrapperHoldingOpen( required: boolean ): VueWrapper {
+			return newWrapper( {
+				modelValue: newStringValue( 'open' ),
+				property: newSelectProperty( {
+					name: 'Status',
+					required,
+					options: [ { id: 'open', label: 'Open' }, { id: 'closed', label: 'Closed' } ],
+				} ),
+			} );
+		}
+
+		function offeredLabels( wrapper: VueWrapper ): string[] {
+			return wrapper.findAll( '[role="option"]' ).map( ( option ) => option.text() );
+		}
+
+		it( 'is offered first where the property is optional', () => {
+			expect( offeredLabels( wrapperHoldingOpen( false ) ) ).toEqual( [ 'neowiki-select-not-set', 'Open', 'Closed' ] );
+		} );
+
+		it( 'is not offered where the property is required', () => {
+			expect( offeredLabels( wrapperHoldingOpen( true ) ) ).toEqual( [ 'Open', 'Closed' ] );
+		} );
+
+		it( 'leaves the field without a value, showing its placeholder', async () => {
+			const wrapper = wrapperHoldingOpen( false );
+
+			await wrapper.findAll( '[role="option"]' )[ 0 ].trigger( 'click' );
+
+			expect( ( wrapper.vm as any ).getCurrentValue() ).toBeUndefined();
+			expect( wrapper.emitted( 'update:modelValue' ) ).toEqual( [ [ undefined ] ] );
+			expect( wrapper.find( '[role="combobox"]' ).text() ).toBe( 'neowiki-select-placeholder' );
 		} );
 	} );
 

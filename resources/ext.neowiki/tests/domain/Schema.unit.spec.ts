@@ -351,6 +351,28 @@ describe( 'Schema', () => {
 
 	} );
 
+	describe( 'readableStatements', () => {
+
+		it( 'leaves out the Statements of an undeclared Property and of one that now has another type', () => {
+			const schema = newSchema( {
+				properties: new PropertyDefinitionList( [
+					newNumberProperty( { name: 'retyped' } ),
+					newTextProperty( { name: 'kept' } ),
+				] ),
+			} );
+			const kept = new Statement( new PropertyName( 'kept' ), TextType.typeName, newStringValue( 'a' ) );
+
+			const result = schema.readableStatements( new StatementList( [
+				new Statement( new PropertyName( 'retyped' ), TextType.typeName, newStringValue( 'b' ) ),
+				kept,
+				new Statement( new PropertyName( 'removed' ), TextType.typeName, newStringValue( 'c' ) ),
+			] ) );
+
+			expect( [ ...result ] ).toEqual( [ kept ] );
+		} );
+
+	} );
+
 	describe( 'blankStatements', () => {
 
 		it( 'creates an empty Statement for each Property Definition', () => {

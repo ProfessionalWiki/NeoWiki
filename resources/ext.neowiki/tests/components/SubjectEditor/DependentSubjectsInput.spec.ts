@@ -627,6 +627,29 @@ describe( 'DependentSubjectsInput', () => {
 			expect( wrapper.find( '.cdx-field__validation-message' ).exists() ).toBe( false );
 		} );
 
+		it( 'checks an added one that starts with an initial value as soon as it shows', async () => {
+			const birthWithInitialValue = newSchema( {
+				title: 'Birth',
+				subjectsAreDependent: true,
+				properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Date', default: newStringValue( 'Spring' ) } ) ] ),
+			} );
+			const wrapper = mountInput( { schemas: [ birthWithInitialValue ] } );
+
+			await addByButton( wrapper );
+			await flushPromises();
+
+			expect( validateSubject ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'checks no added one that starts empty until it is filled in', async () => {
+			const wrapper = mountInput();
+
+			await addByButton( wrapper );
+			await flushPromises();
+
+			expect( validateSubject ).not.toHaveBeenCalled();
+		} );
+
 		it( 'withholds the complaint about a relation to a Subject the wiki does not hold yet', async () => {
 			validateSubjectUpdate.mockResolvedValue( [ {
 				propertyName: 'Record',

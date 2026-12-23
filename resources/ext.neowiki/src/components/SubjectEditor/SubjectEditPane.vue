@@ -236,7 +236,14 @@ function setLabel( value: string ): void {
 // ValueInput a fresh Value on each relation pick, and an input resets its text to a Value it
 // did not emit.
 const statements = computed( (): StatementList =>
-	props.schema.statementsFrom( props.subject.getStatements() )
+	props.schema.statementsFrom( startingStatements.value )
+);
+
+// A Subject the wiki does not hold has nothing saved that a change to its Schema should keep.
+const startingStatements = computed( (): StatementList =>
+	props.isNew && props.subject.getRevisionId() === null ?
+		props.schema.readableStatements( props.subject.getStatements() ) :
+		props.subject.getStatements()
 );
 
 const { violations: serverViolations, revalidate, flush } = useSubjectValidation(
@@ -355,7 +362,7 @@ function buildUpdatedSubject(): Subject | null {
 	return props.subject
 		.withLabel( storedLabel.value )
 		.withStatements( props.schema.statementsAfterEdit(
-			props.subject.getStatements(),
+			startingStatements.value,
 			subjectEditorRef.value.getSubjectData().withNonEmptyValues()
 		) );
 }
