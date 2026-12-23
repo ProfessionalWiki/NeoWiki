@@ -11,7 +11,7 @@ order: 9
 - `newPageSubjectsLookup()` — the Subjects on a page.
 - `newSubjectContentRepository( Authority )` — read and write a page's Subject slot. The authority sets the
   revision-deletion audience only; the read is not gated on the page's `read` permission.
-- `newFrontendModuleLoader()` — mount NeoWiki's UI on any page.
+- `newFrontendModuleLoader()` — its `load( $out, $skin )` loads NeoWiki's UI on a page of yours.
 - `newPageRebuilder()` —
   [refresh a page's data without an edit](page-properties.md#refreshing-a-pages-data-without-an-edit).
 - `getPagePropertyDeclarations()` — [the declared Page Properties](page-properties.md#declaring-a-page-property).

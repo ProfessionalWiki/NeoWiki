@@ -69,7 +69,8 @@ Examples: [`resources/createSubject/`](https://github.com/ProfessionalWiki/NeoWi
 
 `nw.SubjectEditor` and `nw.SubjectEditorDialog` load their code when one first renders, so render one only once it is
 needed, as [`RedHerbCard.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/tests/RedHerb/resources/RedHerbCard.vue)
-does. Render it inside a component of your own: a ref on it is null until the editor inside has rendered.
+does. Render it in a template of your own and read its template ref when the viewer acts, such as on save, not in
+`onMounted()`: the ref is null until the editor has rendered.
 
 If you mount `nw.SubjectEditor` yourself, call `saveBlocker()` before `getSubjectData()` and hold the save while
 it is non-null. It gives the first reason not to save, as a property name and the message to show. Today that is
