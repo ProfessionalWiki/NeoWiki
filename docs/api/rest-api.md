@@ -82,6 +82,7 @@ A Schema defines a Subject type and its properties. For the body shape, see
 | `GET /neowiki/v0/schemas/rdfs` | Export an RDF Schema description of the Schemas you may read. For `format`, see [Schemas as RDFS](rdf-export.md#schemas-as-rdfs). |
 | `GET /neowiki/v0/schema/{schemaName}` | Fetch a Schema by name. |
 | `PUT /neowiki/v0/schema/{schemaName}` | Create or replace a Schema: `201` for a new one, `200` for a replaced one. For the body, see [Schema format](schema-format.md#rest-api). |
+| `POST /neowiki/v0/schema/validate` | Check whether the initial values of a Schema are valid, without saving it. Body `schema`, in the same [format](schema-format.md). Returns `{violations: [...]}` — see [Validation codes](validation-codes.md). |
 | `DELETE /neowiki/v0/schema/{schemaName}` | Delete a Schema, even one that Subjects still use: `200`, `202` when the deletion completes later, or `404` when there is none. Optional body `comment`, logged as the deletion reason. |
 | `GET /neowiki/v0/schema/{schemaName}/json-schema` | Fetch a Schema as a [JSON Schema](json-schema.md) document describing its Subjects. |
 | `GET /neowiki/v0/schema-names/{search}` | Find Schema names by prefix. |
@@ -164,6 +165,7 @@ Main Subject and reordering a page's Subjects need no such right.
 
 The Schema write endpoints need the same permissions as creating, editing, or deleting the Schema's page in the wiki.
 They answer `403` when you may read that page but not make the change, and `404` when you may not read it.
+`POST /schema/validate` needs the `neowiki-schema-edit` right and answers `403` without it.
 
 The Cypher query endpoint is gated only by the `neowiki-query` right, with no per-page filtering (see
 [Query API](query-api.md)).

@@ -284,7 +284,7 @@
 			"value": true
     },
 		"NeoWikiValidationDebounceMs": {
-			"description": "Debounce delay in milliseconds before the subject editor sends a server-side dry-run validation request. 0 disables the timer, so validation only runs on blur or pre-save.",
+			"description": "Debounce delay in milliseconds before the Subject and Schema editors send a server-side dry-run validation request. 0 disables the timer, so validation only runs on blur or pre-save.",
 			"value": 300
 		},
 		"NeoWikiQueryLimits": {
@@ -429,6 +429,11 @@
 			"path": "/neowiki/v0/schema/{schemaName}",
 			"method": [ "DELETE" ],
 			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newDeleteSchemaApi"
+		},
+		{
+			"path": "/neowiki/v0/schema/validate",
+			"method": [ "POST" ],
+			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newValidateSchemaApi"
 		},
 		{
 			"path": "/neowiki/v0/schema/{schemaName}/json-schema",

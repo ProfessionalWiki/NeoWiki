@@ -1,6 +1,6 @@
 import { DOMWrapper, flushPromises, VueWrapper } from '@vue/test-utils';
 import { defineComponent, markRaw, ref } from 'vue';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, type Mock, onTestFinished, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { newRelationProperty } from '@/domain/propertyTypes/Relation';
@@ -32,7 +32,11 @@ import { newSelectProperty, SelectProperty } from '@/domain/propertyTypes/Select
 import SelectAttributesEditor from '@/components/SchemaEditor/Property/SelectAttributesEditor.vue';
 import RelationAttributesEditor from '@/components/SchemaEditor/Property/RelationAttributesEditor.vue';
 import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
-import { newNumberValue, newStringValue } from '@/domain/Value';
+import { newNumberValue, newRelation, newStringValue, RelationValue, type StringValue } from '@/domain/Value';
+import { newUrlProperty } from '@/domain/propertyTypes/Url';
+import type { Schema } from '@/domain/Schema';
+import type { SubjectViolation } from '@/domain/SubjectViolation';
+import { InMemorySchemaRepository } from '@/application/SchemaRepository';
 import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { newSubject } from '@/TestHelpers.ts';
 import {
@@ -55,6 +59,8 @@ import {
 	shownSeverity,
 	typeNewPropertyName,
 } from '../../VueTestHelpers.ts';
+
+const INITIAL_VALUE_FIELD = '.property-definition-editor__default';
 
 describe( 'PropertyDefinitionEditor', () => {
 	beforeEach( () => {
@@ -962,6 +968,192 @@ describe( 'PropertyDefinitionEditor', () => {
 			await typeNewPropertyName( wrapper, 'Website' );
 
 			expect( unparseableInputMessage( wrapper ) ).toBe( 'neowiki-property-editor-name-takenWebsite' );
+		} );
+	} );
+
+	describe( 'problems with the initial value', () => {
+		const ABOVE_MAXIMUM: SubjectViolation =
+			{ propertyName: 'Height', code: 'max-value', args: [ 5 ], severity: 'warning', valuePartIndex: null };
+		const PROBLEM = 'neowiki-field-max-value5';
+
+		function editorOn( property: PropertyDefinition, validateInitialValues: Mock ): VueWrapper {
+			return createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property, otherPropertyNames: [], savedName: null },
+				{ [ Service.SchemaRepository ]: Object.assign( new InMemorySchemaRepository( [] ), { validateInitialValues } ) },
+			);
+		}
+
+		function heightWithInitialValue( initialValue: number | undefined ): NumberProperty {
+			return newNumberProperty( {
+				name: 'Height',
+				maximum: 5,
+				default: initialValue === undefined ? undefined : newNumberValue( initialValue ),
+			} );
+		}
+
+		function useFakeTimers(): void {
+			vi.useFakeTimers();
+			onTestFinished( () => {
+				vi.useRealTimers();
+			} );
+		}
+
+		function changeMaximumTo( wrapper: VueWrapper, maximum: number ): void {
+			wrapper.findComponent( NumberAttributesEditor ).vm.$emit( 'update:property', { maximum } );
+		}
+
+		it( 'shows on opening the property', async () => {
+			const wrapper = editorOn( heightWithInitialValue( 9 ), vi.fn().mockResolvedValue( [ ABOVE_MAXIMUM ] ) );
+			await flushPromises();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+		} );
+
+		it( 'leaves the initial value as it is and the save possible, an error included', async () => {
+			const wrapper = editorOn(
+				heightWithInitialValue( 9 ),
+				vi.fn().mockResolvedValue( [ { ...ABOVE_MAXIMUM, severity: 'error' } ] ),
+			);
+			await flushPromises();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+			expect( unparseableInputMessage( wrapper ) ).toBeNull();
+			expect( wrapper.emitted( 'update:property-definition' ) ).toBeUndefined();
+		} );
+
+		it( 'does not ask the wiki about a property without an initial value', async () => {
+			const validateInitialValues = vi.fn().mockResolvedValue( [] );
+
+			editorOn( heightWithInitialValue( undefined ), validateInitialValues );
+			await flushPromises();
+
+			expect( validateInitialValues ).not.toHaveBeenCalled();
+		} );
+
+		it( 'follows a change to a Constraint', async () => {
+			useFakeTimers();
+			const validateInitialValues = vi.fn( async ( schema: Schema ) =>
+				( schema.getPropertyDefinition( 'Height' ) as NumberProperty ).maximum === 5 ? [ ABOVE_MAXIMUM ] : [] );
+			const wrapper = editorOn( heightWithInitialValue( 9 ), validateInitialValues );
+			await flushPromises();
+
+			changeMaximumTo( wrapper, 10 );
+			await vi.runAllTimersAsync();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).not.toContain( PROBLEM );
+
+			changeMaximumTo( wrapper, 5 );
+			await vi.runAllTimersAsync();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+		} );
+
+		it( 'follows a change once its field is left, on a wiki that validates only then', async () => {
+			useFakeTimers();
+			setupMwMock( { config: { wgUserLanguage: 'en', wgNeoWikiValidationDebounceMs: 0 } } );
+			const validateInitialValues = vi.fn().mockResolvedValueOnce( [] ).mockResolvedValue( [ ABOVE_MAXIMUM ] );
+			const wrapper = editorOn( heightWithInitialValue( 5 ), validateInitialValues );
+			await flushPromises();
+			changeMaximumTo( wrapper, 4 );
+			await vi.runAllTimersAsync();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).not.toContain( PROBLEM );
+
+			await wrapper.findComponent( NumberAttributesEditor ).trigger( 'focusout' );
+			await flushPromises();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+		} );
+
+		it( 'goes as soon as the initial value is edited', async () => {
+			const wrapper = editorOn( heightWithInitialValue( 9 ), vi.fn().mockResolvedValue( [ ABOVE_MAXIMUM ] ) );
+			await flushPromises();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+
+			await wrapper.find( `${ INITIAL_VALUE_FIELD } input` ).setValue( '4' );
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).not.toContain( PROBLEM );
+		} );
+
+		it( 'shows once the initial value is edited into one', async () => {
+			useFakeTimers();
+			const validateInitialValues = vi.fn().mockResolvedValueOnce( [] ).mockResolvedValue( [ ABOVE_MAXIMUM ] );
+			const wrapper = editorOn( heightWithInitialValue( 4 ), validateInitialValues );
+			await flushPromises();
+
+			await wrapper.find( `${ INITIAL_VALUE_FIELD } input` ).setValue( '9' );
+			await vi.runAllTimersAsync();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+		} );
+
+		it( 'comes back when an edit leaves the initial value as it was', async () => {
+			useFakeTimers();
+			const wrapper = editorOn( heightWithInitialValue( 9 ), vi.fn().mockResolvedValue( [ ABOVE_MAXIMUM ] ) );
+			await flushPromises();
+
+			wrapper.findComponent( NumberInput ).vm.$emit( 'clear-server-violation', { propertyName: 'Height', valuePartIndex: null } );
+			await flushPromises();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).not.toContain( PROBLEM );
+			await vi.runAllTimersAsync();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+		} );
+
+		it( 'stays on the other values when one of several is edited', async () => {
+			const tooLong = ( valuePartIndex: number ): SubjectViolation =>
+				( { propertyName: 'Title', code: 'max-length', args: [ 3 ], severity: 'warning', valuePartIndex } );
+			const wrapper = editorOn(
+				newTextProperty( { name: 'Title', multiple: true, maxLength: 3, default: newStringValue( 'First', 'Second' ) } ),
+				vi.fn().mockResolvedValue( [ tooLong( 0 ), tooLong( 1 ) ] ),
+			);
+			await flushPromises();
+			const marked = (): number => wrapper.findAll( `${ INITIAL_VALUE_FIELD } .cdx-text-input--status-warning` ).length;
+			expect( marked() ).toBe( 2 );
+
+			await wrapper.find( `${ INITIAL_VALUE_FIELD } input` ).setValue( 'One' );
+
+			expect( marked() ).toBe( 1 );
+		} );
+
+		it.each( [
+			[ 'URL', newUrlProperty( { name: 'Site', multiple: false, default: newStringValue( 'https://example.org', 'not a url' ) } ), [ 'https://example.org' ] ],
+			[ 'Select', newSelectProperty( { name: 'Status', multiple: false, default: newStringValue( 'o1', 'o2' ) } ), [ 'o1' ] ],
+		] )( 'is looked for only in the value a new Subject gets, on a single-value %s', async ( _type, property, checked ) => {
+			const validateInitialValues = vi.fn().mockResolvedValue( [] );
+
+			editorOn( property, validateInitialValues );
+			await flushPromises();
+
+			const [ schema ] = validateInitialValues.mock.calls[ 0 ] as [ Schema ];
+			expect( ( [ ...schema.getPropertyDefinitions() ][ 0 ].default as StringValue ).parts ).toEqual( checked );
+		} );
+
+		it( 'goes with the initial value when the property gets another type', async () => {
+			const wrapper = editorOn( heightWithInitialValue( 9 ), vi.fn().mockResolvedValue( [ ABOVE_MAXIMUM ] ) );
+			await flushPromises();
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
+
+			await changeTypeTo( wrapper, 'text' );
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).not.toContain( PROBLEM );
+		} );
+
+		it( 'shows on a relation property once its target Schemas are known', async () => {
+			useSchemaStore().fetchAllSchemaSummaries = vi.fn().mockResolvedValue( [
+				{ name: 'City', description: '', propertyCount: 1, subjectsAreDependent: false },
+			] );
+			const wrapper = editorOn(
+				newRelationProperty( {
+					name: 'Birthplace',
+					targetSchemas: [ 'City' ],
+					default: new RelationValue( [ newRelation( undefined, 's11111111111111' ) ] ),
+				} ),
+				vi.fn().mockResolvedValue( [ {
+					propertyName: 'Birthplace', code: 'relation-target-schema-mismatch', args: [ 'Country' ], severity: 'error', valuePartIndex: 0,
+				} ] ),
+			);
+			await flushPromises();
+
+			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( 'neowiki-field-relation-target-schema-mismatchCountry' );
 		} );
 	} );
 } );

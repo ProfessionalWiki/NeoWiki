@@ -2,6 +2,7 @@
 	<div
 		ref="root"
 		class="ext-neowiki-property-editor"
+		@focusout="validateInitialValueIfChanged"
 	>
 		<h3
 			v-if="savedName !== null"
@@ -99,6 +100,8 @@
 			class="property-definition-editor__default"
 			:label="$i18n( 'neowiki-property-editor-initial-value' ).text()"
 			:property="{ ...localProperty, description: '', required: false }"
+			:server-violations="initialValueViolations"
+			@clear-server-violation="clearInitialValueViolation"
 		/>
 
 		<template v-if="displayAttributesEditorComponent !== undefined">
@@ -145,6 +148,7 @@ import { computed, inject, provide, type Ref, ref, shallowRef, watch } from 'vue
 import { localTargetSchemaNames, type RelationProperty, RelationType, targetsDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
 import { type SchemaSummary, subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { useInitialValueValidation } from '@/composables/useInitialValueValidation.ts';
 import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
 import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
 import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
@@ -381,6 +385,12 @@ const takesInitialValue = computed( (): boolean => targetSchemaNames.value.lengt
 	schemaSummaries.value !== null &&
 	targetsDependentSubjects( targetSchemaNames.value, subjectsAreDependentIn( schemaSummaries.value ) ) !== true
 ) );
+
+const {
+	violations: initialValueViolations,
+	validateIfChanged: validateInitialValueIfChanged,
+	clearViolation: clearInitialValueViolation
+} = useInitialValueValidation( localProperty );
 
 // The Schema is saved apart from the Subjects a Subject editor around it still holds unsaved.
 provide( SubjectCreationKey, undefined );

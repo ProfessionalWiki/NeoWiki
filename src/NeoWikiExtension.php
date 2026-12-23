@@ -68,6 +68,7 @@ use ProfessionalWiki\NeoWiki\Application\Queries\GetReferencingSubjects\GetRefer
 use ProfessionalWiki\NeoWiki\Application\Queries\GetReferencingSubjects\GetReferencingSubjectsQuery;
 use ProfessionalWiki\NeoWiki\Application\Queries\GetSubject\GetSubjectPresenter;
 use ProfessionalWiki\NeoWiki\Application\Queries\GetSubject\GetSubjectQuery;
+use ProfessionalWiki\NeoWiki\Application\Queries\ValidateInitialValues\ValidateInitialValuesQuery;
 use ProfessionalWiki\NeoWiki\Application\Queries\ValidateSubject\ValidateSubjectQuery;
 use ProfessionalWiki\NeoWiki\Application\Queries\ValidateSubjectUpdate\ValidateSubjectUpdateQuery;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\EntryPoints\Lua\CypherQueryRunner;
@@ -193,6 +194,7 @@ use ProfessionalWiki\NeoWiki\EntryPoints\REST\SetMainSubjectApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\SetStatementApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\StartGraphStoreRebuildApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\SetSubjectsOrderingApi;
+use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSchemaApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSubjectApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSubjectUpdateApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
@@ -2373,6 +2375,13 @@ class NeoWikiExtension {
 		);
 	}
 
+	public function newValidateInitialValuesQuery( Authority $authority ): ValidateInitialValuesQuery {
+		return new ValidateInitialValuesQuery(
+			subjectValidator: $this->newSubjectValidator( $authority ),
+			statementListBuilder: $this->getStatementListBuilder(),
+		);
+	}
+
 	public function newValidateSubjectUpdateQuery( Authority $authority ): ValidateSubjectUpdateQuery {
 		return new ValidateSubjectUpdateQuery(
 			subjectRepository: $this->getSubjectRepository(),
@@ -2465,6 +2474,10 @@ class NeoWikiExtension {
 
 	public static function newSaveSchemaApi(): SaveSchemaApi {
 		return new SaveSchemaApi( csrfValidator: self::getCsrfValidator() );
+	}
+
+	public static function newValidateSchemaApi(): ValidateSchemaApi {
+		return new ValidateSchemaApi();
 	}
 
 	public static function newDeleteSchemaApi(): DeleteSchemaApi {

@@ -12,6 +12,8 @@ Violations are returned by:
 - `POST /neowiki/v0/subject/validate` — dry-run validation of a proposed create-shape body.
 - `POST /neowiki/v0/subject/{subjectId}/validate` — dry-run validation of a proposed update-shape
   body against an existing Subject's Schema.
+- `POST /neowiki/v0/schema/validate` — dry-run validation of a Schema's initial values. Properties without one are not
+  reported, not even as `required`.
 - `POST /neowiki/v0/subject` and `PUT /neowiki/v0/subject/{subjectId}` — the write endpoints include
   the resulting `violations` array in their `201`/`200` success body. Whether a write with violations
   is rejected is covered under
@@ -48,7 +50,7 @@ Each violation in the response has this shape:
   [codes for Dependent Subjects](#rules-for-dependent-subjects) always set it, as do the violations of
   a [`dependentSubjects`](subject-format.md#dependent-subjects) item. Without it, the violation is on
   the Subject the request creates, replaces or validates.
-- `introduced`, in `/validate` responses only, is `true` when the proposed write adds the violation and
+- `introduced`, in `/subject` dry-run responses only, is `true` when the proposed write adds the violation and
   `false` when the stored Subject already has it. For a new Subject it is always `true`. See
   [Severity, blocking, and enforcement](#severity-blocking-and-enforcement).
 
