@@ -24,8 +24,8 @@ export interface SchemaLookup {
 	 */
 	getSchema( schemaName: SchemaName ): Promise<Schema>;
 	/**
-	 * As the wiki applies it to Subjects. Null for a Schema that does not exist, that the user may not read or that
-	 * is malformed; rejects when the read fails.
+	 * As the wiki applies it to Subjects. Null for a Schema that does not exist, that the user may not read, that
+	 * is malformed or whose name the server refuses; rejects when the read fails.
 	 */
 	findSchema( schemaName: SchemaName ): Promise<Schema | null>;
 	getSchemaNames( search: string ): Promise<string[]>;
