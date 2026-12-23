@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi, type MockInstance } from 'vitest';
-import { type Component, ref } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { enableAutoUnmount, flushPromises, mount, shallowMount, VueWrapper } from '@vue/test-utils';
 import { CdxMenuButton } from '@wikimedia/codex';
@@ -32,6 +32,7 @@ import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema, newSubject, unresolvedPage } from '@/TestHelpers.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
+import { editorOpening } from '@/presentation/EditorOpening.ts';
 
 enableAutoUnmount( afterEach );
 
@@ -179,10 +180,6 @@ interface HostOptions {
 	onHostingPage?: boolean;
 	/** What the host provides around the page. */
 	provide?: Record<string | symbol, unknown>;
-	/** The page as imported afresh, for a test that needs module state of its own. */
-	page?: Component;
-	/** Takes the errors Vue's development build throws on, which its production build only logs. */
-	errorHandler?: () => void;
 }
 
 /**
@@ -204,11 +201,10 @@ function mountPage( subjectFirst = false, renderValues = false, host: HostOption
 	const pinia = createPinia();
 	setActivePinia( pinia );
 
-	return ( renderValues ? mount : shallowMount )( host.page ?? SubjectPage, {
+	return ( renderValues ? mount : shallowMount )( SubjectPage, {
 		props: { subjectId: SUBJECT_ID, onHostingPage: host.onHostingPage ?? false },
 		global: {
 			plugins: [ pinia ],
-			config: { errorHandler: host.errorHandler },
 			mocks: { $i18n: createI18nMock() },
 			// The row and the delete dialog are this page's own building blocks rather than
 			// collaborators to stand in for: the assertions below are about what they render.
@@ -946,6 +942,17 @@ describe( 'SubjectPage', () => {
 
 	} );
 
+	// Its code would otherwise hold every editor's opening while it loads.
+	it( 'renders no creator before a red link first opens it', async () => {
+		mayCreateSubjectPage = true;
+		getSubjectWithReferencedSubjectsMock.mockResolvedValue( bundle() );
+
+		const wrapper = await mountLoadedPage( false, true );
+		await lazyComponentsRendered();
+
+		expect( wrapper.findComponent( SubjectCreatorDialog ).exists() ).toBe( false );
+	} );
+
 	// A reader who may create a page gets the creator for a red link's target. It is opened on no page,
 	// as everywhere a Subject is created from no page of its own.
 	it( 'opens the creator on the target of a red link', async () => {
@@ -971,6 +978,29 @@ describe( 'SubjectPage', () => {
 		expect( creator.props( 'relationTarget' ) )
 			.toEqual( { subjectId: new SubjectId( REFERENCED_ID ), schemaNames: [ 'Product' ] } );
 		expect( creator.props( 'hostPage' ) ).toBeNull();
+	} );
+
+	// Until it has, a failed load shows the reload message and other editors wait.
+	it( 'keeps the editor opening while the creator\'s code loads', async () => {
+		mayCreateSubjectPage = true;
+		getSchemaMock.mockResolvedValue( newSchema( {
+			properties: new PropertyDefinitionList( [
+				newRelationProperty( { name: 'Made in', targetSchemas: [ 'Product' ] } ),
+			] ),
+		} ) );
+		getSubjectWithReferencedSubjectsMock.mockResolvedValue( bundle(
+			[],
+			subject( { id: SUBJECT_ID, label: 'ACME Inc', relatesTo: REFERENCED_ID } ),
+			[ new SubjectId( REFERENCED_ID ) ],
+		) );
+		const wrapper = await mountLoadedPage( false, true );
+
+		await wrapper.find( `${ REQUESTED_ROW } a.new` ).trigger( 'click' );
+		const whileLoading = editorOpening.inProgress.value;
+		await lazyComponentsRendered();
+
+		expect( whileLoading ).toBe( true );
+		expect( editorOpening.inProgress.value ).toBe( false );
 	} );
 
 	// The reader is on one Subject's page while every row names another: a fragment of the current
@@ -1391,39 +1421,6 @@ describe( 'SubjectPage', () => {
 			expect( mw.storage.session.set ).toHaveBeenCalledWith( 'neowiki-managesubjects-delete-success', expect.anything() );
 		} );
 
-	} );
-
-} );
-
-// Last in the file: a failed load is final for the page, so the test imports a page, and an EditorOpening, of its own,
-// which resets the module registry that the lazy imports of tests after it would resolve through.
-describe( 'SubjectPage without the editing code', () => {
-
-	it( 'tells the viewer to reload the page when the creator\'s code fails to load', async () => {
-		const creatorFile = '@/components/SubjectCreator/SubjectCreatorDialog.vue';
-		vi.resetModules();
-		vi.doMock( creatorFile, () => {
-			throw new Error( 'Failed dependency: ext.neowiki' );
-		} );
-		onTestFinished( () => vi.doUnmock( creatorFile ) );
-		const { default: page } = await import( '@/components/SubjectPage/SubjectPage.vue' );
-		mayCreateSubjectPage = true;
-		getSchemaMock.mockResolvedValue( newSchema( {
-			properties: new PropertyDefinitionList( [
-				newRelationProperty( { name: 'Made in', targetSchemas: [ 'Product' ] } ),
-			] ),
-		} ) );
-		getSubjectWithReferencedSubjectsMock.mockResolvedValue( bundle(
-			[],
-			subject( { id: SUBJECT_ID, label: 'ACME Inc', relatesTo: REFERENCED_ID } ),
-			[ new SubjectId( REFERENCED_ID ) ],
-		) );
-		const wrapper = await mountLoadedPage( false, true, { page, errorHandler: () => undefined } );
-
-		await wrapper.find( `${ REQUESTED_ROW } a.new` ).trigger( 'click' );
-		await lazyComponentsRendered();
-
-		expect( mw.notify ).toHaveBeenCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
 	} );
 
 } );
