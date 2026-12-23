@@ -43,6 +43,8 @@
 							link="new-tab"
 							:inert="saving || undefined"
 							@click="openSchemaEditor"
+							@pointerenter="prefetchSchemaEditor"
+							@focus="prefetchSchemaEditor"
 						/>
 					</template>
 				</DialogHeader>
@@ -207,6 +209,7 @@ import { Schema } from '@/domain/Schema.ts';
 import { SubjectCreationKey } from '@/components/common/SubjectCreation.ts';
 import { SubjectIdInUseError } from '@/persistence/SubjectIdInUseError';
 import type { SchemaSaveHandler } from '@/components/SchemaEditor/SchemaEditorDialog.vue';
+import { loadSchemaEditor } from '@/components/SubjectEditor/loadSchemaEditor.ts';
 import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog.vue';
 import { useGrowOnlyHeight } from '@/composables/useGrowOnlyHeight.ts';
 import EditorPanes, { type StartPaneOptions } from '@/components/common/EditorPanes.vue';
@@ -325,9 +328,7 @@ const grownHeightStyle = computed( () => ( {
 } ) );
 
 const isSchemaEditorOpen = ref( false );
-const LazySchemaEditorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SchemaEditor/SchemaEditorDialog.vue' )
-);
+const LazySchemaEditorDialog = editorOpening.lazyComponent( loadSchemaEditor );
 const schemaEditorOpenedOnce = useOpenedOnce( () => isSchemaEditorOpen.value );
 // Mirrors the prop so a schema saved through the nested SchemaEditorDialog takes effect here
 // without waiting for the host to pass a new one down.
@@ -640,20 +641,12 @@ watch( activePaneId, async ( shownId, hiddenId ) => {
 	scroller.scrollTop = scrollPositions.get( shownId ) ?? 0;
 } );
 
-// Tells one opening of the dialog from the next. The watcher further down bumps it, for an
-// opening and a replaced root alike, and so does unmounting. A fetch that outlives its opening is
-// dropped by it: the hosts keep this dialog mounted after it closes, so the fetch would otherwise
-// land in the next opening.
 /**
- * Opens the Schema editor in place of following the link, for a plain left click by someone
- * who may edit it. Anything else — a modifier, the middle button, no edit right — is left to
- * the browser, so the Schema page stays reachable and nothing here is a dead end.
- *
- * Only while the root pane is on screen: `SchemaEditorDialog` below is bound to the root's
- * Schema, and would put the reader of a nested pane in front of a Schema they did not point at.
+ * Opens the Schema editor for a plain left click in place of following the link. Any other click is left to the
+ * browser, so the Schema page stays reachable and nothing here is a dead end.
  */
 function openSchemaEditor( event: MouseEvent ): void {
-	if ( activePaneId.value !== rootPaneId.value || !canEditSchema.value || !isPlainLeftClick( event ) ) {
+	if ( !schemaBadgeOpensSchemaEditor() || !isPlainLeftClick( event ) ) {
 		return;
 	}
 
@@ -661,6 +654,25 @@ function openSchemaEditor( event: MouseEvent ): void {
 	isSchemaEditorOpen.value = true;
 }
 
+// A failed load surfaces once an editor's own code loader fails.
+function prefetchSchemaEditor(): void {
+	if ( schemaBadgeOpensSchemaEditor() ) {
+		loadSchemaEditor().catch( () => undefined );
+	}
+}
+
+/**
+ * Only on the root pane: `SchemaEditorDialog` below is bound to the root's Schema, and would put the reader of a nested
+ * pane in front of a Schema they did not point at.
+ */
+function schemaBadgeOpensSchemaEditor(): boolean {
+	return activePaneId.value === rootPaneId.value && canEditSchema.value;
+}
+
+// Tells one opening of the dialog from the next. The watcher further down bumps it, for an
+// opening and a replaced root alike, and so does unmounting. A fetch that outlives its opening is
+// dropped by it: the hosts keep this dialog mounted after it closes, so the fetch would otherwise
+// land in the next opening.
 const openEpoch = ref( 0 );
 
 // So a double-click on one target's edit button does not fire a second request. Keyed per
