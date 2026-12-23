@@ -48,8 +48,7 @@ describe( 'LayoutEditor', () => {
 		pinia = createPinia();
 		setActivePinia( pinia );
 
-		// The Schema summaries are read through the extension, the edited Schema through the injected services:
-		// both reach the one repository, as they reach the one REST API on a wiki.
+		// The injected services and the extension reach the one repository, as they reach the one REST API on a wiki.
 		schemaRepository = new InMemorySchemaRepository( [ museum, attendance ] );
 		vi.spyOn( NeoWikiExtension.getInstance(), 'getSchemaRepository' ).mockReturnValue( schemaRepository );
 	} );
@@ -124,6 +123,43 @@ describe( 'LayoutEditor', () => {
 		const wrapper = await mountEditor( MUSEUM_OVERVIEW );
 
 		expect( hiddenProperties( wrapper ) ).toEqual( [ 'Attendance figures' ] );
+	} );
+
+	it( 'lists no properties but an error when a target Schema cannot be read', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		vi.spyOn( schemaRepository, 'findSchema' ).mockRejectedValue( new Error( 'Network down' ) );
+
+		const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+
+		expect( wrapper.text() ).toContain( 'neowiki-layout-editor-schema-fetch-error' );
+		expect( wrapper.findComponent( DisplayRuleList ).exists() ).toBe( false );
+	} );
+
+	it( 'keeps the properties of the Layout given last, though the Schema of the one before it is read later', async () => {
+		await schemaRepository.saveSchema( newSchema( {
+			title: 'Person',
+			properties: new PropertyDefinitionList( [ newTextProperty( { name: 'Born' } ) ] ),
+		} ) );
+		let releaseAttendance!: () => void;
+		vi.spyOn( schemaRepository, 'findSchema' ).mockReturnValue( new Promise( ( resolve ) => {
+			releaseAttendance = () => resolve( attendance );
+		} ) );
+		const wrapper = await mountEditor( MUSEUM_OVERVIEW );
+
+		await wrapper.setProps( { initialLayout: new Layout( 'Person overview', 'Person', 'infobox', '', [], {} ) } );
+		await flushPromises();
+		releaseAttendance();
+		await flushPromises();
+
+		expect( wrapper.findAll( '.ext-neowiki-display-rule-list__item__name' ).map( ( name ) => name.text() ) ).toEqual( [ 'Born' ] );
+	} );
+
+	it( 'opens without listing the wiki\'s Schemas', async () => {
+		const listSchemas = vi.spyOn( schemaRepository, 'getSchemaSummaries' );
+
+		await mountEditor( MUSEUM_OVERVIEW );
+
+		expect( listSchemas ).not.toHaveBeenCalled();
 	} );
 
 	it( 'previews the Layout as edited', async () => {

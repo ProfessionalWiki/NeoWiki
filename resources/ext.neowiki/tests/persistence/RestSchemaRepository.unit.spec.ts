@@ -46,6 +46,10 @@ describe( 'RestSchemaRepository', () => {
 			expect( await newRepository( answering( malformed ) ).findSchema( 'Place' ) ).toBeNull();
 		} );
 
+		it( 'answers null where the server refuses the name, as Apache does by default for one with a slash', async () => {
+			expect( await newRepository( answering( {}, 404 ) ).findSchema( 'Exhibitions/2024' ) ).toBeNull();
+		} );
+
 		it( 'rejects when the read fails', async () => {
 			await expect( newRepository( answering( {}, 500 ) ).findSchema( 'Place' ) ).rejects.toThrow();
 		} );

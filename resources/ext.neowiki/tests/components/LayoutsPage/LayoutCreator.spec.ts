@@ -40,6 +40,17 @@ function schemaWithProperties( title: string, ...propertyNames: string[] ): Sche
 	} );
 }
 
+function museumWithAttendance(): Schema {
+	return newSchema( {
+		title: 'Museum',
+		properties: new PropertyDefinitionList( [
+			newTextProperty( { name: 'Description' } ),
+			newRelationProperty( { name: 'Attendance figures', targetSchemas: [ 'Attendance' ], multiple: true } ),
+			newTextProperty( { name: 'Website' } ),
+		] ),
+	} );
+}
+
 function newSchemaRepository(): RestApiLikeSchemaRepository {
 	return new RestApiLikeSchemaRepository( [
 		schemaWithProperties( 'Company', 'Founded' ),
@@ -204,20 +215,51 @@ describe( 'LayoutCreator', () => {
 	} );
 
 	it( 'hides the properties of the picked Schema that target Dependent Subjects', async () => {
-		await schemaRepository.saveSchema( newSchema( {
-			title: 'Museum',
-			properties: new PropertyDefinitionList( [
-				newTextProperty( { name: 'Description' } ),
-				newRelationProperty( { name: 'Attendance figures', targetSchemas: [ 'Attendance' ], multiple: true } ),
-				newTextProperty( { name: 'Website' } ),
-			] ),
-		} ) );
+		await schemaRepository.saveSchema( museumWithAttendance() );
 		await schemaRepository.saveSchema( newSchema( { title: 'Attendance', subjectsAreDependent: true } ) );
 		const wrapper = await mountCreator();
 
 		await pickSchema( wrapper, 'Museum' );
 
 		expect( hiddenProperties( wrapper ) ).toEqual( [ 'Attendance figures' ] );
+	} );
+
+	it( 'lists no properties but an error when a target Schema cannot be read', async () => {
+		vi.spyOn( console, 'error' ).mockImplementation( () => undefined );
+		await schemaRepository.saveSchema( museumWithAttendance() );
+		vi.spyOn( schemaRepository, 'findSchema' ).mockRejectedValue( new Error( 'Network down' ) );
+		const wrapper = await mountCreator();
+
+		await pickSchema( wrapper, 'Museum' );
+
+		expect( wrapper.text() ).toContain( 'neowiki-layout-editor-schema-fetch-error' );
+		expect( listedProperties( wrapper ) ).toEqual( [] );
+	} );
+
+	it( 'lists the properties of the Schema picked last, though a target Schema of the one before it loads later', async () => {
+		await schemaRepository.saveSchema( museumWithAttendance() );
+		let releaseAttendance!: () => void;
+		vi.spyOn( schemaRepository, 'findSchema' ).mockReturnValue( new Promise( ( resolve ) => {
+			releaseAttendance = () => resolve( null );
+		} ) );
+		const wrapper = await mountCreator();
+
+		await pickSchema( wrapper, 'Museum' );
+		await pickSchema( wrapper, 'Product' );
+		releaseAttendance();
+		await flushPromises();
+
+		expect( listedProperties( wrapper ) ).toEqual( [ 'Price' ] );
+	} );
+
+	it( 'lists the wiki\'s Schemas no second time for the picked one', async () => {
+		const wrapper = await mountCreator();
+		const listSchemas = vi.spyOn( schemaRepository, 'getSchemaSummaries' );
+
+		await pickSchema( wrapper, 'Company' );
+
+		expect( listedProperties( wrapper ) ).toEqual( [ 'Founded' ] );
+		expect( listSchemas ).not.toHaveBeenCalled();
 	} );
 
 	it( 'keeps showing the picked Schema in the Schema field once it is left', async () => {

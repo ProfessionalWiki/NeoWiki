@@ -64,6 +64,12 @@ export class RestSchemaRepository implements SchemaRepository {
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/schema/${ encodeURIComponent( schemaName ) }`,
 		);
 
+		// The endpoint itself never answers 404. The server in front does for a name it lets no URL hold, such as one
+		// with a slash on Apache by default.
+		if ( response.status === 404 ) {
+			return null;
+		}
+
 		if ( !response.ok ) {
 			throw new Error( 'Error fetching schema' );
 		}
