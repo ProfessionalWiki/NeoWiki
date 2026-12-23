@@ -3,6 +3,12 @@ import tsParser from '@typescript-eslint/parser';
 import vue from 'eslint-plugin-vue';
 import wikimedia from 'eslint-config-wikimedia/flat.js';
 
+const asyncComponentRestriction = {
+	name: 'vue',
+	importNames: [ 'defineAsyncComponent' ],
+	message: 'Load an editor through editorOpening.lazyComponent() instead, which holds the opening while its code loads.'
+};
+
 export default defineConfig( [
 	globalIgnores( [
 		'coverage/',
@@ -84,12 +90,21 @@ export default defineConfig( [
 		}
 	},
 	{
+		files: [ '**/*.ts', '**/*.vue' ],
+		ignores: [ 'src/presentation/EditorOpening.ts' ],
+		rules: {
+			'no-restricted-imports': [ 'error', { paths: [ asyncComponentRestriction ] } ]
+		}
+	},
+	{
 		files: [
 			'src/codex/**/*.ts',
 			'src/codex/**/*.vue'
 		],
 		rules: {
+			// Replaces the options set above rather than adding to them.
 			'no-restricted-imports': [ 'error', {
+				paths: [ asyncComponentRestriction ],
 				patterns: [ {
 					group: [ '@/*', '!@/codex', '../*' ],
 					message: 'src/codex/ holds Codex workarounds, each to go on its own once Codex changes, so it imports no NeoWiki code.'
