@@ -5,8 +5,8 @@
 			:key="field.propertyName.toString()"
 		>
 			<component
-				:is="valueEditingComponent( field )"
-				:ref="( el: any ) => { if ( el ) registerEditor( index, field, el ); }"
+				:is="inputComponent( field )"
+				:ref="( el: any ) => { if ( el ) registerInput( index, field, el ); }"
 				:label="propertyDisplayName( props.schema.getPropertyDefinition( field.propertyName ) )"
 				:model-value="field.value"
 				:property="props.schema.getPropertyDefinition( field.propertyName )"
@@ -156,11 +156,11 @@ const editText = mw.message( 'neowiki-subject-editor-saved-value-edit' ).text();
 // Filled as the fields mount, by property name.
 const takesText = ref<Record<string, boolean>>( {} );
 
-function registerEditor( index: number, field: Statement, editor: ValueInputExposes | DependentSubjectsInputExposes ): void {
-	valueEditors.value[ index ] = editor;
+function registerInput( index: number, field: Statement, input: ValueInputExposes | DependentSubjectsInputExposes ): void {
+	inputs.value[ index ] = input;
 
 	const name = field.propertyName.toString();
-	const takes = 'enterText' in editor;
+	const takes = 'enterText' in input;
 
 	if ( takesText.value[ name ] !== takes ) {
 		takesText.value[ name ] = takes;
@@ -170,7 +170,7 @@ function registerEditor( index: number, field: Statement, editor: ValueInputExpo
 async function enterSavedValue( index: number, event: MouseEvent ): Promise<void> {
 	const container = ( event.currentTarget as HTMLElement ).closest<HTMLElement>( '.cdx-field' );
 
-	( valueEditors.value[ index ] as ValueInputExposes ).enterText?.( savedValues.value[ index ]?.text ?? '' );
+	( inputs.value[ index ] as ValueInputExposes ).enterText?.( savedValues.value[ index ]?.text ?? '' );
 	await nextTick();
 
 	if ( container !== null ) {
@@ -178,7 +178,7 @@ async function enterSavedValue( index: number, event: MouseEvent ): Promise<void
 	}
 }
 
-function valueEditingComponent( field: Statement ): Component {
+function inputComponent( field: Statement ): Component {
 	const property = props.schema.getPropertyDefinition( field.propertyName );
 
 	if (
@@ -188,7 +188,7 @@ function valueEditingComponent( field: Statement ): Component {
 		return DependentSubjectsInput;
 	}
 
-	return componentRegistry.getValueEditingComponent( property.type );
+	return componentRegistry.getInputComponent( property.type );
 }
 
 // Keyed by the stored Statement, which outlives a change to the Schema while the editor is open. An edit counts only
@@ -212,16 +212,16 @@ function violationsFor( propertyName: string ): readonly SubjectViolation[] {
 }
 
 onBeforeUpdate( () => {
-	valueEditors.value = [];
+	inputs.value = [];
 } );
 
-const valueEditors = ref<( ValueInputExposes | DependentSubjectsInputExposes )[]>( [] );
+const inputs = ref<( ValueInputExposes | DependentSubjectsInputExposes )[]>( [] );
 
 const getSubjectData = (): StatementList => new StatementList(
 	fields.value.map( ( field, index ) =>
 		keepsStoredStatement( field ) ?
 			props.statements.get( field.propertyName ) :
-			field.withValue( valueEditors.value[ index ]?.getCurrentValue?.() )
+			field.withValue( inputs.value[ index ]?.getCurrentValue?.() )
 	)
 );
 
@@ -234,9 +234,9 @@ function keepsStoredStatement( field: Statement ): boolean {
 const getDependentSubjects = (): Subject[] => {
 	const subjects: Subject[] = [];
 
-	valueEditors.value
-		.filter( ( editor ): editor is DependentSubjectsInputExposes => editor !== undefined && 'dependentSubjects' in editor )
-		.forEach( ( editor ) => subjects.push( ...editor.dependentSubjects() ) );
+	inputs.value
+		.filter( ( input ): input is DependentSubjectsInputExposes => input !== undefined && 'dependentSubjects' in input )
+		.forEach( ( input ) => subjects.push( ...input.dependentSubjects() ) );
 
 	return subjects;
 };
@@ -249,7 +249,7 @@ const getDependentSubjects = (): Subject[] => {
  */
 const saveBlocker = (): SaveBlocker | null => {
 	for ( const [ index, statement ] of [ ...props.statements ].entries() ) {
-		const message = valueEditors.value[ index ]?.unparseableInputMessage?.() ?? null;
+		const message = inputs.value[ index ]?.unparseableInputMessage?.() ?? null;
 
 		if ( message !== null ) {
 			return { propertyName: statement.propertyName.toString(), message };
@@ -259,8 +259,8 @@ const saveBlocker = (): SaveBlocker | null => {
 	return null;
 };
 
-const violationsBlockSaving = (): boolean => valueEditors.value.some(
-	( editor ) => editor !== undefined && 'violationsBlockSaving' in editor && editor.violationsBlockSaving()
+const violationsBlockSaving = (): boolean => inputs.value.some(
+	( input ) => input !== undefined && 'violationsBlockSaving' in input && input.violationsBlockSaving()
 );
 
 defineExpose<SubjectEditorExposes>( { getSubjectData, getDependentSubjects, saveBlocker, violationsBlockSaving } );

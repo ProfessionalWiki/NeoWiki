@@ -19,13 +19,13 @@ import MonolingualTextInput from '@/components/Value/MonolingualTextInput.vue';
 import BooleanInput from '@/components/Value/BooleanInput.vue';
 
 export function registerBuiltInInputs( registry: TypeSpecificComponentRegistry ): void {
-	registry.registerEditingComponents( TextType.typeName, { valueEditor: TextInput } );
-	registry.registerEditingComponents( UrlType.typeName, { valueEditor: UrlInput } );
-	registry.registerEditingComponents( NumberType.typeName, { valueEditor: NumberInput } );
-	registry.registerEditingComponents( SelectType.typeName, { valueEditor: SelectInput } );
-	registry.registerEditingComponents( RelationType.typeName, { valueEditor: RelationInput } );
-	registry.registerEditingComponents( DateTimeType.typeName, { valueEditor: DateTimeInput } );
-	registry.registerEditingComponents( DateType.typeName, { valueEditor: DateInput } );
-	registry.registerEditingComponents( MonolingualTextType.typeName, { valueEditor: MonolingualTextInput } );
-	registry.registerEditingComponents( BooleanType.typeName, { valueEditor: BooleanInput } );
+	registry.registerEditingComponents( TextType.typeName, { inputComponent: TextInput } );
+	registry.registerEditingComponents( UrlType.typeName, { inputComponent: UrlInput } );
+	registry.registerEditingComponents( NumberType.typeName, { inputComponent: NumberInput } );
+	registry.registerEditingComponents( SelectType.typeName, { inputComponent: SelectInput } );
+	registry.registerEditingComponents( RelationType.typeName, { inputComponent: RelationInput } );
+	registry.registerEditingComponents( DateTimeType.typeName, { inputComponent: DateTimeInput } );
+	registry.registerEditingComponents( DateType.typeName, { inputComponent: DateInput } );
+	registry.registerEditingComponents( MonolingualTextType.typeName, { inputComponent: MonolingualTextInput } );
+	registry.registerEditingComponents( BooleanType.typeName, { inputComponent: BooleanInput } );
 }

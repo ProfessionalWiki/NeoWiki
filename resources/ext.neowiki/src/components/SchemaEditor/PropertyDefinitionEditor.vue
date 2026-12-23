@@ -92,7 +92,7 @@
 		/>
 
 		<component
-			:is="componentRegistry.getValueEditingComponent( localProperty.type )"
+			:is="componentRegistry.getInputComponent( localProperty.type )"
 			v-if="takesInitialValue"
 			ref="defaultValueInput"
 			v-model="localProperty.default"
