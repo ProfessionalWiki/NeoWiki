@@ -8,6 +8,12 @@ import { newFrontendRegistrar } from '../presentation/newFrontendRegistrar';
 import type { PropertyTypeRegistration } from '@/domain/PropertyTypeRegistration';
 import { ValueType, newStringValue } from '@/domain/Value';
 
+// The UI starts in some of these tests, and mounts its apps with createMwApp, which only MediaWiki's Vue has.
+vi.mock( 'vue', async ( importOriginal ) => {
+	const vue = await importOriginal<typeof import( 'vue' )>();
+	return { ...vue, createMwApp: vue.createApp };
+} );
+
 // Minimal mw.hook stub matching MediaWiki's replay-on-late-subscribe behavior.
 // https://doc.wikimedia.org/mediawiki-core/master/js/mw.hook.html — .add() after .fire()
 // invokes the handler immediately with the previously-fired arguments.
