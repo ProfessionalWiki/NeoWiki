@@ -24,4 +24,7 @@ export interface SubjectCreation {
 
 }
 
-export const SubjectCreationKey: InjectionKey<SubjectCreation> = Symbol( 'NeoWikiSubjectCreation' );
+/**
+ * Provided as undefined by a component whose pickers may offer only saved Subjects, whatever its host can create.
+ */
+export const SubjectCreationKey: InjectionKey<SubjectCreation | undefined> = Symbol( 'NeoWikiSubjectCreation' );
