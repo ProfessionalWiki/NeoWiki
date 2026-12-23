@@ -27,15 +27,13 @@ vi.mock( '@/composables/useLayoutPermissions.ts', () => ( {
 } ) );
 
 const getLayoutMock = vi.fn();
-const getSchemaMock = vi.fn();
 
-// The Schema summaries are read through the extension, the Layout's Schema through the injected services: both
-// reach the one repository, as they reach the one REST API on a wiki.
+let schemaRepository: InMemorySchemaRepository;
+
+// The injected services and the extension reach the one repository, as they reach the one REST API on a wiki.
 function wikiHolding( ...schemas: Schema[] ): void {
-	const repository = new InMemorySchemaRepository( schemas );
-
-	getSchemaMock.mockImplementation( ( name: string ) => repository.getSchema( name ) );
-	vi.spyOn( NeoWikiExtension.getInstance(), 'getSchemaRepository' ).mockReturnValue( repository );
+	schemaRepository = new InMemorySchemaRepository( schemas );
+	vi.spyOn( NeoWikiExtension.getInstance(), 'getSchemaRepository' ).mockReturnValue( schemaRepository );
 }
 
 function newLayout( description: string, displayRules: DisplayRule[] = [] ): Layout {
@@ -53,7 +51,7 @@ function mountComponent( layout: Layout ): VueWrapper {
 			provide: {
 				[ Service.ComponentRegistry ]: NeoWikiExtension.getInstance().getTypeSpecificComponentRegistry(),
 				[ Service.LayoutRepository ]: { getLayout: getLayoutMock },
-				[ Service.SchemaRepository ]: { getSchema: getSchemaMock },
+				[ Service.SchemaRepository ]: schemaRepository,
 			},
 			stubs: {
 				CdxIcon: true,
@@ -74,7 +72,6 @@ describe( 'LayoutDisplay', () => {
 		canEditLayoutRef.value = false;
 		checkEditPermissionMock.mockClear();
 		getLayoutMock.mockReset();
-		getSchemaMock.mockReset();
 		wikiHolding( newSchema( { title: 'Company' } ) );
 	} );
 
@@ -125,6 +122,30 @@ describe( 'LayoutDisplay', () => {
 		await flushPromises();
 
 		expect( emptyStateText( wrapper ) ).toBe( 'neowiki-layout-display-no-rules-dependentAnnual reports1' );
+	} );
+
+	it( 'shows the property types though a target Schema cannot be read', async () => {
+		wikiHolding( newSchema( {
+			title: 'Company',
+			properties: new PropertyDefinitionList( [
+				newRelationProperty( { name: 'Annual reports', targetSchemas: [ 'Annual report' ] } ),
+			] ),
+		} ) );
+		vi.spyOn( schemaRepository, 'findSchema' ).mockRejectedValue( new Error( 'Network down' ) );
+
+		const wrapper = mountComponent( newLayout( '', [ { property: new PropertyName( 'Annual reports' ) } ] ) );
+		await flushPromises();
+
+		expect( wrapper.find( '.ext-neowiki-layout-display__type-icon' ).exists() ).toBe( true );
+	} );
+
+	it( 'opens without listing the wiki\'s Schemas', async () => {
+		const listSchemas = vi.spyOn( schemaRepository, 'getSchemaSummaries' );
+
+		mountComponent( newLayout( '' ) );
+		await flushPromises();
+
+		expect( listSchemas ).not.toHaveBeenCalled();
 	} );
 
 	it( 'renders LayoutEditorDialog only with edit permission', () => {

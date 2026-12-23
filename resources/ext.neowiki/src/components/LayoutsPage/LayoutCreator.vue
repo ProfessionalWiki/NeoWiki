@@ -68,9 +68,7 @@ import { Layout, type DisplayRule } from '@/domain/Layout.ts';
 import type { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition.ts';
 import DisplayRuleList from '@/components/LayoutEditor/DisplayRuleList.vue';
 import SchemaPicker from '@/components/common/SchemaPicker.vue';
-import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
-import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { readPropertiesTargetingDependentSubjects } from '@/application/dependentSubjectTargets.ts';
 
 const emit = defineEmits<{
 	change: [];
@@ -78,7 +76,6 @@ const emit = defineEmits<{
 
 const layoutRepo = NeoWikiServices.getLayoutRepository();
 const schemaRepo = NeoWikiServices.getSchemaRepository();
-const schemaStore = useSchemaStore();
 
 const DEBOUNCE_DELAY = 300;
 const DEFAULT_VIEW_TYPE = 'infobox';
@@ -116,10 +113,8 @@ async function onSchemaSelected( schemaName: string ): Promise<void> {
 	emit( 'change' );
 
 	try {
-		const [ schema, summaries ] = await Promise.all( [
-			schemaRepo.getSchema( schemaName ),
-			schemaStore.fetchAllSchemaSummaries()
-		] );
+		const schema = await schemaRepo.getSchema( schemaName );
+		const propertyNames = await readPropertiesTargetingDependentSubjects( schema, schemaRepo );
 
 		// Answered after another Schema was picked, whose properties the list is for.
 		if ( selectedSchema.value !== schemaName ) {
@@ -127,8 +122,7 @@ async function onSchemaSelected( schemaName: string ): Promise<void> {
 		}
 
 		schemaProperties.value = [ ...schema.getPropertyDefinitions() ];
-		targetingDependentSubjects.value = propertiesTargetingDependentSubjects( schema, subjectsAreDependentIn( summaries ) )
-			.map( ( property ) => property.name );
+		targetingDependentSubjects.value = propertyNames;
 	} catch ( error ) {
 		if ( selectedSchema.value !== schemaName ) {
 			return;

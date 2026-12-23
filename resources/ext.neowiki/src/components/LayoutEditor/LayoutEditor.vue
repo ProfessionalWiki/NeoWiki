@@ -102,9 +102,7 @@ import LayoutPreview from './LayoutPreview.vue';
 import DisplayRuleEditor, { type DisplayRuleEditorExposes } from './DisplayRuleEditor.vue';
 import { attributesAfterPatch, rulesInEffect as rulesInEffectFor, rulesAfterSettingDisplayAttributes } from './displayRuleEditing.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
-import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
-import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { readPropertiesTargetingDependentSubjects } from '@/application/dependentSubjectTargets.ts';
 import { useEscapeLayer } from '@/composables/useEscapeLayer.ts';
 
 // The preview takes the rest of the dialog, which is as wide as Views of any View Type need.
@@ -129,7 +127,6 @@ const displayRuleEditor = ref<DisplayRuleEditorExposes | null>( null );
 const componentRegistry = NeoWikiServices.getComponentRegistry();
 
 const schemaRepo = NeoWikiServices.getSchemaRepository();
-const schemaStore = useSchemaStore();
 
 const description = ref( props.initialLayout.getDescription() );
 const currentDisplayRules = shallowRef<DisplayRule[]>( [ ...props.initialLayout.getDisplayRules() ] );
@@ -142,14 +139,21 @@ const openedProperty = ref<string | null>( null );
 async function fetchSchemaProperties( schemaName: string ): Promise<void> {
 	schemaFetchFailed.value = false;
 	try {
-		const [ schema, summaries ] = await Promise.all( [
-			schemaRepo.getSchema( schemaName ),
-			schemaStore.fetchAllSchemaSummaries()
-		] );
+		const schema = await schemaRepo.getSchema( schemaName );
+		const propertyNames = await readPropertiesTargetingDependentSubjects( schema, schemaRepo );
+
+		// Answered after a Layout of another Schema was given, whose properties the list is for.
+		if ( props.initialLayout.getSchema() !== schemaName ) {
+			return;
+		}
+
 		schemaProperties.value = [ ...schema.getPropertyDefinitions() ];
-		targetingDependentSubjects.value = propertiesTargetingDependentSubjects( schema, subjectsAreDependentIn( summaries ) )
-			.map( ( property ) => property.name );
+		targetingDependentSubjects.value = propertyNames;
 	} catch ( error ) {
+		if ( props.initialLayout.getSchema() !== schemaName ) {
+			return;
+		}
+
 		console.error( 'Failed to fetch schema:', error );
 		schemaFetchFailed.value = true;
 	}

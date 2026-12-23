@@ -74,9 +74,7 @@ import LayoutEditorDialog from '@/components/LayoutEditor/LayoutEditorDialog.vue
 import { useLayoutPermissions } from '@/composables/useLayoutPermissions.ts';
 import { useLayoutStore } from '@/stores/LayoutStore.ts';
 import type { PropertyDefinition } from '@/domain/PropertyDefinition.ts';
-import { propertiesTargetingDependentSubjects } from '@/domain/propertyTypes/Relation.ts';
-import { subjectsAreDependentIn } from '@/application/SchemaLookup.ts';
-import { useSchemaStore } from '@/stores/SchemaStore.ts';
+import { readPropertiesTargetingDependentSubjects } from '@/application/dependentSubjectTargets.ts';
 
 const props = defineProps( {
 	layout: {
@@ -91,7 +89,6 @@ const { canEditLayout, checkEditPermission } = useLayoutPermissions();
 const componentRegistry = NeoWikiServices.getComponentRegistry();
 const schemaRepo = NeoWikiServices.getSchemaRepository();
 const layoutRepo = NeoWikiServices.getLayoutRepository();
-const schemaStore = useSchemaStore();
 const schemaProperties = shallowRef<PropertyDefinition[]>( [] );
 const propertyNamesLeftOut = shallowRef<string[]>( [] );
 
@@ -102,15 +99,10 @@ watch( () => props.layout, ( newLayout ) => {
 
 watch( () => currentLayout.value.getSchema(), async ( schemaName ) => {
 	try {
-		const [ schema, summaries ] = await Promise.all( [
-			schemaRepo.getSchema( schemaName ),
-			schemaStore.fetchAllSchemaSummaries()
-		] );
+		const schema = await schemaRepo.getSchema( schemaName );
 		schemaProperties.value = [ ...schema.getPropertyDefinitions() ];
-		propertyNamesLeftOut.value = propertiesTargetingDependentSubjects( schema, subjectsAreDependentIn( summaries ) )
-			.map( ( property ) => property.name.toString() );
+		propertyNamesLeftOut.value = ( await readPropertiesTargetingDependentSubjects( schema, schemaRepo ) ).map( String );
 	} catch {
-		schemaProperties.value = [];
 		propertyNamesLeftOut.value = [];
 	}
 }, { immediate: true } );
