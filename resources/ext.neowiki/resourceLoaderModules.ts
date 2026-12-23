@@ -6,6 +6,10 @@ interface Options {
 	/** What the first module's CodexModule bundles. */
 	codexComponents: string[];
 	icons: string[];
+	/** By module name, the messages each module lists. */
+	messages: Record<string, string[]>;
+	/** The extension's message keys, by which the build tells a message from any other string in the code. */
+	messageKeys: string[];
 }
 
 /**
@@ -16,6 +20,11 @@ interface Options {
  *
  * All use the Codex copy the first module's CodexModule bundles: Codex components reach each other through injection
  * keys, which a second copy would not share.
+ *
+ * Each module lists the messages its code uses, and its code uses only messages that it or a module before it lists,
+ * so a reader downloads only the messages of the modules their page loads. The build sees a message by its key written
+ * out in the code. Where the code puts a key together, as in `neowiki-field-${ code }`, the part written out before the
+ * rest counts as a use of every message whose key starts with it.
  */
 export function resourceLoaderModules( options: Options ): Plugin {
 	let root = '';
@@ -117,6 +126,35 @@ export function resourceLoaderModules( options: Options ): Plugin {
 						'entry imports it. Import it from the entry of the module it should come with.' );
 				}
 			} );
+
+			// The core messages a module lists count too, such as the label of a cancel button.
+			const messageKeys = [ ...new Set( [ ...options.messageKeys, ...Object.values( options.messages ).flat() ] ) ];
+			const moduleNames = modules.map( ( module ) => module.name );
+			const usedBy = new Map<string, Set<string>>( moduleNames.map( ( name ) => [ name, new Set() ] ) );
+
+			heldIds.forEach( ( id ) => {
+				const module = moduleOf.get( id )!;
+				const listed = new Set( moduleNames.slice( 0, moduleNames.indexOf( module ) + 1 )
+					.flatMap( ( name ) => options.messages[ name ] ?? [] ) );
+				const used = messagesIn( this.getModuleInfo( id )?.code ?? '', messageKeys );
+				const unlisted = used.find( ( key ) => !listed.has( key ) );
+
+				used.forEach( ( key ) => usedBy.get( module )!.add( key ) );
+
+				if ( unlisted !== undefined ) {
+					this.error( `${ relative( root, id.split( '?' )[ 0 ] ) } uses the message ${ unlisted }, which neither ` +
+						`${ module } nor a module before it lists. Add it to the messages of ${ module }.` );
+				}
+			} );
+
+			moduleNames.forEach( ( name ) => {
+				const unused = ( options.messages[ name ] ?? [] ).find( ( key ) => !usedBy.get( name )!.has( key ) );
+
+				if ( unused !== undefined ) {
+					this.error( `${ name } lists the message ${ unused }, which its code does not use. Move it to the ` +
+						'module whose code uses it, or drop it.' );
+				}
+			} );
 		},
 
 		// Rollup calls this only for an import() across chunks, and so across ResourceLoader modules.
@@ -172,6 +210,14 @@ export function resourceLoaderModules( options: Options ): Plugin {
 }
 
 const BUILD_ID_PLACEHOLDER = 'neowiki-build-id';
+
+function messagesIn( code: string, messageKeys: string[] ): string[] {
+	const literals = new Set( [ ...code.matchAll( /["'`]([\w.-]+)["'`]/g ) ].map( ( match ) => match[ 1 ] ) );
+	const prefixes = [ ...code.matchAll( /`([\w.-]+-)\$\{|["']([\w.-]+-)["']\s*\+/g ) ]
+		.map( ( match ) => match[ 1 ] ?? match[ 2 ] );
+
+	return messageKeys.filter( ( key ) => literals.has( key ) || prefixes.some( ( prefix ) => key.startsWith( prefix ) ) );
+}
 
 /**
  * The library ResourceLoader bundles holds only the names listed for it, so the build refuses an import of any other.

@@ -14,6 +14,7 @@ const EDITING = 'ext.neowiki.editing';
 const PAGES = 'ext.neowiki.pages';
 const LATER = 'ext.neowiki.later';
 const ENTRIES = { [ BASE ]: 'base.ts', [ EDITING ]: 'editing.ts' };
+const EDITOR_TITLE = 'neowiki-editor-title';
 
 const SOURCES = {
 	'base.ts': `
@@ -50,11 +51,13 @@ async function buildModules(
 	{
 		entries = ENTRIES,
 		codex = { components: [ 'CdxButton' ], icons: [] },
+		messages = {},
 		rootThroughSymlink = false,
 		minify = false,
 	}: {
 		entries?: Record<string, string>;
 		codex?: { components: string[]; icons: string[] };
+		messages?: Record<string, string[]>;
 		rootThroughSymlink?: boolean;
 		minify?: boolean;
 	} = {},
@@ -69,7 +72,12 @@ async function buildModules(
 		root: rootThroughSymlink ? symlinkTo( root ) : root,
 		configFile: false,
 		logLevel: 'silent',
-		plugins: [ resourceLoaderModules( { codexComponents: codex.components, icons: codex.icons } ) ],
+		plugins: [ resourceLoaderModules( {
+			codexComponents: codex.components,
+			icons: codex.icons,
+			messages,
+			messageKeys: [ EDITOR_TITLE ],
+		} ) ],
 		build: {
 			write: false,
 			minify,
@@ -258,6 +266,78 @@ describe( 'resourceLoaderModules', () => {
 
 		await expect( buildModules( sources, { codex: { components: [ 'CdxButton' ], icons: [ 'cdxIconAdd' ] } } ) )
 			.resolves.toBeDefined();
+	} );
+
+	describe( 'messages', () => {
+
+		const usesEditorTitle = `export function title() { return mw.msg( '${ EDITOR_TITLE }' ); }`;
+		const putsTogetherEditorKey = 'export function heading( part ) { return mw.msg( `neowiki-editor-${ part }` ); }';
+
+		function withCode( sources: Record<string, string>, file: string, code: string ): Record<string, string> {
+			return { ...sources, [ file ]: `${ sources[ file ] }\n${ code }` };
+		}
+
+		const editorUsingTitle = withCode( SOURCES, 'Editor.ts', usesEditorTitle );
+
+		async function buildError( sources: Record<string, string>, messages: Record<string, string[]> ): Promise<string> {
+			const error: Error = await buildModules( sources, { messages } ).catch( ( caught ) => caught );
+
+			return error.message;
+		}
+
+		it( 'accepts editor code that uses a message its own module lists', async () => {
+			await expect( buildModules( editorUsingTitle, { messages: { [ BASE ]: [], [ EDITING ]: [ EDITOR_TITLE ] } } ) )
+				.resolves.toBeDefined();
+		} );
+
+		it( 'refuses editor code that uses a message neither its module nor one before it lists, naming the module', async () => {
+			const error = await buildError( editorUsingTitle, { [ BASE ]: [], [ EDITING ]: [] } );
+
+			expect( error ).toContain( 'Editor.ts' );
+			expect( error ).toContain( EDITOR_TITLE );
+			expect( error ).toContain( EDITING );
+		} );
+
+		it( 'accepts code that uses a message an earlier module lists and uses too', async () => {
+			const sources = withCode( editorUsingTitle, 'store.ts', usesEditorTitle );
+
+			await expect( buildModules( sources, { messages: { [ BASE ]: [ EDITOR_TITLE ], [ EDITING ]: [] } } ) )
+				.resolves.toBeDefined();
+		} );
+
+		it( 'refuses base code that uses a message only a later module lists', async () => {
+			const sources = withCode( editorUsingTitle, 'store.ts', usesEditorTitle );
+
+			const error = await buildError( sources, { [ BASE ]: [], [ EDITING ]: [ EDITOR_TITLE ] } );
+
+			expect( error ).toContain( 'store.ts' );
+			expect( error ).toContain( EDITOR_TITLE );
+		} );
+
+		// Its readers would download a message that only the editors show.
+		it( 'refuses a module that lists a message its own code does not use, naming them both', async () => {
+			const error = await buildError( editorUsingTitle, { [ BASE ]: [ EDITOR_TITLE ], [ EDITING ]: [] } );
+
+			expect( error ).toContain( BASE );
+			expect( error ).toContain( EDITOR_TITLE );
+		} );
+
+		it( 'refuses base code that puts together the key of a message only a later module lists', async () => {
+			const sources = withCode( editorUsingTitle, 'store.ts', putsTogetherEditorKey );
+
+			const error = await buildError( sources, { [ BASE ]: [], [ EDITING ]: [ EDITOR_TITLE ] } );
+
+			expect( error ).toContain( 'store.ts' );
+			expect( error ).toContain( EDITOR_TITLE );
+		} );
+
+		it( 'accepts a module that lists a message whose key its code puts together', async () => {
+			const sources = withCode( SOURCES, 'store.ts', putsTogetherEditorKey );
+
+			await expect( buildModules( sources, { messages: { [ BASE ]: [ EDITOR_TITLE ], [ EDITING ]: [] } } ) )
+				.resolves.toBeDefined();
+		} );
+
 	} );
 
 	it( 'refuses base code that statically imports what it imports lazily, naming the imports that do', async () => {

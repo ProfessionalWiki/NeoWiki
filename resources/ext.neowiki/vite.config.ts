@@ -17,17 +17,37 @@ const entries: Record<string, string> = {
 	[ MODEL_BUNDLES_MODULE ]: 'modelBundles/src/modelBundles.ts',
 };
 
-const baseModule = JSON.parse(
-	// eslint-disable-next-line security/detect-non-literal-fs-filename -- a fixed path within the repository
-	readFileSync( new URL( '../../extension.json', import.meta.url ), 'utf8' ),
-).ResourceModules[ BASE_MODULE ];
+interface ResourceModule {
+	codexComponents?: string[];
+	packageFiles?: ( string | { name?: string; callbackParam?: string[] } )[];
+	messages?: string[];
+}
+
+function repositoryJson<T>( path: string ): T {
+	// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed paths within the repository
+	return JSON.parse( readFileSync( new URL( `../../${ path }`, import.meta.url ), 'utf8' ) ) as T;
+}
+
+type ExtensionJson = { ResourceModules: Record<string, ResourceModule> };
+
+const resourceModules: Record<string, ResourceModule> = {
+	...repositoryJson<ExtensionJson>( 'extension.json' ).ResourceModules,
+	...repositoryJson<ExtensionJson>( 'extension-model-bundles.json' ).ResourceModules,
+};
+const baseModule = resourceModules[ BASE_MODULE ];
+const iconsFile = baseModule.packageFiles!.find(
+	( file ): file is { name?: string; callbackParam?: string[] } => typeof file !== 'string' && file.name === 'icons.json',
+)!;
 
 export default defineConfig( {
 	plugins: [
 		vue(),
 		resourceLoaderModules( {
-			codexComponents: baseModule.codexComponents,
-			icons: baseModule.packageFiles.find( ( file: { name?: string } ) => file.name === 'icons.json' ).callbackParam,
+			codexComponents: baseModule.codexComponents!,
+			icons: iconsFile.callbackParam!,
+			messages: Object.fromEntries( Object.keys( entries ).map( ( name ) => [ name, resourceModules[ name ].messages ?? [] ] ) ),
+			messageKeys: [ 'i18n/en.json', 'i18n/modelBundles/en.json' ]
+				.flatMap( ( path ) => Object.keys( repositoryJson<Record<string, unknown>>( path ) ) ),
 		} ),
 	],
 	resolve: {
