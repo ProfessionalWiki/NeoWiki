@@ -149,6 +149,7 @@ import { canonicalPropertyName } from '@/domain/propertyNameRules.ts';
 import { typedPropertyNameError } from '@/components/SchemaEditor/typedPropertyNameError.ts';
 import { PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
 import { inTypeSelectorOrder } from '@/components/SchemaEditor/typeSelectorOrder.ts';
+import { SubjectCreationKey } from '@/components/common/SubjectCreation.ts';
 import { focusFirstValueControl } from '@/components/common/valueControlFocus.ts';
 
 const props = defineProps<{
@@ -380,6 +381,9 @@ const takesInitialValue = computed( (): boolean => targetSchemaNames.value.lengt
 	schemaSummaries.value !== null &&
 	targetsDependentSubjects( targetSchemaNames.value, subjectsAreDependentIn( schemaSummaries.value ) ) !== true
 ) );
+
+// The Schema is saved apart from the Subjects a Subject editor around it still holds unsaved.
+provide( SubjectCreationKey, undefined );
 
 const labelsInput = ref<LabelsInputExposes | null>( null );
 const attributesEditor = ref<AttributesEditorExposes | null>( null );

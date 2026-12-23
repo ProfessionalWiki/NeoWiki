@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { newRelationProperty } from '@/domain/propertyTypes/Relation';
-import { CdxButton, CdxCheckbox, CdxSelect, type MenuItemData } from '@wikimedia/codex';
+import { CdxButton, CdxCheckbox, CdxLookup, CdxSelect, type MenuItemData } from '@wikimedia/codex';
 import PropertyDefinitionEditor, { type PropertyDefinitionEditorExposes } from '@/components/SchemaEditor/PropertyDefinitionEditor.vue';
+import SubjectPicker from '@/components/common/SubjectPicker.vue';
+import { SubjectCreationKey } from '@/components/common/SubjectCreation.ts';
 import NumberInput from '@/components/Value/NumberInput.vue';
 import DateInput from '@/components/Value/DateInput.vue';
 import DateTimeInput from '@/components/Value/DateTimeInput.vue';
@@ -32,6 +34,7 @@ import RelationAttributesEditor from '@/components/SchemaEditor/Property/Relatio
 import { PropertyDefinition, PropertyName } from '@/domain/PropertyDefinition';
 import { newNumberValue, newStringValue } from '@/domain/Value';
 import { type PropertyRenaming, PropertyRenamingKey } from '@/components/SchemaEditor/PropertyRenaming.ts';
+import { newSubject } from '@/TestHelpers.ts';
 import {
 	accessibleName,
 	createTestWrapper,
@@ -616,6 +619,29 @@ describe( 'PropertyDefinitionEditor', () => {
 			await flushPromises();
 
 			expect( offersInitialValue( wrapper ) ).toBe( true );
+		} );
+
+		it( 'offers only saved Subjects where the editor around it can create Subjects and holds unsaved ones', async () => {
+			const wrapper = createTestWrapper(
+				PropertyDefinitionEditor,
+				{ property: newRelationProperty( { name: 'Place', targetSchemas: [ 'City' ] } ), otherPropertyNames: [], savedName: null },
+				{
+					[ Service.SubjectLabelSearch ]: {
+						searchSubjectLabels: async () => [ { id: 's1vienna1111111', label: 'Vienna', pageTitle: 'Vienna' } ],
+					},
+					[ SubjectCreationKey as symbol ]: {
+						create: async () => null,
+						drafts: () => [ newSubject( { label: 'Vienna, unsaved', schemaName: 'City' } ) ],
+					},
+				},
+			);
+			await flushPromises();
+
+			const lookup = wrapper.findComponent( SubjectPicker ).findComponent( CdxLookup );
+			await lookup.find( 'input' ).setValue( 'Vienna' );
+			await flushPromises();
+
+			expect( ( lookup.props( 'menuItems' ) as MenuItemData[] ).map( ( item ) => item.label ) ).toEqual( [ 'Vienna' ] );
 		} );
 
 		it( 'is no longer offered once a target Schema with Dependent Subjects is added', async () => {
