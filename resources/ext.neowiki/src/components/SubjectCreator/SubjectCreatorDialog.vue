@@ -310,7 +310,6 @@ const schemaLookupRef = ref<any | null>( null );
 
 // The name the Schema creator stacked on the Schema step opened with, null while it is closed.
 const newSchemaName = ref<string | null>( null );
-// Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
 const LazySchemaCreatorDialog = editorOpening.lazyComponent(
 	() => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' )
 );

@@ -4,12 +4,7 @@ import { normalizeSchemaName, useSchemaStore } from '@/stores/SchemaStore.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { newSchema } from '@/TestHelpers.ts';
 import type { SchemaSummary, SchemaSummaryPage } from '@/application/SchemaLookup.ts';
-
-interface Deferred<T> {
-	promise: Promise<T>;
-	resolve: ( value: T ) => void;
-	reject: ( error: Error ) => void;
-}
+import { deferred } from '../VueTestHelpers.ts';
 
 function summary( name: string ): SchemaSummary {
 	return { name, description: '', propertyCount: 0, subjectsAreDependent: false, subjectsAreControlled: false };
@@ -21,18 +16,6 @@ function manySummaries( count: number, prefix: string ): SchemaSummary[] {
 
 function lastPage( summaries: SchemaSummary[] ): SchemaSummaryPage {
 	return { schemas: summaries, nextCursor: null };
-}
-
-function deferred<T>(): Deferred<T> {
-	let resolve!: ( value: T ) => void;
-	let reject!: ( error: Error ) => void;
-
-	const promise = new Promise<T>( ( resolveValue, rejectValue ) => {
-		resolve = resolveValue;
-		reject = rejectValue;
-	} );
-
-	return { promise, resolve, reject };
 }
 
 function withRepository( repository: Record<string, unknown> ): void {

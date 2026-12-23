@@ -326,7 +326,6 @@ const grownHeightStyle = computed( () => ( {
 } ) );
 
 const isSchemaEditorOpen = ref( false );
-// Its code comes with NeoWiki's own pages, which a first edit on a content page does not download.
 const LazySchemaEditorDialog = editorOpening.lazyComponent(
 	() => import( '@/components/SchemaEditor/SchemaEditorDialog.vue' )
 );

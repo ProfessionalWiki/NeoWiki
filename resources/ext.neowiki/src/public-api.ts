@@ -48,7 +48,7 @@ export { schemaDisplayName } from './presentation/schemaDisplayName';
 export { propertyDisplayName } from './presentation/propertyDisplayName';
 export { default as Infobox } from './components/Views/Infobox.vue';
 
-// Editing and picking Subjects. The editors load lazily, which keeps their code out of ext.neowiki.
+// Editing and picking Subjects.
 export const SubjectEditorDialog = editorOpening.lazyComponent(
 	() => import( './components/SubjectEditor/SubjectEditorDialog.vue' ),
 );

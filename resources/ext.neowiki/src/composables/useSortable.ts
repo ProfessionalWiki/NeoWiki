@@ -94,7 +94,7 @@ export function useSortable( containerRef: Ref<HTMLElement | null>, options: Use
 				instance?.destroy();
 			} );
 
-			// Loaded on first use, so that its code comes with NeoWiki's own pages rather than with what every reader downloads.
+			// Loaded on first use, which keeps SortableJS out of what every reader downloads.
 			const { default: SortableJs } = await import( 'sortablejs' );
 
 			if ( replaced ) {

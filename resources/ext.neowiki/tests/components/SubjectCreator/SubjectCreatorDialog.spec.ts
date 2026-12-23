@@ -10,6 +10,7 @@ import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import {
 	createI18nMock,
+	deferred,
 	expectOpeningHeldWhileCodeLoads,
 	lazyComponentsRendered,
 	NewerCodexAccordionStub,
@@ -80,12 +81,6 @@ vi.mock( '@/composables/useControlledSubjectRight.ts', () => ( {
 		whenAnswered: async (): Promise<boolean> => canEditControlledSubjects.value,
 	} ),
 } ) );
-
-interface Deferred<T> {
-	promise: Promise<T>;
-	resolve: ( value: T ) => void;
-	reject: ( error: unknown ) => void;
-}
 
 const SchemaPickerStub = {
 	template: '<div class="schema-lookup-stub"></div>',
@@ -1209,17 +1204,6 @@ describe( 'SubjectCreatorDialog', () => {
 
 		function birthOfTheSubject(): Subject {
 			return newSubject( { id: 's1birthAAAAAAA1', label: null, schemaName: 'Birth' } );
-		}
-
-		function deferred<T>(): Deferred<T> {
-			let resolve!: ( value: T ) => void;
-			let reject!: ( error: unknown ) => void;
-			const promise = new Promise<T>( ( resolvePromise, rejectPromise ) => {
-				resolve = resolvePromise;
-				reject = rejectPromise;
-			} );
-
-			return { promise, resolve, reject };
 		}
 
 		function pageWithMainSubject( name: string ): unknown {

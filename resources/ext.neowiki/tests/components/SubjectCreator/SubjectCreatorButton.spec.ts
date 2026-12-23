@@ -135,7 +135,6 @@ describe( 'SubjectCreatorButton', () => {
 		await expectOpeningHeldWhileCodeLoads();
 	} );
 
-	// Its code comes with the editors, which a reader who never clicks does not download.
 	it( 'renders no creator before its button is first clicked', async () => {
 		const wrapper = await mountButton();
 

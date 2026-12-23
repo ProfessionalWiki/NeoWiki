@@ -85,12 +85,6 @@ export async function chooseFromLanguageList( languageInput: VueWrapper | DOMWra
 		?.trigger( 'click' );
 }
 
-/**
- * The name assistive technology announces for an element: its `aria-label`, else the text of the elements its
- * `aria-labelledby` names, else the text of its `<label>`, or of its `<caption>` for a table, else, for a button or a
- * link, its own text. Text hidden from assistive technology counts for nothing, and an element with an `aria-label`
- * of its own counts by that.
- */
 /** Resolves once the tasks queued so far have run, such as the one a component waits for Codex's own focusing in. */
 export function afterQueuedTasks(): Promise<void> {
 	return new Promise( ( resolve ) => {
@@ -151,6 +145,12 @@ export async function expectOpeningHeldWhileCodeLoads(): Promise<void> {
 	expect( editorOpening.inProgress.value, 'the opening outlasted the code' ).toBe( false );
 }
 
+/**
+ * The name assistive technology announces for an element: its `aria-label`, else the text of the elements its
+ * `aria-labelledby` names, else the text of its `<label>`, or of its `<caption>` for a table, else, for a button or a
+ * link, its own text. Text hidden from assistive technology counts for nothing, and an element with an `aria-label`
+ * of its own counts by that.
+ */
 export function accessibleName( element: Element ): string {
 	const label = element.getAttribute( 'aria-label' );
 
