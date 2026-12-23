@@ -64,7 +64,7 @@ describe( 'public API without the editing code', () => {
 		onTestFinished( () => vi.doUnmock( file ) );
 		const freshApi = await import( '@/public-api' );
 
-		// Without a handler, Vue's development build throws a loader's error, where its production build only logs it.
+		// Vue reports each failed load as an unhandled error.
 		mount( hosted( freshApi[ exportName ] ), { global: { config: { errorHandler: () => undefined } } } );
 		await lazyComponentsRendered();
 

@@ -651,7 +651,9 @@ function openSchemaEditor( event: MouseEvent ): void {
 	}
 
 	event.preventDefault();
-	isSchemaEditorOpen.value = true;
+	editorOpening.open( () => {
+		isSchemaEditorOpen.value = true;
+	} );
 }
 
 // A failed load surfaces once an editor's own code loader fails.
@@ -662,11 +664,12 @@ function prefetchSchemaEditor(): void {
 }
 
 /**
- * Only on the root pane: `SchemaEditorDialog` below is bound to the root's Schema, and would put the reader of a nested
- * pane in front of a Schema they did not point at.
+ * Only while the form shows, as the dialog stays mounted while it fades out, and only on the root pane:
+ * `SchemaEditorDialog` below is bound to the root's Schema, and would put the reader of a nested pane in front of a
+ * Schema they did not point at.
  */
 function schemaBadgeOpensSchemaEditor(): boolean {
-	return activePaneId.value === rootPaneId.value && canEditSchema.value;
+	return shown.value && activePaneId.value === rootPaneId.value && canEditSchema.value;
 }
 
 // Tells one opening of the dialog from the next. The watcher further down bumps it, for an

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises } from '@vue/test-utils';
-import { effectScope, nextTick, ref } from 'vue';
+import { flushPromises, mount } from '@vue/test-utils';
+import { effectScope, h, nextTick, ref } from 'vue';
+import type { Component, Ref } from 'vue';
 import { EditorOpening } from '@/presentation/EditorOpening.ts';
 import { deferred, setupMwMock } from '../VueTestHelpers.ts';
 
@@ -151,6 +152,57 @@ describe( 'EditorOpening', () => {
 			expect( later ).not.toHaveBeenCalled();
 			expect( mw.notify ).toHaveBeenCalledTimes( 2 );
 			expect( mw.notify ).toHaveBeenLastCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
+		} );
+
+	} );
+
+	// As a host that sets its editor's open state itself, rather than through open(), would.
+	describe( 'when a lazily loaded editor\'s code fails to load', () => {
+
+		function failedEditor(): Component {
+			return opening.lazyComponent( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki.pages' ) ) );
+		}
+
+		// Vue reports each failed load as an unhandled error.
+		const quietly = { global: { config: { errorHandler: (): undefined => undefined } } };
+
+		function boundTo( open: Ref<boolean> ): Record<string, unknown> {
+			return { open: open.value, 'onUpdate:open': ( value: boolean ) => {
+				open.value = value;
+			} };
+		}
+
+		// As the Subject editor keeps the Schema editor and toggles it.
+		function mountTogglingHost( editor: Component, open: Ref<boolean> ): void {
+			mount( { setup: () => () => h( editor, boundTo( open ) ) }, quietly );
+		}
+
+		// As the Subject creator renders the Schema creator only while it is open.
+		function mountRemountingHost( editor: Component, open: Ref<boolean> ): void {
+			mount( { setup: () => () => open.value ? h( editor, boundTo( open ) ) : null }, quietly );
+		}
+
+		it( 'closes, so that its host can open it again', async () => {
+			const open = ref( true );
+			mountTogglingHost( failedEditor(), open );
+			await flushPromises();
+
+			expect( open.value ).toBe( false );
+		} );
+
+		it.each( [
+			[ 'keeps it', mountTogglingHost ],
+			[ 'renders it only while it is open', mountRemountingHost ],
+		] )( 'tells the viewer to reload the page when a host that %s opens it again', async ( _host, mountHost ) => {
+			const open = ref( true );
+			mountHost( failedEditor(), open );
+			await flushPromises();
+			vi.mocked( mw.notify ).mockClear();
+
+			open.value = true;
+			await flushPromises();
+
+			expect( mw.notify ).toHaveBeenCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
 		} );
 
 	} );
