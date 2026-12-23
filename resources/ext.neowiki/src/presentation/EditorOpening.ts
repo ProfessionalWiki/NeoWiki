@@ -19,6 +19,9 @@ export class EditorOpening {
 		() => this.pending.value > 0 || [ ...this.holds ].some( ( waiting ) => waiting() ),
 	);
 
+	public constructor( private readonly loadCode: () => void ) {
+	}
+
 	/**
 	 * Runs `open` unless an editor is opening already. Once an editor's code failed to load, says so instead:
 	 * ResourceLoader does not retry a module that failed, so only a reload brings the editors back.
@@ -33,9 +36,8 @@ export class EditorOpening {
 			return;
 		}
 
-		// So that ext.neowiki.editing downloads while the opener reads what its editor shows, not after. A failed
-		// download surfaces once the editor's own code loader fails.
-		import( '@/editing' ).catch( () => undefined );
+		// So that the editing code downloads while the opener reads what its editor shows, not after.
+		this.loadCode();
 		await this.whilePending( open );
 	}
 
@@ -80,8 +82,15 @@ export class EditorOpening {
 
 }
 
+/**
+ * A failed load surfaces once an editor's own code loader fails.
+ */
+export function loadEditingCode(): void {
+	import( '@/editing' ).catch( () => undefined );
+}
+
 function notifyCodeFailure(): void {
 	mw.notify( mw.msg( 'neowiki-editor-load-error' ), { type: 'error', tag: 'neowiki-editor-load-error' } );
 }
 
-export const editorOpening = new EditorOpening();
+export const editorOpening = new EditorOpening( loadEditingCode );

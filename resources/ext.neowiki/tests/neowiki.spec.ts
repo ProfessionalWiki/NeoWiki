@@ -72,14 +72,13 @@ describe( 'registerSubjectCreatorClickHandler', () => {
 } );
 
 describe( 'prefetchEditingCodeOnIntent', () => {
-	let loadedModules: string[];
+	const loadEditingCode = vi.fn();
 	let controller: AbortController;
 
 	beforeEach( () => {
-		loadedModules = [];
-		vi.stubGlobal( 'mw', { loader: { load: ( moduleName: string ) => loadedModules.push( moduleName ) } } );
+		loadEditingCode.mockClear();
 		controller = new AbortController();
-		prefetchEditingCodeOnIntent( controller.signal );
+		prefetchEditingCodeOnIntent( loadEditingCode, controller.signal );
 		document.body.innerHTML =
 			'<div class="ext-neowiki-infobox"><p class="beside-control">ACME Inc</p>' +
 			'<button data-mw-neowiki-editing-control><span>Edit</span></button></div>' +
@@ -88,7 +87,6 @@ describe( 'prefetchEditingCodeOnIntent', () => {
 
 	afterEach( () => {
 		controller.abort();
-		vi.unstubAllGlobals();
 	} );
 
 	function element( selector: string ): Element {
@@ -98,19 +96,19 @@ describe( 'prefetchEditingCodeOnIntent', () => {
 	it( 'loads the editing code once the pointer reaches an editing control', () => {
 		element( 'button span' ).dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
 
-		expect( loadedModules ).toEqual( [ 'ext.neowiki.editing' ] );
+		expect( loadEditingCode ).toHaveBeenCalled();
 	} );
 
 	// Such as to select text there.
 	it( 'leaves the editing code out while the pointer is beside an editing control', () => {
 		element( '.beside-control' ).dispatchEvent( new Event( 'pointerover', { bubbles: true } ) );
 
-		expect( loadedModules ).toEqual( [] );
+		expect( loadEditingCode ).not.toHaveBeenCalled();
 	} );
 
 	it( 'loads the editing code once focus reaches the page\'s Subject creator link', () => {
 		element( '[data-mw-neowiki-action]' ).dispatchEvent( new FocusEvent( 'focusin', { bubbles: true } ) );
 
-		expect( loadedModules ).toEqual( [ 'ext.neowiki.editing' ] );
+		expect( loadEditingCode ).toHaveBeenCalled();
 	} );
 } );
