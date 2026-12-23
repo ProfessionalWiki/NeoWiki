@@ -59,7 +59,15 @@ export function precedes( first: Element, second: Element ): boolean {
  * enabled-state assertion against a button that is not in the DOM.
  */
 export function findNextPageButton( wrapper: VueWrapper ): DOMWrapper<Element> {
-	const button = wrapper.find( '.cdx-table-pager button[aria-label="Next page"]' );
+	return findPagerButton( wrapper, 'Next page' );
+}
+
+export function findPreviousPageButton( wrapper: VueWrapper ): DOMWrapper<Element> {
+	return findPagerButton( wrapper, 'Previous page' );
+}
+
+function findPagerButton( wrapper: VueWrapper, label: string ): DOMWrapper<Element> {
+	const button = wrapper.find( `.cdx-table-pager button[aria-label="${ label }"]` );
 	expect( button.exists() ).toBe( true );
 	return button;
 }
