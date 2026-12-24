@@ -141,17 +141,13 @@ describe( 'EditorOpening', () => {
 			expect( opening.inProgress.value ).toBe( false );
 		} );
 
-		it( 'answers each later open with the same message instead of opening', async () => {
-			const later = vi.fn();
+		it( 'still opens another editor', async () => {
+			const another = vi.fn();
 			await failedCodeLoad();
-			vi.mocked( mw.notify ).mockClear();
 
-			await opening.open( later );
-			await opening.open( later );
+			await opening.open( another );
 
-			expect( later ).not.toHaveBeenCalled();
-			expect( mw.notify ).toHaveBeenCalledTimes( 2 );
-			expect( mw.notify ).toHaveBeenLastCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
+			expect( another ).toHaveBeenCalled();
 		} );
 
 	} );

@@ -127,7 +127,6 @@ export function holdAnotherEditorOpening(): void {
 
 	expect( editorOpening.inProgress.value, 'an editor an earlier test opened is still opening' ).toBe( false );
 	editorOpening.open( () => opening.promise );
-	expect( editorOpening.inProgress.value, 'the editing code failed to load in an earlier test' ).toBe( true );
 
 	onTestFinished( async () => {
 		opening.resolve();
