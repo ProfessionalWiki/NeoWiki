@@ -32,8 +32,6 @@ export class EditorOpening {
 	// A count rather than a flag: an editor's code starts loading as its opener finishes reading what it shows.
 	private readonly pending = ref( 0 );
 
-	private codeFailed = false;
-
 	private readonly holds = shallowReactive( new Set<() => boolean>() );
 
 	public readonly inProgress = computed(
@@ -44,15 +42,9 @@ export class EditorOpening {
 	}
 
 	/**
-	 * Runs `open` unless an editor is opening already. Once an editor's code failed to load, says so instead:
-	 * ResourceLoader does not retry a module that failed, so only a reload brings the editors back.
+	 * Runs `open` unless an editor is opening already.
 	 */
 	public async open( open: () => unknown ): Promise<void> {
-		if ( this.codeFailed ) {
-			notifyCodeFailure();
-			return;
-		}
-
 		if ( this.inProgress.value ) {
 			return;
 		}
@@ -74,8 +66,8 @@ export class EditorOpening {
 	/**
 	 * An editor whose code loads as it first renders, holding the opening meanwhile. Render it only once the viewer
 	 * opens it: rendered with the page, it would hold every editor's opening until its code arrives. Once its code has
-	 * failed to load, the editor answers each opening, through `open` or a new render, with the message to reload the
-	 * page, and sets `open` back to false.
+	 * failed to load, which ResourceLoader does not retry, the editor answers each opening, through `open` or a new
+	 * render, with the message to reload the page, and sets `open` back to false.
 	 */
 	public lazyComponent<T extends Component>( load: AsyncComponentLoader<T> ): T {
 		return defineAsyncComponent( { loader: this.codeLoader( load ), errorComponent: FailedEditor } );
@@ -83,11 +75,10 @@ export class EditorOpening {
 
 	/**
 	 * A loader for defineAsyncComponent that holds the opening while the editor's code loads. When the code fails to
-	 * load, it tells the viewer to reload the page, and every later open says so too.
+	 * load, it tells the viewer to reload the page.
 	 */
 	public codeLoader<T>( load: () => Promise<T> ): () => Promise<T> {
 		return () => this.whilePending( load ).catch( ( error ) => {
-			this.codeFailed = true;
 			notifyCodeFailure();
 			throw error;
 		} );

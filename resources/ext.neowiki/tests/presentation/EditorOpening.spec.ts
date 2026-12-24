@@ -141,22 +141,17 @@ describe( 'EditorOpening', () => {
 			expect( opening.inProgress.value ).toBe( false );
 		} );
 
-		it( 'answers each later open with the same message instead of opening', async () => {
-			const later = vi.fn();
+		it( 'still opens another editor', async () => {
+			const another = vi.fn();
 			await failedCodeLoad();
-			vi.mocked( mw.notify ).mockClear();
 
-			await opening.open( later );
-			await opening.open( later );
+			await opening.open( another );
 
-			expect( later ).not.toHaveBeenCalled();
-			expect( mw.notify ).toHaveBeenCalledTimes( 2 );
-			expect( mw.notify ).toHaveBeenLastCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
+			expect( another ).toHaveBeenCalled();
 		} );
 
 	} );
 
-	// As a host that sets its editor's open state itself, rather than through open(), would.
 	describe( 'when a lazily loaded editor\'s code fails to load', () => {
 
 		function failedEditor(): Component {
@@ -185,6 +180,17 @@ describe( 'EditorOpening', () => {
 		it( 'closes, so that its host can open it again', async () => {
 			const open = ref( true );
 			mountTogglingHost( failedEditor(), open );
+			await flushPromises();
+
+			expect( open.value ).toBe( false );
+		} );
+
+		it( 'closes again each time its host opens it', async () => {
+			const open = ref( true );
+			mountTogglingHost( failedEditor(), open );
+			await flushPromises();
+
+			open.value = true;
 			await flushPromises();
 
 			expect( open.value ).toBe( false );

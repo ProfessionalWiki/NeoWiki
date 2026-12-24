@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { h } from 'vue';
 import { useSubjectEditor } from '@/composables/useSubjectEditor';
 import { newSchema, newSubject } from '@/TestHelpers.ts';
 import { SubjectId } from '@/domain/SubjectId.ts';
@@ -22,6 +24,23 @@ const getSchema = vi.fn();
 
 function newOpener(): ReturnType<typeof useSubjectEditor> {
 	return useSubjectEditor( { getSubjectForEditing }, { getSchema } );
+}
+
+// As the hosts render their editor: from the first opening on, bound to the opener's open state.
+function mountHostOfFailingEditor( { editingSubject, editorOpen }: ReturnType<typeof useSubjectEditor> ): void {
+	const editor = editorOpening.lazyComponent( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki.editing' ) ) );
+
+	mount( {
+		setup: () => () => editingSubject.value === null ? null : h( editor, {
+			open: editorOpen.value,
+			'onUpdate:open': ( open: boolean ) => {
+				editorOpen.value = open;
+			},
+		} ),
+	}, {
+		// Vue reports each failed load as an unhandled error.
+		global: { config: { errorHandler: () => undefined } },
+	} );
 }
 
 describe( 'useSubjectEditor', () => {
@@ -144,18 +163,15 @@ describe( 'useSubjectEditor', () => {
 		expect( editorOpen.value ).toBe( false );
 	} );
 
-	// A failed load is final for the page, so this test gets an EditorOpening of its own.
 	it( 'tells the viewer to reload the page on an open after its editor\'s code failed to load', async () => {
-		vi.resetModules();
-		const { useSubjectEditor: freshOpener } = await import( '@/composables/useSubjectEditor' );
-		const { editorOpening: freshOpening } = await import( '@/presentation/EditorOpening.ts' );
-		const opener = freshOpener( { getSubjectForEditing }, { getSchema } );
+		const opener = newOpener();
+		mountHostOfFailingEditor( opener );
 		await opener.openEditor( SUBJECT_ID );
-		await freshOpening.codeLoader( () => Promise.reject( new Error( 'Failed dependency: ext.neowiki.editing' ) ) )()
-			.catch( () => undefined );
+		await flushPromises();
 		vi.mocked( mw.notify ).mockClear();
 
 		await opener.openEditor( SUBJECT_ID );
+		await flushPromises();
 
 		expect( mw.notify ).toHaveBeenCalledWith( 'neowiki-editor-load-error', expect.objectContaining( { type: 'error' } ) );
 	} );
