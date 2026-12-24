@@ -23,9 +23,9 @@ Violations are returned by:
 
 The `/validate` endpoints return `200 OK` with a `{violations: [...]}` body whenever the request is
 well-formed; violations in the body do not change the HTTP status. `400` is reserved for malformed
-input, `404` for a missing Subject (update dry-run). A missing Schema is reported differently per
-endpoint — see [`schema-not-found`](#schema-not-found). `POST /subject` returns `409` when the page
-already has the requested Subject (the create did not run, so the body carries no `violations`).
+input, `403` for a missing right (Schema dry-run), `404` for a missing Subject (update dry-run). A missing Schema is
+reported differently per endpoint — see [`schema-not-found`](#schema-not-found). `POST /subject` returns `409` when
+the page already has the requested Subject (the create did not run, so the body carries no `violations`).
 
 Each violation in the response has this shape:
 
@@ -49,7 +49,7 @@ Each violation in the response has this shape:
 - `subjectId` is the ID of the Subject the violation is on. The
   [codes for Dependent Subjects](#rules-for-dependent-subjects) always set it, as do the violations of
   a [`dependentSubjects`](subject-format.md#dependent-subjects) item. Without it, the violation is on
-  the Subject the request creates, replaces or validates.
+  the Subject the request creates, replaces or validates, or in a Schema dry-run on the property's initial value.
 - `introduced`, in `/subject` dry-run responses only, is `true` when the proposed write adds the violation and
   `false` when the stored Subject already has it. For a new Subject it is always `true`. See
   [Severity, blocking, and enforcement](#severity-blocking-and-enforcement).

@@ -23,7 +23,7 @@ class ValidateSchemaApi extends SimpleHandler {
 	private const string RIGHT = 'neowiki-schema-edit';
 
 	public function run(): Response {
-		// Reading a Schema a caller makes up can take long, so only those who may save one can have it read.
+		// Reading a Schema a caller makes up can take long, so it is not offered to everyone.
 		if ( !$this->getAuthority()->isAllowed( self::RIGHT ) ) {
 			return $this->getResponseFactory()->createHttpError( 403, [
 				'status' => 'error',

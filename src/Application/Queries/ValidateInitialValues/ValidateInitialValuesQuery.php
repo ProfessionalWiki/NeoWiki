@@ -26,14 +26,7 @@ readonly class ValidateInitialValuesQuery {
 	 * @throws InvalidArgumentException when an initial value does not fit its Property Type.
 	 */
 	public function validate( Schema $schema ): array {
-		$initialStatements = $this->initialStatements( $schema );
-
-		return array_values( array_filter(
-			$this->subjectValidator->validate( $initialStatements, $schema ),
-			// The validator also reports the required properties that have no value, which a Schema may leave so.
-			static fn ( Violation $violation ): bool => $violation->propertyName !== null
-				&& $initialStatements->getStatement( $violation->propertyName ) !== null
-		) );
+		return $this->subjectValidator->validateStatements( $this->initialStatements( $schema ), $schema );
 	}
 
 	private function initialStatements( Schema $schema ): StatementList {

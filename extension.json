@@ -284,7 +284,7 @@
 			"value": true
     },
 		"NeoWikiValidationDebounceMs": {
-			"description": "Debounce delay in milliseconds before the Subject and Schema editors send a server-side dry-run validation request. 0 disables the timer, so validation only runs on blur or pre-save.",
+			"description": "Debounce delay in milliseconds before the Subject and Schema editors send a server-side dry-run validation request. 0 disables the timer, so validation only runs on blur, or before a Subject is saved.",
 			"value": 300
 		},
 		"NeoWikiQueryLimits": {

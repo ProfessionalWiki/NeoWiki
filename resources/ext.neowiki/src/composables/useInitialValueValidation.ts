@@ -20,12 +20,15 @@ export interface UseInitialValueValidationReturn {
 export function useInitialValueValidation( property: Ref<PropertyDefinition> ): UseInitialValueValidationReturn {
 	const schemaRepository = NeoWikiServices.getSchemaRepository();
 
+	let changedSinceValidation = false;
+
 	const { violations, revalidate, flush, reset } = useSubjectValidation(
-		() => schemaRepository.validateInitialValues( schemaOfOnly( property.value ) ),
+		() => {
+			changedSinceValidation = false;
+			return schemaRepository.validateInitialValues( schemaOfOnly( property.value ) );
+		},
 		{ debounceMs: NeoWikiExtension.getInstance().getValidationDebounceMs() },
 	);
-
-	let changedSinceValidation = false;
 
 	function hasInitialValue(): boolean {
 		return initialValue( property.value ) !== undefined;
@@ -49,7 +52,6 @@ export function useInitialValueValidation( property: Ref<PropertyDefinition> ): 
 
 	function validateIfChanged(): void {
 		if ( changedSinceValidation ) {
-			changedSinceValidation = false;
 			flush();
 		}
 	}

@@ -15,6 +15,8 @@ use ProfessionalWiki\NeoWiki\Tests\NeoWikiIntegrationTestCase;
 use ProfessionalWiki\NeoWiki\Tests\NeoWikiMockAuthorityTrait;
 
 /**
+ * Needs the database for the pages relation targets are looked up on.
+ *
  * @covers \ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSchemaApi
  * @group Database
  */
@@ -70,13 +72,11 @@ class ValidateSchemaApiTest extends NeoWikiIntegrationTestCase {
 		yield 'property definition that is no object' => [ '{ "propertyDefinitions": { "Height": "number" } }' ];
 		yield 'field its Property Type cannot use' => [ '{ "propertyDefinitions": { "Open": { "type": "boolean", "default": "yes" } } }' ];
 		yield 'property name of only digits' => [ '{ "propertyDefinitions": { "2024": { "type": "number", "maximum": 5, "default": 9 } } }' ];
+		yield 'initial value that does not fit its Property Type' => [
+			'{ "propertyDefinitions": { "Height": { "type": "number", "default": "tall" } } }'
+		];
+		// The JSON Schema of Schemas does not check the definition under such a name.
 		yield 'property name with a line feed' => [ '{ "propertyDefinitions": { "a\\nb": "number" } }' ];
-	}
-
-	public function testRefusesAnInitialValueThatDoesNotFitItsPropertyType(): void {
-		$response = $this->validate( '{ "propertyDefinitions": { "Height": { "type": "number", "default": "tall" } } }' );
-
-		$this->assertSame( 400, $response->getStatusCode() );
 	}
 
 	public function testReportsATargetWithASchemaTheRelationDoesNotAccept(): void {

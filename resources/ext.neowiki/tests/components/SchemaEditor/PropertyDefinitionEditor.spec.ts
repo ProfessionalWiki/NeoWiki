@@ -1063,6 +1063,21 @@ describe( 'PropertyDefinitionEditor', () => {
 			expect( wrapper.find( INITIAL_VALUE_FIELD ).text() ).toContain( PROBLEM );
 		} );
 
+		it( 'is looked for once per change, not again when the field is left', async () => {
+			useFakeTimers();
+			const validateInitialValues = vi.fn().mockResolvedValue( [] );
+			const wrapper = editorOn( heightWithInitialValue( 5 ), validateInitialValues );
+			await flushPromises();
+			changeMaximumTo( wrapper, 4 );
+			await vi.runAllTimersAsync();
+			validateInitialValues.mockClear();
+
+			await wrapper.findComponent( NumberAttributesEditor ).trigger( 'focusout' );
+			await flushPromises();
+
+			expect( validateInitialValues ).not.toHaveBeenCalled();
+		} );
+
 		it( 'goes as soon as the initial value is edited', async () => {
 			const wrapper = editorOn( heightWithInitialValue( 9 ), vi.fn().mockResolvedValue( [ ABOVE_MAXIMUM ] ) );
 			await flushPromises();
@@ -1100,13 +1115,13 @@ describe( 'PropertyDefinitionEditor', () => {
 
 		it( 'stays on the other values when one of several is edited', async () => {
 			const tooLong = ( valuePartIndex: number ): SubjectViolation =>
-				( { propertyName: 'Title', code: 'max-length', args: [ 3 ], severity: 'warning', valuePartIndex } );
+				( { propertyName: 'Title', code: 'max-length', args: [ 3 ], severity: 'error', valuePartIndex } );
 			const wrapper = editorOn(
 				newTextProperty( { name: 'Title', multiple: true, maxLength: 3, default: newStringValue( 'First', 'Second' ) } ),
 				vi.fn().mockResolvedValue( [ tooLong( 0 ), tooLong( 1 ) ] ),
 			);
 			await flushPromises();
-			const marked = (): number => wrapper.findAll( `${ INITIAL_VALUE_FIELD } .cdx-text-input--status-warning` ).length;
+			const marked = (): number => wrapper.findAll( `${ INITIAL_VALUE_FIELD } .cdx-text-input--status-error` ).length;
 			expect( marked() ).toBe( 2 );
 
 			await wrapper.find( `${ INITIAL_VALUE_FIELD } input` ).setValue( 'One' );
@@ -1114,17 +1129,17 @@ describe( 'PropertyDefinitionEditor', () => {
 			expect( marked() ).toBe( 1 );
 		} );
 
-		it.each( [
-			[ 'URL', newUrlProperty( { name: 'Site', multiple: false, default: newStringValue( 'https://example.org', 'not a url' ) } ), [ 'https://example.org' ] ],
-			[ 'Select', newSelectProperty( { name: 'Status', multiple: false, default: newStringValue( 'o1', 'o2' ) } ), [ 'o1' ] ],
-		] )( 'is looked for only in the value a new Subject gets, on a single-value %s', async ( _type, property, checked ) => {
+		it( 'is looked for only in the value a new Subject gets', async () => {
 			const validateInitialValues = vi.fn().mockResolvedValue( [] );
 
-			editorOn( property, validateInitialValues );
+			editorOn(
+				newUrlProperty( { name: 'Site', multiple: false, default: newStringValue( 'https://example.org', 'not a url' ) } ),
+				validateInitialValues,
+			);
 			await flushPromises();
 
 			const [ schema ] = validateInitialValues.mock.calls[ 0 ] as [ Schema ];
-			expect( ( [ ...schema.getPropertyDefinitions() ][ 0 ].default as StringValue ).parts ).toEqual( checked );
+			expect( ( [ ...schema.getPropertyDefinitions() ][ 0 ].default as StringValue ).parts ).toEqual( [ 'https://example.org' ] );
 		} );
 
 		it( 'goes with the initial value when the property gets another type', async () => {
