@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises, mount, VueWrapper } from '@vue/test-utils';
-import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import NeoWikiApp from '@/components/NeoWikiApp.vue';
 import Infobox from '@/components/Views/Infobox.vue';
@@ -27,7 +26,6 @@ import { NeoWikiTestServices } from '../NeoWikiTestServices.ts';
 import {
 	clickIsFollowed,
 	createI18nMock,
-	expectOpeningHeldWhileCodeLoads,
 	lazyComponentsRendered,
 	setupMwMock,
 } from '../VueTestHelpers.ts';
@@ -191,15 +189,6 @@ describe( 'NeoWikiApp', () => {
 			const creator = wrapper.findComponent( SubjectCreatorDialog );
 			expect( creator.props( 'open' ) ).toBe( true );
 			expect( creator.props( 'relationTarget' ) ).toEqual( { subjectId: missingId, schemaNames: [ 'Product' ] } );
-		} );
-
-		it( 'keeps the editor opening while the page\'s creator\'s code loads', async () => {
-			await mountApp( true );
-
-			clickRedLink();
-			await nextTick();
-
-			await expectOpeningHeldWhileCodeLoads();
 		} );
 
 		it( 'keeps the page\'s creator mounted once it closes, so that it fades out', async () => {

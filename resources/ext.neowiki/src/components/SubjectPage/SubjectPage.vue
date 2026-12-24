@@ -138,15 +138,8 @@ import SubjectDeleteDialog from '@/components/SubjectsManager/SubjectDeleteDialo
 import { useSubjectEditor } from '@/composables/useSubjectEditor.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
 import { isDependentSubject } from '@/domain/dependentSubjects.ts';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { LazySubjectCreatorDialog, LazySubjectEditorDialog } from '@/components/lazyEditors.ts';
 import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
-
-const LazySubjectEditorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' )
-);
-const LazySubjectCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
-);
 
 const props = withDefaults( defineProps<{
 	subjectId: string;

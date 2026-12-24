@@ -6,7 +6,7 @@ import wikimedia from 'eslint-config-wikimedia/flat.js';
 const asyncComponentRestriction = {
 	name: 'vue',
 	importNames: [ 'defineAsyncComponent' ],
-	message: 'Load an editor through editorOpening.lazyComponent() instead, which holds the opening while its code loads.'
+	message: 'Define a lazily loaded editor in src/components/lazyEditors.ts, through editorOpening.lazyComponent(), which holds the opening while its code loads.'
 };
 
 export default defineConfig( [

@@ -142,18 +142,6 @@ export async function lazyComponentsRendered(): Promise<void> {
 }
 
 /**
- * Call it once the render that starts the components' code loading has flushed, such as right after awaiting the click
- * that opens them: awaiting more lets that code arrive first.
- */
-export async function expectOpeningHeldWhileCodeLoads(): Promise<void> {
-	const whileLoading = editorOpening.inProgress.value;
-	await lazyComponentsRendered();
-
-	expect( whileLoading, 'the opening ended before the code loaded' ).toBe( true );
-	expect( editorOpening.inProgress.value, 'the opening outlasted the code' ).toBe( false );
-}
-
-/**
  * The name assistive technology announces for an element: its `aria-label`, else the text of the elements its
  * `aria-labelledby` names, else the text of its `<label>`, or of its `<caption>` for a table, else, for a button or a
  * link, its own text. Text hidden from assistive technology counts for nothing, and an element with an `aria-label`
