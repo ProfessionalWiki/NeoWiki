@@ -1,9 +1,8 @@
 import type { SubjectPermissionHints } from '@/application/SubjectPermissionHints';
 
 /**
- * Answers for the page being viewed with the decision the server made for it, which is the check
- * the server applies to the write as well. Any other page goes to the fallback, since the server
- * was asked about this page only.
+ * Answers for the page being viewed with the decision the server made for it. Any other page goes to
+ * the fallback, since the server was asked about this page only.
  *
  * The one decision answers creating, editing and deleting alike, because every Subject write is an
  * edit of the page holding the Subject. Were the server ever to judge them apart, it would have to

@@ -44,12 +44,25 @@ class AuthorityBasedSubjectAuthorizer implements SubjectPermissionHints, Subject
 		if ( !array_key_exists( $pageId->id, $this->canEditPageById ) ) {
 			$title = $this->newTitle( $pageId );
 
-			// definitelyCan reads permissions from a replica and only peeks at the edit rate limit.
-			$this->canEditPageById[$pageId->id] = $title !== null
-				&& $this->authority->definitelyCan( 'edit', $title );
+			$this->canEditPageById[$pageId->id] = $title !== null && $this->hintsAtEditOf( $title );
 		}
 
 		return $this->canEditPageById[$pageId->id];
+	}
+
+	/**
+	 * A CDN or the file cache can serve the HTML made for one logged-out visitor to all of them, so what
+	 * it offers must not depend on that visitor's block or rate limit.
+	 */
+	private function hintsAtEditOf( Title $title ): bool {
+		if ( $this->authority->isRegistered() ) {
+			// Reads permissions from a replica and only peeks at the edit rate limit.
+			return $this->authority->definitelyCan( 'edit', $title );
+		}
+
+		// Where MediaWiki creates temporary accounts, probablyCan answers for one, while the write is authorized
+		// for the visitor.
+		return $this->authority->isAllowed( 'edit' ) && $this->authority->probablyCan( 'edit', $title );
 	}
 
 	public function authorize( PageId $pageId ): bool {

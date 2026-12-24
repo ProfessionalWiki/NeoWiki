@@ -9,6 +9,7 @@ use MediaWiki\Permissions\Authority;
 use MediaWiki\Title\Title;
 use MediaWiki\Title\TitleFactory;
 use MediaWikiIntegrationTestCase;
+use PHPUnit\Framework\MockObject\MockObject;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedSubjectAuthorizer;
 use ProfessionalWiki\NeoWiki\Tests\NeoWikiMockAuthorityTrait;
@@ -74,14 +75,12 @@ class AuthorityBasedSubjectAuthorizerTest extends MediaWikiIntegrationTestCase {
 		$this->assertFalse( $authorizer->authorize( new PageId( self::PAGE_ID ) ) );
 	}
 
-	public function testAuthorizeUsesAuthorizeWriteWhileHintsUseDefinitelyCan(): void {
-		// authorizeWrite (used for the real write) enforces RIGOR_SECURE + the edit rate limit;
-		// definitelyCan (used for hints) does neither. Assert each path delegates to the right one.
+	public function testAuthorizeUsesAuthorizeWriteWhileHintsForARegisteredUserUseDefinitelyCan(): void {
 		$title = Title::makeTitle( NS_MAIN, 'Target page' );
 		$titleFactory = $this->createStub( TitleFactory::class );
 		$titleFactory->method( 'newFromID' )->willReturn( $title );
 
-		$authority = $this->createMock( Authority::class );
+		$authority = $this->registeredAuthority();
 		$authority->method( 'authorizeWrite' )->willReturn( false );
 		$authority->method( 'definitelyCan' )->willReturn( true );
 
@@ -93,7 +92,7 @@ class AuthorityBasedSubjectAuthorizerTest extends MediaWikiIntegrationTestCase {
 	}
 
 	public function testAsksTheAuthorityOncePerPageHoweverManyHintsWantTheAnswer(): void {
-		$authority = $this->createMock( Authority::class );
+		$authority = $this->registeredAuthority();
 		$authority->expects( $this->once() )->method( 'definitelyCan' )->willReturn( true );
 
 		$authorizer = $this->newAuthorizer( $authority );
@@ -110,7 +109,7 @@ class AuthorityBasedSubjectAuthorizerTest extends MediaWikiIntegrationTestCase {
 			static fn ( int $id ): Title => Title::makeTitle( NS_MAIN, 'Page ' . $id )
 		);
 
-		$authority = $this->createMock( Authority::class );
+		$authority = $this->registeredAuthority();
 		$authority->method( 'definitelyCan' )->willReturnCallback(
 			static fn ( string $permission, PageIdentity $page ): bool => $page->getDBkey() === 'Page_42'
 		);
@@ -119,6 +118,12 @@ class AuthorityBasedSubjectAuthorizerTest extends MediaWikiIntegrationTestCase {
 
 		$this->assertTrue( $authorizer->canEditSubject( new PageId( self::PAGE_ID ) ) );
 		$this->assertFalse( $authorizer->canEditSubject( new PageId( self::PAGE_ID + 1 ) ) );
+	}
+
+	private function registeredAuthority(): Authority&MockObject {
+		$authority = $this->createMock( Authority::class );
+		$authority->method( 'isRegistered' )->willReturn( true );
+		return $authority;
 	}
 
 	private function newAuthorizer( Authority $authority ): AuthorityBasedSubjectAuthorizer {
