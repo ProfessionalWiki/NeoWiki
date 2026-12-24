@@ -1,21 +1,22 @@
-import { editorOpening } from '@/presentation/EditorOpening.ts';
-import { loadSchemaEditor } from '@/components/SubjectEditor/loadSchemaEditor.ts';
+// Relative imports, as in public-api.ts, which exports from here: a TypeScript extension that maps only 'ext.neowiki'
+// to that file does not resolve '@/', and the editors would lose their types there.
+import { editorOpening } from '../presentation/EditorOpening';
+import { loadSchemaEditor } from './SubjectEditor/loadSchemaEditor';
 
-// Defined here rather than in the components that host them: each definition keeps the code it loaded to itself.
 export const LazySubjectEditorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectEditor/SubjectEditorDialog.vue' ),
+	() => import( './SubjectEditor/SubjectEditorDialog.vue' ),
 );
 
 export const LazySubjectEditor = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectEditor/SubjectEditor.vue' ),
+	() => import( './SubjectEditor/SubjectEditor.vue' ),
 );
 
 export const LazySubjectCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' ),
+	() => import( './SubjectCreator/SubjectCreatorDialog.vue' ),
 );
 
 export const LazySchemaEditorDialog = editorOpening.lazyComponent( loadSchemaEditor );
 
 export const LazySchemaCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' ),
+	() => import( './SchemaCreator/SchemaCreatorDialog.vue' ),
 );
