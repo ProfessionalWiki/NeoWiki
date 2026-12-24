@@ -133,9 +133,6 @@ class FrontendModuleLoader {
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );
 	}
 
-	/**
-	 * Loads only what shows a content page's Subjects, whose editors load once the viewer reaches for one.
-	 */
 	public function loadForContentPage( OutputPage $out, Skin $skin, bool $canEditPageSubjects ): void {
 		$this->loadModule( 'ext.neowiki', $out, $skin );
 		$this->addSubjectPermissions( $out, $canEditPageSubjects );

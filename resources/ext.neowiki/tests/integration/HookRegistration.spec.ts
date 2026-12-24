@@ -128,6 +128,18 @@ describe( 'ext.neowiki module load', () => {
 		expect( ext.getOverviewCardStatuses() ).toContainEqual( { page: 'Special:DataModel', component: cardStatus } );
 	} );
 
+	it( 'fires neowiki.registration when the entry loads', async () => {
+		( window as unknown as { neoWikiTestMode?: boolean } ).neoWikiTestMode = false;
+		const register = vi.fn();
+		( globalThis as any ).mw.hook( 'neowiki.registration' ).add( register );
+
+		vi.resetModules();
+		await import( '@/public-api' );
+		await flushPromises();
+
+		expect( register ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	async function loadNeoWikiAndLetItsUiStart(): Promise<void> {
 		( window as unknown as { neoWikiTestMode?: boolean } ).neoWikiTestMode = false;
 
