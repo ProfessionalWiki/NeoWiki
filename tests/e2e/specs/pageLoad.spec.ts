@@ -1,11 +1,7 @@
 import type { APIRequestContext, Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
+import { moduleState, type MediaWikiGlobal } from '../resourceLoader';
 import { createSchema, createSubjectPage, savePage, uniqueName } from '../wikiApi';
-
-type MediaWikiGlobal = {
-	config: { get: ( name: string ) => string[] | null };
-	loader: { getState: ( moduleName: string ) => string | null };
-};
 
 test( 'a Subject shows on its page when the page content arrives after NeoWiki\'s scripts have run', async ( { page, request } ) => {
 	const pageTitle = uniqueName( 'Acme' );
@@ -125,11 +121,4 @@ async function waitForNeoWikiScripts( page: Page ): Promise<void> {
 		return [ 'ext.neowiki', ...( mw.config.get( 'wgNeoWikiFrontendModules' ) ?? [] ) ]
 			.every( ( moduleName ) => mw.loader.getState( moduleName ) === 'ready' );
 	} );
-}
-
-async function moduleState( page: Page, moduleName: string ): Promise<string | null> {
-	return page.evaluate(
-		( name ) => ( window as unknown as { mw: MediaWikiGlobal } ).mw.loader.getState( name ),
-		moduleName
-	);
 }

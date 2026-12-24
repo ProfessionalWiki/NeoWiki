@@ -46,7 +46,7 @@ class SpecialCreateSubject extends SpecialPage {
 
 		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 
-		$attributes = [ 'id' => 'ext-neowiki-create-subject' ];
+		$attributes = [ 'data-mw-neowiki-app' => 'create-subject' ];
 
 		if ( $schemaTitle !== null ) {
 			$attributes['data-mw-neowiki-schema'] = $schemaTitle->getText();

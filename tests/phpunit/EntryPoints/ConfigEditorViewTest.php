@@ -89,13 +89,13 @@ class ConfigEditorViewTest extends NeoWikiIntegrationTestCase {
 	public function testTheCurrentPageShowsTheFormInPlaceOfItsJson(): void {
 		$out = $this->view( $this->saveConfigPage( '{ "subjectFirst": true }' ) );
 
-		$this->assertStringContainsString( 'id="ext-neowiki-config-editor"', $out->getHTML() );
+		$this->assertStringContainsString( 'data-mw-neowiki-app="config-editor"', $out->getHTML() );
 		$this->assertStringNotContainsString( 'mw-json', $out->getHTML() );
 		$this->assertContains( 'ext.neowiki.pages', $out->getModules() );
 	}
 
 	public function testAMissingPageShowsTheForm(): void {
-		$this->assertStringContainsString( 'id="ext-neowiki-config-editor"', $this->view()->getHTML() );
+		$this->assertStringContainsString( 'data-mw-neowiki-app="config-editor"', $this->view()->getHTML() );
 	}
 
 	public function testTheLatestRevisionAskedForByIdShowsTheForm(): void {
@@ -103,7 +103,7 @@ class ConfigEditorViewTest extends NeoWikiIntegrationTestCase {
 
 		$out = $this->view( $latest, request: [ 'action' => 'view', 'oldid' => $latest->getId() ] );
 
-		$this->assertStringContainsString( 'id="ext-neowiki-config-editor"', $out->getHTML() );
+		$this->assertStringContainsString( 'data-mw-neowiki-app="config-editor"', $out->getHTML() );
 	}
 
 	public function testTheFormStartsFromTheLatestRevisionWhenAnOlderOneIsPublished(): void {
@@ -148,7 +148,7 @@ class ConfigEditorViewTest extends NeoWikiIntegrationTestCase {
 
 		$this->display( $out );
 
-		$this->assertStringNotContainsString( 'ext-neowiki-config-editor', $out->getHTML() );
+		$this->assertStringNotContainsString( 'data-mw-neowiki-app', $out->getHTML() );
 		$this->assertArrayNotHasKey( 'wgNeoWikiConfigEditor', $out->getJsConfigVars() );
 	}
 

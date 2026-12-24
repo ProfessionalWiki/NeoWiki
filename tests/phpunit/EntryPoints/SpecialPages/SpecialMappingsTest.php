@@ -21,7 +21,7 @@ class SpecialMappingsTest extends SpecialPageTestBase {
 		[ $output ] = $this->executeSpecialPage();
 
 		$this->assertStringContainsString(
-			'id="ext-neowiki-mappings"',
+			'data-mw-neowiki-app="mappings"',
 			$output
 		);
 	}

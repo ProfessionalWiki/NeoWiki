@@ -30,7 +30,7 @@ class SpecialNeoWikiTest extends SpecialPageTestBase {
 		/** @var string $output */
 		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestUser()->getUser() );
 
-		$this->assertStringContainsString( 'id="ext-neowiki-overview"', $output );
+		$this->assertStringContainsString( 'data-mw-neowiki-app="overview"', $output );
 	}
 
 	public function testTheHelpLinkLeadsToTheDocs(): void {

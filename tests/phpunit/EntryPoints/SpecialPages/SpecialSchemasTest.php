@@ -21,7 +21,7 @@ class SpecialSchemasTest extends SpecialPageTestBase {
 		[ $output ] = $this->executeSpecialPage();
 
 		$this->assertStringContainsString(
-			'id="ext-neowiki-schemas"',
+			'data-mw-neowiki-app="schemas"',
 			$output
 		);
 	}

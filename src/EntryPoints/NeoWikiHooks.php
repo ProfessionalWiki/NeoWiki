@@ -513,7 +513,7 @@ class NeoWikiHooks {
 			Html::element(
 				'div',
 				[
-					'id' => 'ext-neowiki-view-schema',
+					'data-mw-neowiki-app' => 'schema-display',
 				]
 			)
 		);
@@ -1369,7 +1369,7 @@ class NeoWikiHooks {
 			Html::element(
 				'div',
 				[
-					'id' => 'ext-neowiki-view-layout',
+					'data-mw-neowiki-app' => 'layout-display',
 				]
 			)
 		);
@@ -1492,7 +1492,7 @@ class NeoWikiHooks {
 		$out->disableClientCache();
 
 		$out->clearHTML();
-		$out->addHTML( Html::element( 'div', [ 'id' => 'ext-neowiki-config-editor' ] ) );
+		$out->addHTML( Html::element( 'div', [ 'data-mw-neowiki-app' => 'config-editor' ] ) );
 	}
 
 }

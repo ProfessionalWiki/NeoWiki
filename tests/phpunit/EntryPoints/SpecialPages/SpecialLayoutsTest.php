@@ -21,7 +21,7 @@ class SpecialLayoutsTest extends SpecialPageTestBase {
 		[ $output ] = $this->executeSpecialPage();
 
 		$this->assertStringContainsString(
-			'id="ext-neowiki-layouts"',
+			'data-mw-neowiki-app="layouts"',
 			$output
 		);
 	}

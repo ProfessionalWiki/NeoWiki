@@ -31,7 +31,7 @@ class SpecialSubjects extends SpecialPage {
 		$out = $this->getOutput();
 		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $out, $this->getSkin() );
 
-		$attributes = [ 'id' => 'ext-neowiki-subjects' ];
+		$attributes = [ 'data-mw-neowiki-app' => 'subjects' ];
 
 		// As Schema names are read everywhere: "Help:Person" names the Schema page Schema:Help:Person.
 		$schemaTitle = MediaWikiServices::getInstance()->getTitleFactory()
