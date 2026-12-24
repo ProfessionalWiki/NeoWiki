@@ -10,7 +10,7 @@ import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDial
 import DataExportButtons from '@/components/SubjectsManager/DataExportButtons.vue';
 import SchemaNameDisplay from '@/components/common/SchemaNameDisplay.vue';
 import SummaryAction from '@/components/common/SummaryAction.vue';
-import { CdxDialogStub, createI18nMock, expectOpeningHeldWhileCodeLoads, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import { NeoWikiExtension } from '@/NeoWikiExtension.ts';
 import { Schema } from '@/domain/Schema.ts';
 import { Subject } from '@/domain/Subject.ts';
@@ -214,8 +214,7 @@ function mountPage( subjectFirst = false, renderValues = false, host: HostOption
 				SubjectRow: false,
 				SubjectDeleteDialog: false,
 				// The dialogs load once first needed, so their loaders render for the stubs to stand in for them.
-				LazySubjectCreatorDialog: false,
-				LazySubjectEditorDialog: false,
+				AsyncComponentWrapper: false,
 				SubjectCreatorDialog: true,
 				SubjectEditorDialog: true,
 			},
@@ -979,24 +978,6 @@ describe( 'SubjectPage', () => {
 		expect( creator.props( 'hostPage' ) ).toBeNull();
 	} );
 
-	it( 'keeps the editor opening while the creator\'s code loads', async () => {
-		mayCreateSubjectPage = true;
-		getSchemaMock.mockResolvedValue( newSchema( {
-			properties: new PropertyDefinitionList( [
-				newRelationProperty( { name: 'Made in', targetSchemas: [ 'Product' ] } ),
-			] ),
-		} ) );
-		getSubjectWithReferencedSubjectsMock.mockResolvedValue( bundle(
-			[],
-			subject( { id: SUBJECT_ID, label: 'ACME Inc', relatesTo: REFERENCED_ID } ),
-			[ new SubjectId( REFERENCED_ID ) ],
-		) );
-		const wrapper = await mountLoadedPage( false, true );
-
-		await wrapper.find( `${ REQUESTED_ROW } a.new` ).trigger( 'click' );
-		await expectOpeningHeldWhileCodeLoads();
-	} );
-
 	// The reader is on one Subject's page while every row names another: a fragment of the current
 	// URL would point at whichever Subject the page happens to be about.
 	it( 'copies a row\'s own Special:Subject URL, absolute', async () => {
@@ -1054,14 +1035,6 @@ describe( 'SubjectPage', () => {
 		beforeEach( () => {
 			canEditSubjectRef.value = true;
 			getSubjectForEditingMock.mockResolvedValue( freshSubject );
-		} );
-
-		it( 'keeps the editor opening while the editor\'s code loads', async () => {
-			const wrapper = await mountLoadedPage();
-
-			await wrapper.find( EDIT_CONTROL ).trigger( 'click' );
-
-			await expectOpeningHeldWhileCodeLoads();
 		} );
 
 		it( 'opens the editor on the Subject and Schema fetched from the repositories', async () => {

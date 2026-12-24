@@ -227,6 +227,7 @@
 
 <script setup lang="ts">
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
+import { LazySchemaCreatorDialog } from '@/components/lazyEditors.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { ref, shallowRef, computed, watch, nextTick, onMounted } from 'vue';
 import { CdxAccordion, CdxButton, CdxDialog, CdxField, CdxIcon, CdxMessage, CdxRadio } from '@wikimedia/codex';
@@ -310,9 +311,6 @@ const schemaLookupRef = ref<any | null>( null );
 
 // The name the Schema creator stacked on the Schema step opened with, null while it is closed.
 const newSchemaName = ref<string | null>( null );
-const LazySchemaCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SchemaCreator/SchemaCreatorDialog.vue' )
-);
 
 /**
  * The Subject being created, as the editor dialog holds it: an id of its own, so the panes and the

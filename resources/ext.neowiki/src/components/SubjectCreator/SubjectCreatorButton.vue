@@ -51,14 +51,11 @@ import type { SubjectCreatorButtonProps } from '@/components/SubjectCreator/subj
 import { useSubjectPermissions } from '@/composables/useSubjectPermissions.ts';
 import { NeoWikiServices } from '@/NeoWikiServices.ts';
 import { schemaDisplayName } from '@/presentation/schemaDisplayName.ts';
+import { LazySubjectCreatorDialog } from '@/components/lazyEditors.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
 const props = defineProps<SubjectCreatorButtonProps>();
-
-const LazySubjectCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
-);
 
 const creatorOpen = ref( false );
 const creatorOpenedOnce = useOpenedOnce( () => creatorOpen.value );

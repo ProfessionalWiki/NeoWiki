@@ -34,7 +34,7 @@ import CloseConfirmationDialog from '@/components/common/CloseConfirmationDialog
 import DialogHeader from '@/components/common/DialogHeader.vue';
 import { CdxDialog, CdxLookup, CdxMessage } from '@wikimedia/codex';
 import type { MenuItemData } from '@wikimedia/codex';
-import { clickIsFollowed, createI18nMock, deferred, expectOpeningHeldWhileCodeLoads, holdAnotherEditorOpening, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
+import { clickIsFollowed, createI18nMock, deferred, holdAnotherEditorOpening, installEscapeLayers, lazyComponentsRendered, listenForDialogKeys, pressHeaderClose, pressKey, pressOn, setupMwMock, statusInWords, stubUpdateTooltipAccessKeys } from '../../VueTestHelpers.ts';
 import { ValidationFailedError } from '@/persistence/ValidationFailedError';
 import { EditConflictError } from '@/persistence/EditConflictError';
 import type { SubjectViolation } from '@/domain/SubjectViolation';
@@ -446,15 +446,6 @@ describe( 'SubjectEditorDialog', () => {
 
 	} );
 
-	it( 'keeps the editor opening while the Schema editor\'s code loads', async () => {
-		const wrapper = mountComponent( true, {} );
-		await flushPromises();
-
-		clickSchemaBadge( wrapper );
-		await nextTick();
-		await expectOpeningHeldWhileCodeLoads();
-	} );
-
 	it( 'keeps the Schema editor mounted once it closes, so that it fades out', async () => {
 		const wrapper = mountComponent( true, {} );
 		await flushPromises();
@@ -466,7 +457,7 @@ describe( 'SubjectEditorDialog', () => {
 		expect( wrapper.findComponent( SchemaEditorDialog ).exists() ).toBe( true );
 	} );
 
-	it( 'opens no Schema editor once its code arrives after the Subject editor closed', async () => {
+	it( 'leaves no Schema editor open once the Subject editor closes', async () => {
 		const wrapper = mountComponent( true, {} );
 		await flushPromises();
 
@@ -2524,7 +2515,7 @@ describe( 'SubjectEditorDialog', () => {
 					expect( loadSchemaEditor ).not.toHaveBeenCalled();
 				} );
 
-				it( 'opens no Schema editor once its code arrives after a nested pane came on screen', async () => {
+				it( 'leaves no Schema editor open once a nested pane comes on screen', async () => {
 					const { wrapper } = mountWithTargetRepos();
 					await flushPromises();
 

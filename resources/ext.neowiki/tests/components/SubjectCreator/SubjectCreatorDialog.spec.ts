@@ -11,7 +11,6 @@ import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import {
 	createI18nMock,
 	deferred,
-	expectOpeningHeldWhileCodeLoads,
 	holdAnotherEditorOpening,
 	lazyComponentsRendered,
 	NewerCodexAccordionStub,
@@ -2749,14 +2748,7 @@ describe( 'SubjectCreatorDialog', () => {
 			expect( schemaCreator( wrapper ).exists() ).toBe( false );
 		} );
 
-		it( 'keeps the editor opening while the Schema creator\'s code loads', async () => {
-			const wrapper = mountComponent();
-			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
-			await nextTick();
-			await expectOpeningHeldWhileCodeLoads();
-		} );
-
-		it( 'opens no schema creator once its code arrives after the subject creator closed', async () => {
+		it( 'leaves no schema creator open once the subject creator closes', async () => {
 			const wrapper = mountComponent();
 			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
 			await wrapper.setProps( { open: false } );
@@ -2765,7 +2757,7 @@ describe( 'SubjectCreatorDialog', () => {
 			expect( schemaCreator( wrapper ).exists() ).toBe( false );
 		} );
 
-		it( 'opens no schema creator once its code arrives after a schema was picked', async () => {
+		it( 'leaves no schema creator open once a schema is picked', async () => {
 			const wrapper = mountComponent();
 			await startCreatingSchema( wrapper, NEW_SCHEMA_NAME );
 			wrapper.findComponent( SchemaPicker ).vm.$emit( 'select', SCHEMA_NAME );

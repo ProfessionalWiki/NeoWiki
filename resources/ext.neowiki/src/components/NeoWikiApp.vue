@@ -43,7 +43,7 @@ import { useSchemaStore } from '@/stores/SchemaStore.ts';
 import { useSubjectStore } from '@/stores/SubjectStore.ts';
 import { canEditSubjectOnItsPage } from '@/presentation/subjectEditPermission.ts';
 import { RelationTargetCreationKey } from '@/components/Value/ValueDisplayContract.ts';
-import { editorOpening } from '@/presentation/EditorOpening.ts';
+import { LazySubjectCreatorDialog } from '@/components/lazyEditors.ts';
 
 /** A View placeholder on the page, before its Subject is known. */
 interface View {
@@ -72,9 +72,6 @@ const shouldShowSubjectCreator = ref( props.showSubjectCreator );
 // The creator is teleported onto the page being viewed, which is the page it offers first.
 const hostPage = ref( { hasMainSubject: props.pageHasMainSubject } );
 const subjectStore = useSubjectStore();
-const LazySubjectCreatorDialog = editorOpening.lazyComponent(
-	() => import( '@/components/SubjectCreator/SubjectCreatorDialog.vue' )
-);
 const subjectCreatorOpenedOnce = useOpenedOnce( () => subjectStore.subjectCreatorOpen );
 const subjectPermissionHints = NeoWikiServices.getSubjectPermissionHints();
 

@@ -247,6 +247,7 @@ import {
 	type NewSubject,
 	type SubjectEdit
 } from '@/domain/SubjectEdit.ts';
+import { LazySchemaEditorDialog } from '@/components/lazyEditors.ts';
 import { editorOpening } from '@/presentation/EditorOpening.ts';
 import { useOpenedOnce } from '@/composables/useOpenedOnce.ts';
 
@@ -328,7 +329,6 @@ const grownHeightStyle = computed( () => ( {
 } ) );
 
 const isSchemaEditorOpen = ref( false );
-const LazySchemaEditorDialog = editorOpening.lazyComponent( loadSchemaEditor );
 const schemaEditorOpenedOnce = useOpenedOnce( () => isSchemaEditorOpen.value );
 // Mirrors the prop so a schema saved through the nested SchemaEditorDialog takes effect here
 // without waiting for the host to pass a new one down.

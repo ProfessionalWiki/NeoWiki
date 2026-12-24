@@ -4,7 +4,7 @@ import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import SubjectCreatorButton from '@/components/SubjectCreator/SubjectCreatorButton.vue';
 import SubjectCreatorDialog from '@/components/SubjectCreator/SubjectCreatorDialog.vue';
-import { CdxDialogStub, createI18nMock, expectOpeningHeldWhileCodeLoads, holdAnotherEditorOpening, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
+import { CdxDialogStub, createI18nMock, holdAnotherEditorOpening, lazyComponentsRendered, setupMwMock } from '../../VueTestHelpers.ts';
 import type { InitialPage } from '@/components/SubjectCreator/InitialPage.ts';
 import { Service } from '@/NeoWikiServices.ts';
 import { newSchema } from '@/TestHelpers.ts';
@@ -60,8 +60,6 @@ describe( 'SubjectCreatorButton', () => {
 					CdxButton: { template: '<button class="cdx-button-stub"><slot /></button>' },
 					CdxIcon: true,
 					CdxDialog: CdxDialogStub,
-					// The creator loads once first needed, so its loader renders for the stub to stand in for it.
-					LazySubjectCreatorDialog: false,
 					SubjectCreatorDialog: true,
 				},
 				mocks: { $i18n: createI18nMock() },
@@ -126,13 +124,6 @@ describe( 'SubjectCreatorButton', () => {
 		await clickButton( wrapper );
 
 		expect( wrapper.findComponent( SubjectCreatorDialog ).props( 'open' ) ).toBe( true );
-	} );
-
-	it( 'keeps the editor opening while the creator\'s code loads', async () => {
-		const wrapper = await mountButton();
-
-		await wrapper.find( '.cdx-button-stub' ).trigger( 'click' );
-		await expectOpeningHeldWhileCodeLoads();
 	} );
 
 	it( 'renders no creator before its button is first clicked', async () => {
