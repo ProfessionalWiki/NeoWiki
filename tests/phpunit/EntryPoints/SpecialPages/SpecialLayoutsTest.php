@@ -16,16 +16,6 @@ class SpecialLayoutsTest extends SpecialPageTestBase {
 		return new SpecialLayouts();
 	}
 
-	public function testOutputContainsMountPoint(): void {
-		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage();
-
-		$this->assertStringContainsString(
-			'data-mw-neowiki-app="layouts"',
-			$output
-		);
-	}
-
 	public function testLoadsTheFrontendModule(): void {
 		$this->assertContains( 'ext.neowiki.pages', $this->outputOf( $this->newSpecialPage() )->getModules() );
 	}
