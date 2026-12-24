@@ -152,7 +152,6 @@ describe( 'EditorOpening', () => {
 
 	} );
 
-	// As a host that sets its editor's open state itself, rather than through open(), would.
 	describe( 'when a lazily loaded editor\'s code fails to load', () => {
 
 		function failedEditor(): Component {
