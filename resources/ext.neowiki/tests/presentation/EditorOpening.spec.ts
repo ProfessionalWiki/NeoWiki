@@ -186,6 +186,17 @@ describe( 'EditorOpening', () => {
 			expect( open.value ).toBe( false );
 		} );
 
+		it( 'closes again each time its host opens it', async () => {
+			const open = ref( true );
+			mountTogglingHost( failedEditor(), open );
+			await flushPromises();
+
+			open.value = true;
+			await flushPromises();
+
+			expect( open.value ).toBe( false );
+		} );
+
 		it.each( [
 			[ 'keeps it', mountTogglingHost ],
 			[ 'renders it only while it is open', mountRemountingHost ],
