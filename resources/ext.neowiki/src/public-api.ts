@@ -1,5 +1,8 @@
-// The API require( 'ext.neowiki' ) offers other extensions. Export a name only when a task documented in
-// docs/extending needs it. The module also returns names the build adds for its own lazy imports, which are not API.
+// The build's entry for ext.neowiki: it starts NeoWiki's UI, and is the API require( 'ext.neowiki' ) offers other
+// extensions. Export a name only when a task documented in docs/extending needs it. The module also returns names the
+// build adds for NeoWiki's later modules to import, which are not API.
+
+import './neowiki';
 
 // Mounting a Vue app of your own on NeoWiki's services and Pinia stores.
 export { NeoWikiServices } from './NeoWikiServices';
