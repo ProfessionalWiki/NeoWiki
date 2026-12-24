@@ -6,7 +6,7 @@ import type { RightsFetcher } from '@/persistence/UserObjectBasedRightsFetcher';
  * hint on the 'edit' right. This matches the authorization the server applies to the write.
  *
  * The wiki-global right is all these have, so they answer the same for every page, while the
- * server decides per page. CurrentPageSubjectPermissionHints closes that gap for the page being
+ * server decides per page. CurrentPageSubjectPermissionHints narrows that gap for the page being
  * viewed; elsewhere a user who may edit globally but not the page at hand is still offered
  * affordances the server then rejects.
  */
