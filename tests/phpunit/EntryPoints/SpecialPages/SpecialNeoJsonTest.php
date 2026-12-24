@@ -8,6 +8,8 @@ use MediaWiki\Page\PageIdentity;
 use MediaWiki\Permissions\Authority;
 use MediaWiki\Request\FauxRequest;
 use MediaWiki\Tests\Unit\Permissions\MockAuthorityTrait;
+use MediaWiki\Title\Title;
+use MediaWiki\User\User;
 use PermissionsError;
 use ProfessionalWiki\NeoWiki\EntryPoints\SpecialPages\SpecialNeoJson;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
@@ -51,6 +53,49 @@ class SpecialNeoJsonTest extends SpecialPageTestBase {
 			null,
 			null,
 			$this->authorityWithGlobalEditButNoPageEdit()
+		);
+	}
+
+	public function testAccessDeniedWhenAPermissionHookDeniesALoggedOutVisitorTheEdit(): void {
+		$this->setGroupPermissions( '*', 'edit', true );
+		$title = $this->getExistingTestPage( 'NeoJsonAclTarget' )->getTitle();
+		$this->setTemporaryHook(
+			'getUserPermissionsErrorsExpensive',
+			static function ( Title $title, User $user, string $action, mixed &$result ): bool {
+				$result = [ 'badaccess-group0' ];
+				return $action !== 'edit';
+			}
+		);
+		$visitor = $this->getServiceContainer()->getUserFactory()->newAnonymous();
+
+		$this->expectException( PermissionsError::class );
+
+		$this->executeSpecialPage( $title->getPrefixedText(), null, null, $visitor );
+	}
+
+	public function testAnswersForAnUnreadablePageAsForAnAbsentOne(): void {
+		$title = $this->getExistingTestPage( 'NeoJsonUnreadableTarget' )->getTitle();
+
+		/** @var string $output */
+		[ $output ] = $this->executeSpecialPage(
+			$title->getPrefixedText(),
+			null,
+			null,
+			$this->authorityWithNoPageRights()
+		);
+
+		$this->assertStringContainsString( '(neowiki-todo-page-does-not-exist)', $output );
+		$this->assertStringNotContainsString( 'wpjson', $output );
+	}
+
+	public function testPostToAnUnreadablePageWritesNothing(): void {
+		$title = $this->getExistingTestPage( 'NeoJsonUnreadablePostTarget' )->getTitle();
+		$authority = $this->authorityThatCanEditButNotReadPages();
+
+		$this->executeSpecialPage( $title->getPrefixedText(), $this->newJsonPost(), null, $authority );
+
+		$this->assertNull(
+			NeoWikiExtension::getInstance()->newSubjectContentRepository( $authority )->getSubjectContentByPageTitle( $title )
 		);
 	}
 
@@ -151,6 +196,18 @@ class SpecialNeoJsonTest extends SpecialPageTestBase {
 			return !( $permission === 'edit' && $page !== null );
 		};
 		return $this->mockRegisteredAuthority( $callback );
+	}
+
+	private function authorityWithNoPageRights(): Authority {
+		return $this->mockRegisteredAuthority(
+			static fn ( string $permission, ?PageIdentity $page = null ): bool => $page === null
+		);
+	}
+
+	private function authorityThatCanEditButNotReadPages(): Authority {
+		return $this->mockRegisteredAuthority(
+			static fn ( string $permission, ?PageIdentity $page = null ): bool => $permission !== 'read' || $page === null
+		);
 	}
 
 	private function authorityThatCanEdit(): Authority {

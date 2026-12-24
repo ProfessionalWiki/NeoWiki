@@ -33,15 +33,12 @@ class SpecialNeoJson extends SpecialPage {
 
 		$title = $this->buildTitle( $subPage );
 
-		if ( $title === null ) {
+		if ( $title === null || !$this->mayRead( $title ) ) {
 			$this->getOutput()->addWikiMsg( 'neowiki-todo-page-does-not-exist' ); // TODO
 			return;
 		}
 
-		// Deny early, before rendering the form, for users who cannot edit the page. This is only a
-		// hint: the write itself is authorized in onSubmit().
-		if ( !NeoWikiExtension::getInstance()->newSubjectPermissionHints( $this->getAuthority() )
-				->canEditSubject( new PageId( $title->getId() ) ) ) {
+		if ( !$this->getAuthority()->definitelyCan( 'edit', $title ) ) {
 			throw new PermissionsError( 'edit' );
 		}
 
@@ -61,6 +58,11 @@ class SpecialNeoJson extends SpecialPage {
 		}
 
 		return $title;
+	}
+
+	private function mayRead( Title $title ): bool {
+		return NeoWikiExtension::getInstance()->newPageReadAuthorizer( $this->getAuthority() )
+			->authorizeReadByPageTitle( $title );
 	}
 
 	private function getNeoJson( Title $title ): string {
@@ -93,7 +95,7 @@ class SpecialNeoJson extends SpecialPage {
 
 	private function onSubmit( array $formData, Title $title ): bool {
 		// This performs the Subject write, so it needs the binding authorization rather than the
-		// hint that execute() gated the form on.
+		// side-effect-free check that execute() gated the form on.
 		if ( !NeoWikiExtension::getInstance()->newSubjectWriteAuthorizer( $this->getAuthority() )
 				->authorize( new PageId( $title->getId() ) ) ) {
 			throw new PermissionsError( 'edit' );
