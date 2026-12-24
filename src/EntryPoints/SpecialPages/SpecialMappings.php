@@ -23,7 +23,7 @@ class SpecialMappings extends SpecialPage {
 		$this->addHelpLink( DocumentationUrl::AuthoringMappings->value, true );
 
 		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
-		$this->getOutput()->addHTML( '<div id="ext-neowiki-mappings"></div>' );
+		$this->getOutput()->addHTML( '<div data-mw-neowiki-app="mappings"></div>' );
 	}
 
 	public function getGroupName(): string {

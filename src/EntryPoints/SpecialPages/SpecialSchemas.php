@@ -23,7 +23,7 @@ class SpecialSchemas extends SpecialPage {
 		$this->addHelpLink( DocumentationUrl::CreatingSchemas->value, true );
 
 		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
-		$this->getOutput()->addHTML( '<div id="ext-neowiki-schemas"></div>' );
+		$this->getOutput()->addHTML( '<div data-mw-neowiki-app="schemas"></div>' );
 	}
 
 	public function getGroupName(): string {

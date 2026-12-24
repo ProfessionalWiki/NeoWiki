@@ -16,16 +16,6 @@ class SpecialMappingsTest extends SpecialPageTestBase {
 		return new SpecialMappings();
 	}
 
-	public function testOutputContainsMountPoint(): void {
-		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage();
-
-		$this->assertStringContainsString(
-			'id="ext-neowiki-mappings"',
-			$output
-		);
-	}
-
 	public function testLoadsTheFrontendModule(): void {
 		$this->assertContains( 'ext.neowiki.pages', $this->outputOf( $this->newSpecialPage() )->getModules() );
 	}

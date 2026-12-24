@@ -18,10 +18,6 @@ class SpecialSubjectsTest extends NeoWikiIntegrationTestCase {
 
 	use HelpLinkAssertions;
 
-	public function testMountsTheList(): void {
-		$this->assertStringContainsString( 'id="ext-neowiki-subjects"', $this->outputFor( null ) );
-	}
-
 	public function testPassesTheSubpageOnAsTheInitialSchemaInItsCanonicalForm(): void {
 		$this->assertStringContainsString(
 			'data-mw-neowiki-schema="Computer model"',
@@ -43,7 +39,7 @@ class SpecialSubjectsTest extends NeoWikiIntegrationTestCase {
 
 	public function testMountsTheListWithoutAGraphBackend(): void {
 		$this->assertStringContainsString(
-			'id="ext-neowiki-subjects"',
+			'data-mw-neowiki-app="subjects"',
 			$this->runWithoutGraphBackend( fn (): string => $this->outputFor( null ) )
 		);
 	}

@@ -27,7 +27,7 @@ class SpecialNeoWiki extends SpecialPage {
 
 		NeoWikiExtension::getInstance()->newFrontendModuleLoader()->loadForNeoWikiPage( $this->getOutput(), $this->getSkin() );
 
-		$attributes = [ 'id' => 'ext-neowiki-overview' ];
+		$attributes = [ 'data-mw-neowiki-app' => 'overview' ];
 
 		// Special:GraphStores is restricted, and Special:SpecialPages lists it only to those who may use
 		// it. Offering a link here to anyone else would lead to a permissions error instead of a page.

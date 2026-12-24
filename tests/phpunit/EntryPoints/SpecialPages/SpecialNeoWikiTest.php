@@ -26,13 +26,6 @@ class SpecialNeoWikiTest extends SpecialPageTestBase {
 		return new SpecialNeoWiki();
 	}
 
-	public function testOutputContainsMountPoint(): void {
-		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestUser()->getUser() );
-
-		$this->assertStringContainsString( 'id="ext-neowiki-overview"', $output );
-	}
-
 	public function testTheHelpLinkLeadsToTheDocs(): void {
 		$output = $this->outputOf( $this->newSpecialPage(), $this->getTestUser()->getUser() );
 

@@ -28,7 +28,7 @@ class SpecialCreateSubjectTest extends SpecialPageTestBase {
 		/** @var string $output */
 		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestUser()->getUser() );
 
-		$this->assertStringContainsString( 'id="ext-neowiki-create-subject"', $output );
+		$this->assertStringContainsString( 'data-mw-neowiki-app="create-subject"', $output );
 		$this->assertStringNotContainsString( 'data-mw-neowiki-schema', $output );
 	}
 
@@ -70,7 +70,7 @@ class SpecialCreateSubjectTest extends SpecialPageTestBase {
 		[ $output ] = $this->executeSpecialPage( 'Birth', null, 'qqx', $this->getTestUser()->getUser() );
 
 		$this->assertStringContainsString( 'neowiki-create-subject-error-dependent-subjects', $output );
-		$this->assertStringNotContainsString( 'id="ext-neowiki-create-subject"', $output );
+		$this->assertStringNotContainsString( 'data-mw-neowiki-app="create-subject"', $output );
 	}
 
 	public function testAnUnparseableSubpagePinsNoSchema(): void {

@@ -59,7 +59,7 @@ class SubjectsAction extends FormlessAction {
 			'wgNeoWikiManageSubjectsPageId' => $title->getArticleID(),
 		] );
 
-		return Html::element( 'div', [ 'id' => 'ext-neowiki-manage-subjects' ] );
+		return Html::element( 'div', [ 'data-mw-neowiki-app' => 'manage-subjects' ] );
 	}
 
 	public static function isEligibleTitle( ?Title $title ): bool {

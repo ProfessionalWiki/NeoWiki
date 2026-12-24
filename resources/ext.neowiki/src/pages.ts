@@ -28,10 +28,17 @@ export { default as SchemaCreatorDialog } from '@/components/SchemaCreator/Schem
 // useSortable loads it for the lists these pages and editors sort.
 export { default as Sortable } from 'sortablejs';
 
-async function initializeSchemaView(): Promise<void> {
-	const viewSchema = document.querySelector( '#ext-neowiki-view-schema' );
+/**
+ * Wikitext can give an element any id or class, but not a data-mw-* attribute.
+ */
+function findMount( app: string ): HTMLElement | null {
+	return document.querySelector( `[data-mw-neowiki-app="${ app }"]` );
+}
 
-	if ( viewSchema !== null ) {
+async function initializeSchemaDisplay(): Promise<void> {
+	const schemaDisplay = findMount( 'schema-display' );
+
+	if ( schemaDisplay !== null ) {
 		const ext = NeoWikiExtension.getInstance();
 
 		const revisionId = mw.config.get( 'wgRevisionId' );
@@ -55,12 +62,12 @@ async function initializeSchemaView(): Promise<void> {
 
 		const app = createMwApp( SchemaDisplay, { schema } );
 		app.use( NeoWikiServices );
-		mountNeoWikiApp( app, viewSchema );
+		mountNeoWikiApp( app, schemaDisplay );
 	}
 }
 
 function initializeSchemasPage(): void {
-	const schemasPage = document.getElementById( 'ext-neowiki-schemas' );
+	const schemasPage = findMount( 'schemas' );
 
 	if ( schemasPage !== null ) {
 		const app = createMwApp( SchemasPage, { notices: NeoWikiExtension.getInstance().getSchemasNotices() } );
@@ -70,7 +77,7 @@ function initializeSchemasPage(): void {
 }
 
 function initializeSubjectsPage(): void {
-	const subjectsPage = document.getElementById( 'ext-neowiki-subjects' );
+	const subjectsPage = findMount( 'subjects' );
 
 	if ( subjectsPage !== null ) {
 		const initialSchema = subjectsPage.dataset.mwNeowikiSchema ?? null;
@@ -81,10 +88,10 @@ function initializeSubjectsPage(): void {
 	}
 }
 
-async function initializeLayoutView(): Promise<void> {
-	const viewLayout = document.querySelector( '#ext-neowiki-view-layout' );
+async function initializeLayoutDisplay(): Promise<void> {
+	const layoutDisplay = findMount( 'layout-display' );
 
-	if ( viewLayout !== null ) {
+	if ( layoutDisplay !== null ) {
 		const ext = NeoWikiExtension.getInstance();
 
 		const revisionId = mw.config.get( 'wgRevisionId' );
@@ -104,12 +111,12 @@ async function initializeLayoutView(): Promise<void> {
 
 		const app = createMwApp( LayoutDisplay, { layout } );
 		app.use( NeoWikiServices );
-		mountNeoWikiApp( app, viewLayout );
+		mountNeoWikiApp( app, layoutDisplay );
 	}
 }
 
 function initializeLayoutsPage(): void {
-	const layoutsPage = document.getElementById( 'ext-neowiki-layouts' );
+	const layoutsPage = findMount( 'layouts' );
 
 	if ( layoutsPage !== null ) {
 		const app = createMwApp( LayoutsPage );
@@ -119,7 +126,7 @@ function initializeLayoutsPage(): void {
 }
 
 function initializeMappingsPage(): void {
-	const mappingsPage = document.getElementById( 'ext-neowiki-mappings' );
+	const mappingsPage = findMount( 'mappings' );
 
 	if ( mappingsPage !== null ) {
 		const app = createMwApp( MappingsPage );
@@ -129,7 +136,7 @@ function initializeMappingsPage(): void {
 }
 
 function initializeSubjectsManagerPage(): void {
-	const subjectsManager = document.getElementById( 'ext-neowiki-manage-subjects' );
+	const subjectsManager = findMount( 'manage-subjects' );
 
 	if ( subjectsManager !== null ) {
 		const app = createMwApp( SubjectsManagerPage );
@@ -140,7 +147,7 @@ function initializeSubjectsManagerPage(): void {
 }
 
 function initializeCreateSubjectPage(): void {
-	const createSubjectPage = document.getElementById( 'ext-neowiki-create-subject' );
+	const createSubjectPage = findMount( 'create-subject' );
 
 	if ( createSubjectPage !== null ) {
 		const schemaName = createSubjectPage.dataset.mwNeowikiSchema;
@@ -152,7 +159,7 @@ function initializeCreateSubjectPage(): void {
 }
 
 function initializeOverviewPage(): void {
-	const overviewPage = document.getElementById( 'ext-neowiki-overview' );
+	const overviewPage = findMount( 'overview' );
 
 	if ( overviewPage !== null ) {
 		const canManageGraphStores = overviewPage.dataset.mwNeowikiCanManageGraphStores === 'true';
@@ -175,7 +182,7 @@ function initializeOverviewPage(): void {
 }
 
 function initializeConfigEditor(): void {
-	const configEditor = document.getElementById( 'ext-neowiki-config-editor' );
+	const configEditor = findMount( 'config-editor' );
 
 	if ( configEditor === null ) {
 		return;
@@ -195,8 +202,8 @@ registerBuiltInAttributesEditors( NeoWikiExtension.getInstance().getTypeSpecific
 
 // One onUiStart each, so that one that throws leaves the others running.
 [
-	initializeSchemaView,
-	initializeLayoutView,
+	initializeSchemaDisplay,
+	initializeLayoutDisplay,
 	initializeSchemasPage,
 	initializeSubjectsPage,
 	initializeLayoutsPage,
