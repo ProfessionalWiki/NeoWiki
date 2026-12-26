@@ -5,6 +5,8 @@ import type { SchemaSummaryPage } from '@/application/SchemaLookup';
 import { SchemaSerializer } from '@/persistence/SchemaSerializer.ts';
 import { SchemaDeserializer } from '@/persistence/SchemaDeserializer.ts';
 import { PageSaver } from '@/persistence/PageSaver.ts';
+import { requestViolations } from '@/persistence/requestViolations.ts';
+import type { SubjectViolation } from '@/domain/SubjectViolation.ts';
 
 export class RestSchemaRepository implements SchemaRepository {
 
@@ -124,6 +126,14 @@ export class RestSchemaRepository implements SchemaRepository {
 		if ( !status.success ) {
 			throw new Error( status.message );
 		}
+	}
+
+	public async validateInitialValues( schema: Schema ): Promise<SubjectViolation[]> {
+		return requestViolations(
+			this.httpClient,
+			`${ this.mediaWikiRestApiUrl }/neowiki/v0/schema/validate`,
+			{ schema: this.serializer.schemaToJson( schema ) },
+		);
 	}
 
 	private serializeSchema( schema: Schema ): string {

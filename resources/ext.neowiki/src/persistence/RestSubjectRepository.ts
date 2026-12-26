@@ -29,6 +29,7 @@ import { SubjectNotFoundError } from '@/persistence/SubjectNotFoundError';
 import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
 import { InvalidPageTitleError } from '@/persistence/InvalidPageTitleError';
 import { parseViolations } from '@/persistence/violationParsing';
+import { requestViolations } from '@/persistence/requestViolations';
 import { notFoundTargetIds } from '@/persistence/notFoundTargetIds';
 
 async function throwOn422IfPossible( response: Response ): Promise<void> {
@@ -553,7 +554,8 @@ export class RestSubjectRepository implements SubjectRepository {
 		schemaName: SchemaName,
 		statements: StatementList,
 	): Promise<SubjectViolation[]> {
-		return this.runValidation(
+		return requestViolations(
+			this.httpClient,
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/validate`,
 			{ schema: schemaName, label, statements: statementsToJson( statements ) },
 		);
@@ -564,27 +566,11 @@ export class RestSubjectRepository implements SubjectRepository {
 		label: string | null,
 		statements: StatementList,
 	): Promise<SubjectViolation[]> {
-		return this.runValidation(
+		return requestViolations(
+			this.httpClient,
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/${ id.text }/validate`,
 			{ label, statements: statementsToJson( statements ) },
 		);
-	}
-
-	private async runValidation( url: string, payload: Record<string, unknown> ): Promise<SubjectViolation[]> {
-		let response: Response;
-		try {
-			response = await this.httpClient.post( url, payload );
-		} catch {
-			// A dry-run that cannot reach the wiki gives no live feedback; the editor goes on without it.
-			return [];
-		}
-
-		if ( !response.ok ) {
-			return [];
-		}
-
-		const violations = parseViolations( await response.json() );
-		return violations ?? [];
 	}
 
 }

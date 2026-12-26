@@ -12,6 +12,8 @@ Violations are returned by:
 - `POST /neowiki/v0/subject/validate` — dry-run validation of a proposed create-shape body.
 - `POST /neowiki/v0/subject/{subjectId}/validate` — dry-run validation of a proposed update-shape
   body against an existing Subject's Schema.
+- `POST /neowiki/v0/schema/validate` — dry-run validation of a Schema's initial values. Properties without one are not
+  reported, not even as `required`.
 - `POST /neowiki/v0/subject` and `PUT /neowiki/v0/subject/{subjectId}` — the write endpoints include
   the resulting `violations` array in their `201`/`200` success body. Whether a write with violations
   is rejected is covered under
@@ -21,9 +23,9 @@ Violations are returned by:
 
 The `/validate` endpoints return `200 OK` with a `{violations: [...]}` body whenever the request is
 well-formed; violations in the body do not change the HTTP status. `400` is reserved for malformed
-input, `404` for a missing Subject (update dry-run). A missing Schema is reported differently per
-endpoint — see [`schema-not-found`](#schema-not-found). `POST /subject` returns `409` when the page
-already has the requested Subject (the create did not run, so the body carries no `violations`).
+input, `403` for a missing right (Schema dry-run), `404` for a missing Subject (update dry-run). A missing Schema is
+reported differently per endpoint — see [`schema-not-found`](#schema-not-found). `POST /subject` returns `409` when
+the page already has the requested Subject (the create did not run, so the body carries no `violations`).
 
 Each violation in the response has this shape:
 
@@ -47,8 +49,8 @@ Each violation in the response has this shape:
 - `subjectId` is the ID of the Subject the violation is on. The
   [codes for Dependent Subjects](#rules-for-dependent-subjects) always set it, as do the violations of
   a [`dependentSubjects`](subject-format.md#dependent-subjects) item. Without it, the violation is on
-  the Subject the request creates, replaces or validates.
-- `introduced`, in `/validate` responses only, is `true` when the proposed write adds the violation and
+  the Subject the request creates, replaces or validates, or in a Schema dry-run on the property's initial value.
+- `introduced`, in `/subject` dry-run responses only, is `true` when the proposed write adds the violation and
   `false` when the stored Subject already has it. For a new Subject it is always `true`. See
   [Severity, blocking, and enforcement](#severity-blocking-and-enforcement).
 

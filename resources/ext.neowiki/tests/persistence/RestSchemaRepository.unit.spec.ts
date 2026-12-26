@@ -3,6 +3,9 @@ import { RestSchemaRepository } from '@/persistence/RestSchemaRepository.ts';
 import { SchemaSerializer } from '@/persistence/SchemaSerializer.ts';
 import { SchemaDeserializer } from '@/persistence/SchemaDeserializer.ts';
 import type { HttpClient } from '@/infrastructure/HttpClient/HttpClient.ts';
+import { PropertyDefinitionList } from '@/domain/PropertyDefinitionList.ts';
+import { newNumberProperty } from '@/domain/propertyTypes/Number.ts';
+import { newNumberValue } from '@/domain/Value.ts';
 import { newSchema } from '@/TestHelpers.ts';
 
 const PLACE_JSON = { schema: { description: 'A place', subjectsAreControlled: true, propertyDefinitions: {} } };
@@ -12,9 +15,13 @@ function answering( body: unknown, status = 200 ): Mock {
 }
 
 function newRepository( get: Mock ): RestSchemaRepository {
+	return newRepositoryUsing( { get } );
+}
+
+function newRepositoryUsing( httpClient: { get?: Mock; post?: Mock } ): RestSchemaRepository {
 	return new RestSchemaRepository(
 		'https://example.com/rest.php',
-		{ get } as unknown as HttpClient,
+		httpClient as unknown as HttpClient,
 		new SchemaSerializer(),
 		new SchemaDeserializer(),
 		{ savePage: async () => ( { success: true, message: '' } ) },
@@ -84,6 +91,42 @@ describe( 'RestSchemaRepository', () => {
 			repository.findSchema( 'Place' );
 
 			expect( get ).toHaveBeenCalledTimes( 2 );
+		} );
+
+	} );
+
+	describe( 'validateInitialValues', () => {
+
+		const schema = newSchema( {
+			title: 'Artwork',
+			properties: new PropertyDefinitionList( [
+				newNumberProperty( { name: 'Height', maximum: 5, default: newNumberValue( 9 ) } ),
+			] ),
+		} );
+
+		it( 'sends the Schema and answers the violations the wiki finds', async () => {
+			const post = answering( { violations: [ { propertyName: 'Height', code: 'max-value', args: [ 5 ], severity: 'warning' } ] } );
+
+			const violations = await newRepositoryUsing( { post } ).validateInitialValues( schema );
+
+			const [ url, payload ] = post.mock.calls[ 0 ];
+			expect( url ).toBe( 'https://example.com/rest.php/neowiki/v0/schema/validate' );
+			expect( payload.schema.propertyDefinitions.Height ).toMatchObject( { type: 'number', maximum: 5, default: 9 } );
+			expect( violations ).toEqual( [
+				{ propertyName: 'Height', code: 'max-value', args: [ 5 ], severity: 'warning', valuePartIndex: null },
+			] );
+		} );
+
+		it( 'answers no violations when the wiki answers with an error page', async () => {
+			const post = vi.fn( async () => new Response( '<html>', { status: 502 } ) );
+
+			expect( await newRepositoryUsing( { post } ).validateInitialValues( schema ) ).toEqual( [] );
+		} );
+
+		it( 'answers no violations when the wiki cannot be reached', async () => {
+			const post = vi.fn().mockRejectedValue( new Error( 'offline' ) );
+
+			expect( await newRepositoryUsing( { post } ).validateInitialValues( schema ) ).toEqual( [] );
 		} );
 
 	} );

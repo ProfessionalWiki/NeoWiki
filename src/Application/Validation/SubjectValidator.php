@@ -37,6 +37,24 @@ readonly class SubjectValidator {
 	 * @return Violation[]
 	 */
 	public function validate( StatementList $statements, Schema $schema, SubjectMap $writtenAlongside = new SubjectMap() ): array {
+		return array_merge(
+			$this->validateStatements( $statements, $schema, $writtenAlongside ),
+			$this->validateRequiredProperties( $statements, $schema )
+		);
+	}
+
+	/**
+	 * Leaves out what the Schema requires and the Statements lack.
+	 *
+	 * @param SubjectMap $writtenAlongside As in {@see validate()}.
+	 *
+	 * @return Violation[]
+	 */
+	public function validateStatements(
+		StatementList $statements,
+		Schema $schema,
+		SubjectMap $writtenAlongside = new SubjectMap()
+	): array {
 		$violations = $this->validateRelationTargetSources( $statements );
 
 		// Resolved in one lookup ahead of the per-Statement pass: resolving each target where it is
@@ -60,7 +78,7 @@ readonly class SubjectValidator {
 			}
 		}
 
-		return array_merge( $violations, $this->validateRequiredProperties( $statements, $schema ) );
+		return $violations;
 	}
 
 	private function relationTargets( SubjectIdList $targetIds, SubjectMap $writtenAlongside ): SubjectMap {

@@ -22,7 +22,8 @@ export function initialStatements(
 	).withNonEmptyValues();
 }
 
-function initialValue( property: PropertyDefinition ): Value | undefined {
+/** What a new Subject starts with for the property. */
+export function initialValue( property: PropertyDefinition ): Value | undefined {
 	const value = property.default;
 	const shownCount = ( property as { multiple?: boolean } ).multiple === false ? 1 : undefined;
 
