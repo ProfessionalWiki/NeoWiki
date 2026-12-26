@@ -251,6 +251,7 @@ class MappingChangeRebuildTest extends NeoWikiIntegrationTestCase {
 				executor: $extension->newGraphRebuildExecutor(),
 				jobQueue: SpyRebuildJobQueue::refusingEverything(),
 				newPageRebuilder: static fn ( GraphDatabasePlugin $store ) => $extension->newPageRebuilderFor( $store ),
+				afterRunEnds: static fn () => null,
 				logger: new NullLogger(),
 			),
 			logger: $logger,

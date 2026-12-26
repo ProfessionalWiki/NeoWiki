@@ -198,7 +198,10 @@ use ProfessionalWiki\NeoWiki\EntryPoints\REST\ValidateSubjectUpdateApi;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedPageReadAuthorizer;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedSubjectAuthorizer;
+use ProfessionalWiki\NeoWiki\EntryPoints\Jobs\PurgeGraphQueryPagesJob;
+use ProfessionalWiki\NeoWiki\Infrastructure\GraphQueryPagesPurger;
 use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
+use ProfessionalWiki\NeoWiki\Infrastructure\PurgingGraphStore;
 use ProfessionalWiki\NeoWiki\Infrastructure\TitleBasedPageIdentifiersResolver;
 use ProfessionalWiki\NeoWiki\Infrastructure\TitleBasedSchemaReferenceNormalizer;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\DatabaseDeletedPageIdsLookup;
@@ -723,7 +726,7 @@ class NeoWikiExtension {
 	 */
 	public function getStoreContentUC(): OnRevisionCreatedHandler {
 		return $this->newStoreContentHandler(
-			$this->getIsolatingGraphDatabasePlugin(),
+			$this->purgingGraphQueryPagesAfterWrites( $this->getIsolatingGraphDatabasePlugin() ),
 			$this->newSubjectPageIndex(),
 			$this->newPublishedSubjectIndex(),
 			new FailureIsolatingPagePropertiesSource(
@@ -742,7 +745,7 @@ class NeoWikiExtension {
 	 */
 	private function newRebuildStoreContentHandler(): OnRevisionCreatedHandler {
 		return $this->newStoreContentHandler(
-			$this->getGraphDatabasePlugin(),
+			$this->purgingGraphQueryPagesAfterWrites( $this->getGraphDatabasePlugin() ),
 			new NullSubjectPageIndex(),
 			$this->newPublishedSubjectIndex(),
 			$this->getPagePropertiesBuilder()
@@ -1695,6 +1698,29 @@ class NeoWikiExtension {
 		);
 	}
 
+	/**
+	 * For the hook and refresh paths. A rebuild instead queues one purge when its run ends
+	 * ({@see newGraphRebuildCoordinator()}), so its many writes do not purge the same pages over and over.
+	 */
+	private function purgingGraphQueryPagesAfterWrites( GraphDatabasePlugin $plugin ): GraphDatabasePlugin {
+		return new PurgingGraphStore( $plugin, $this->queueGraphQueryPagesPurge( ... ) );
+	}
+
+	private function queueGraphQueryPagesPurge(): void {
+		MediaWikiServices::getInstance()->getJobQueueGroup()->lazyPush( PurgeGraphQueryPagesJob::newSpecification() );
+	}
+
+	public function newGraphQueryPagesPurger(): GraphQueryPagesPurger {
+		$services = MediaWikiServices::getInstance();
+		$batchSize = $services->getMainConfig()->get( MainConfigNames::UpdateRowsPerJob );
+
+		return new GraphQueryPagesPurger(
+			$services->getConnectionProvider(),
+			$services->getJobQueueGroup(),
+			is_int( $batchSize ) ? max( 1, $batchSize ) : 300
+		);
+	}
+
 	public function newPageIdsLookup(): PageIdsLookup {
 		return new DatabasePageIdsLookup(
 			MediaWikiServices::getInstance()->getConnectionProvider()->getReplicaDatabase()
@@ -1725,6 +1751,7 @@ class NeoWikiExtension {
 			),
 			newPageRebuilder: fn ( GraphDatabasePlugin $store ): PageRebuilder
 				=> $this->newPageRebuilderFor( $store ),
+			afterRunEnds: $this->queueGraphQueryPagesPurge( ... ),
 			logger: LoggerFactory::getInstance( 'NeoWiki' ),
 			backgroundBatchSize: $backgroundBatchSize,
 		);
