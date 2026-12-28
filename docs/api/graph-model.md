@@ -61,12 +61,9 @@ A Subject whose Schema cannot be loaded, for example because its Schema page was
 
 | Property | Neo4j Type | Description |
 |----------|------------|-------------|
-| `id` | string | ID of a Subject of this wiki, 15 characters starting with `s` (unique) |
+| `id` | string | ID of a Subject of this wiki, 15 characters starting with `s` (unique per wiki) |
 | `name` | string | Subject label, where it has one (see below) |
 | `wiki_id` | string | [MediaWiki Wiki ID](https://www.mediawiki.org/wiki/Manual:Wiki_ID) of the wiki that owns the Subject |
-
-Unlike page ids, Subject ids are globally unique nanoids ([ADR 14](../adr/014-improved-id-format.md)), so a Subject's
-identity is its `id` alone. The `wiki_id` is carried only for per-wiki query filtering in a shared graph.
 
 Only Subjects of this wiki are projected, so `id` is always the bare form, never the `sourceKey:localId` form of a
 Subject from another Source ([ADR 23](../adr/023-subject-sources.md)). See [Subject format](subject-format.md#ids).
@@ -148,9 +145,9 @@ A page can have at most one Main Subject and any number of other Subjects
 
 ### Typed Relations
 
-Subject-to-Subject relationships represent Relations. The relationship type in Neo4j is the name of the property
-holding the Relation (e.g. `Authors`, `Birth place`). A type that is not a valid Cypher identifier must be
-backtick-escaped when read (`` -[:`Birth place`]-> ``).
+Subject-to-Subject relationships represent Relations and connect Subjects of the same wiki. The relationship type in
+Neo4j is the name of the property holding the Relation (e.g. `Authors`, `Birth place`). A type that is not a valid
+Cypher identifier must be backtick-escaped when read (`` -[:`Birth place`]-> ``).
 
 | Property | Neo4j Type | Description |
 |----------|------------|-------------|
@@ -164,7 +161,7 @@ Relation edges to Subjects from another Source ([ADR 23](../adr/023-subject-sour
 ## Constraints and indexes
 
 Two node uniqueness constraints apply: `(wiki_id, id)` on `:Page` nodes
-([ADR 22](../adr/022-multi-wiki-node-identity.md)) and `id` on `:Subject` nodes. An index on `(namespaceId, dbKey)`
+([ADR 22](../adr/022-multi-wiki-node-identity.md)) and on `:Subject` nodes. An index on `(namespaceId, dbKey)`
 serves finding a `:Page` node by its title. All three are created by `update.php` and by `RebuildGraphDatabases.php`,
 not by the incremental per-edit projection.
 

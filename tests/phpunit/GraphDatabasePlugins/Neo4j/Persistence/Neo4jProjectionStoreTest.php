@@ -77,7 +77,8 @@ class Neo4jProjectionStoreTest extends NeoWikiIntegrationTestCase {
 			client: $extension->getNeo4jClient(),
 			subjectUpdaterFactory: new Neo4jSubjectUpdaterFactory(
 				schemaResolver: TestSources::newSchemaResolver( new InMemorySchemaLookup(
-					TestSchema::build( name: TestSubject::DEFAULT_SCHEMA_ID )
+					TestSchema::build( name: TestSubject::DEFAULT_SCHEMA_ID ),
+					TestSchema::build( name: self::SCHEMA_ID_A )
 				) ),
 				valueBuilderRegistry: $extension->getValueBuilderRegistry(),
 				logger: new NullLogger(),
@@ -208,39 +209,52 @@ class Neo4jProjectionStoreTest extends NeoWikiIntegrationTestCase {
 		$wikiB = $this->newProjectionStoreForWiki( 'wiki_b' );
 
 		$wikiA->savePage( TestPage::build( id: 42, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
-		$wikiB->savePage( TestPage::build( id: 42, mainSubject: TestSubject::build( id: self::GUID_2 ) ) );
+		$wikiB->savePage( TestPage::build( id: 42, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
 
 		$result = $this->readGraph(
 			'MATCH (page:Page {id: 42})-[:HasSubject]->(subject)
-			 RETURN page.wiki_id AS wikiId, subject.id AS subjectId ORDER BY wikiId, subjectId'
+			 RETURN page.wiki_id AS pageWiki, subject.wiki_id AS subjectWiki ORDER BY pageWiki, subjectWiki'
 		)->toRecursiveArray();
 
 		$this->assertSame(
 			[
-				[ 'wikiId' => 'wiki_a', 'subjectId' => self::GUID_1 ],
-				[ 'wikiId' => 'wiki_b', 'subjectId' => self::GUID_2 ],
+				[ 'pageWiki' => 'wiki_a', 'subjectWiki' => 'wiki_a' ],
+				[ 'pageWiki' => 'wiki_b', 'subjectWiki' => 'wiki_b' ],
 			],
 			$result
 		);
 	}
 
-	public function testDeletingPageOnlyDeletesItsOwnWikiSubjects(): void {
+	public function testSubjectsWithSameIdInDifferentWikisDoNotOverwriteEachOther(): void {
 		$wikiA = $this->newProjectionStoreForWiki( 'wiki_a' );
 		$wikiB = $this->newProjectionStoreForWiki( 'wiki_b' );
 
-		$wikiA->savePage( TestPage::build( id: 42, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
-		$wikiB->savePage( TestPage::build( id: 42, mainSubject: TestSubject::build( id: self::GUID_2 ) ) );
+		$wikiA->savePage( TestPage::build( mainSubject: TestSubject::build( id: self::GUID_1, label: 'On wiki A' ) ) );
+		$wikiB->savePage( TestPage::build( mainSubject: TestSubject::build(
+			id: self::GUID_1,
+			label: 'On wiki B',
+			schemaName: new SchemaName( self::SCHEMA_ID_A )
+		) ) );
 
-		$wikiA->deletePage( new PageId( 42 ) );
-
-		$result = $this->readGraph(
-			'MATCH (subject:Subject) RETURN subject.id AS id ORDER BY id'
-		)->toRecursiveArray();
-
-		$this->assertSame(
-			[ [ 'id' => self::GUID_2 ] ],
-			$result
+		$this->assertSubjectNodes(
+			[
+				[ 'wikiId' => 'wiki_a', 'name' => 'On wiki A', 'schemas' => [ TestSubject::DEFAULT_SCHEMA_ID ] ],
+				[ 'wikiId' => 'wiki_b', 'name' => 'On wiki B', 'schemas' => [ self::SCHEMA_ID_A ] ],
+			],
+			self::GUID_1
 		);
+	}
+
+	private function assertSubjectNodes( array $expectedNodes, string $subjectId ): void {
+		$result = $this->readGraph(
+			'MATCH (subject:Subject {id: $id})
+				RETURN subject.wiki_id AS wikiId, subject.name AS name,
+					[ label IN labels(subject) WHERE label <> "Subject" ] AS schemas
+				ORDER BY wikiId',
+			[ 'id' => $subjectId ]
+		);
+
+		$this->assertSame( $expectedNodes, $result->toRecursiveArray() );
 	}
 
 	public function testSavesPageSubjects(): void {
@@ -720,24 +734,77 @@ class Neo4jProjectionStoreTest extends NeoWikiIntegrationTestCase {
 		$this->assertSubjectDoesNotExist( self::GUID_2 );
 	}
 
-	public function testRemovingTheLastReferenceDeletesAStubWrittenByAnotherWiki(): void {
+	public function testDeletingAPageDeletesItsSubjectInItsOwnWikiOnly(): void {
 		$wikiA = $this->newProjectionStoreWithLocationRelation( 'wiki_a' );
 		$wikiB = $this->newProjectionStoreWithLocationRelation( 'wiki_b' );
 
-		// GUID_1 on wiki A relates to GUID_2, creating it as a stub.
-		$wikiA->savePage( TestPage::build(
-			id: 1,
-			mainSubject: $this->buildSubjectWithLocationRelation( self::GUID_1, self::GUID_2, 'rTestNQS1111rr1' ),
+		$wikiA->savePage( TestPage::build( id: 1, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
+		$wikiB->savePage( TestPage::build( id: 1, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
+
+		// A relation within wiki B is no reason to keep wiki A's Subject as a stub.
+		$this->savePageRelatingToGuid1( $wikiB );
+
+		$wikiA->deletePage( new PageId( 1 ) );
+
+		$this->assertSubjectNodes(
+			[ [ 'wikiId' => 'wiki_b', 'name' => 'Test subject', 'schemas' => [ TestSubject::DEFAULT_SCHEMA_ID ] ] ],
+			self::GUID_1
+		);
+	}
+
+	private function savePageRelatingToGuid1( GraphDatabasePlugin $store ): void {
+		$store->savePage( TestPage::build(
+			id: 2,
+			mainSubject: $this->buildSubjectWithLocationRelation( self::GUID_2, self::GUID_1, 'rTestNQS1111rr1' ),
 		) );
+	}
 
-		// Wiki B claims GUID_2 and drops it again, leaving a stub that carries wiki B's wiki_id.
-		$wikiB->savePage( TestPage::build( id: 2, mainSubject: TestSubject::build( id: self::GUID_2 ) ) );
-		$wikiB->deletePage( new PageId( 2 ) );
+	public function testReducingASubjectToAStubLeavesTheSameSubjectOfAnotherWikiAlone(): void {
+		$wikiA = $this->newProjectionStoreWithLocationRelation( 'wiki_a' );
+		$wikiB = $this->newProjectionStoreWithLocationRelation( 'wiki_b' );
 
-		// Removing GUID_1 strips that stub of its last reference, whichever wiki last wrote it.
-		$wikiA->savePage( TestPage::build( id: 1 ) );
+		$wikiA->savePage( TestPage::build( id: 1, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
+		$wikiB->savePage( TestPage::build( id: 1, mainSubject: TestSubject::build( id: self::GUID_1 ) ) );
+		$this->savePageRelatingToGuid1( $wikiA );
 
-		$this->assertSubjectDoesNotExist( self::GUID_2 );
+		$wikiA->deletePage( new PageId( 1 ) );
+
+		$this->assertSubjectNodes(
+			[
+				[ 'wikiId' => 'wiki_a', 'name' => null, 'schemas' => [] ],
+				[ 'wikiId' => 'wiki_b', 'name' => 'Test subject', 'schemas' => [ TestSubject::DEFAULT_SCHEMA_ID ] ],
+			],
+			self::GUID_1
+		);
+	}
+
+	public function testTheSameRelationInTwoWikisConnectsTheSubjectsOfEachWiki(): void {
+		$this->savePageRelatingToGuid1( $this->newProjectionStoreWithLocationRelation( 'wiki_a' ) );
+		$this->savePageRelatingToGuid1( $this->newProjectionStoreWithLocationRelation( 'wiki_b' ) );
+
+		$this->assertRelationsConnectWikis( [
+			[ 'from' => 'wiki_a', 'to' => 'wiki_a' ],
+			[ 'from' => 'wiki_b', 'to' => 'wiki_b' ],
+		] );
+	}
+
+	private function assertRelationsConnectWikis( array $expectedWikis ): void {
+		$result = $this->readGraph(
+			'MATCH (source:Subject)-[]->(target:Subject)
+				RETURN source.wiki_id AS from, target.wiki_id AS to ORDER BY from, to'
+		);
+
+		$this->assertSame( $expectedWikis, $result->toRecursiveArray() );
+	}
+
+	public function testDroppingARelationDropsItInItsOwnWikiOnly(): void {
+		$wikiA = $this->newProjectionStoreWithLocationRelation( 'wiki_a' );
+		$this->savePageRelatingToGuid1( $wikiA );
+		$this->savePageRelatingToGuid1( $this->newProjectionStoreWithLocationRelation( 'wiki_b' ) );
+
+		$wikiA->savePage( TestPage::build( id: 2, mainSubject: TestSubject::build( id: self::GUID_2 ) ) );
+
+		$this->assertRelationsConnectWikis( [ [ 'from' => 'wiki_b', 'to' => 'wiki_b' ] ] );
 	}
 
 	public function testRemovingASubjectLeavesAnUnlinkedFullSubjectAlone(): void {

@@ -74,11 +74,11 @@ class Neo4jPageRelationUpdater {
 
 		$this->collectOrphanCandidates( $this->transaction->run(
 			'UNWIND $subjects AS subject
-				MATCH (:Subject {id: subject.subjectId})-[relation]->(target)
+				MATCH (:Subject {wiki_id: $wikiId, id: subject.subjectId})-[relation]->(target)
 				WHERE NOT relation.id IN subject.relationIds
 				DELETE relation
 				RETURN DISTINCT target.id AS id',
-			[ 'subjects' => $subjects ]
+			[ 'subjects' => $subjects, 'wikiId' => $this->wikiId ]
 		) );
 	}
 
@@ -109,12 +109,12 @@ class Neo4jPageRelationUpdater {
 	private function removeRelationsWithChangedTypeOrTarget( array $relationRows ): void {
 		$this->collectOrphanCandidates( $this->transaction->run(
 			'UNWIND $relations AS row
-				MATCH (subject:Subject {id: row.subjectId})-[oldRelation {id: row.relationId}]->(oldTarget)
+				MATCH (subject:Subject {wiki_id: $wikiId, id: row.subjectId})-[oldRelation {id: row.relationId}]->(oldTarget)
 				WHERE type(oldRelation) <> row.relationType
-					OR NOT (subject)-[oldRelation]->(:Subject {id: row.targetId})
+					OR NOT (subject)-[oldRelation]->(:Subject {wiki_id: $wikiId, id: row.targetId})
 				DELETE oldRelation
 				RETURN DISTINCT oldTarget.id AS id',
-			[ 'relations' => $relationRows ]
+			[ 'relations' => $relationRows, 'wikiId' => $this->wikiId ]
 		) );
 	}
 
@@ -134,17 +134,12 @@ class Neo4jPageRelationUpdater {
 	 */
 	private function createOrUpdateRelations( array $relationRows ): void {
 		// A relation whose target Subject does not exist yet creates it as a stub: a node with only
-		// the id and wiki_id properties and the Subject label. ON CREATE keeps an already-existing
-		// target (a real Subject or an earlier stub) untouched. The stub is upgraded in place when the
-		// real Subject is later saved, since the save path matches the same :Subject label and id.
-		// The source is stamped the same way rather than relying on the caller having created it:
-		// wiki_id is what scopes a node to its wiki, so no path may leave a node without one.
+		// the id and wiki_id properties and the Subject label. The stub is upgraded in place when the real
+		// Subject is later saved, since the save path matches the same :Subject label, wiki_id and id.
 		$this->transaction->run(
 			'UNWIND $relations AS row
-				MERGE (subject:Subject {id: row.subjectId})
-				ON CREATE SET subject.wiki_id = $wikiId
-				MERGE (target:Subject {id: row.targetId})
-				ON CREATE SET target.wiki_id = $wikiId
+				MERGE (subject:Subject {wiki_id: $wikiId, id: row.subjectId})
+				MERGE (target:Subject {wiki_id: $wikiId, id: row.targetId})
 				MERGE (subject)-[relation:$(row.relationType) {id: row.relationId}]->(target)',
 			[
 				'relations' => $relationRows,

@@ -7,7 +7,7 @@ namespace ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Persistence;
 use Laudis\Neo4j\Contracts\TransactionInterface;
 
 /**
- * Adds and removes labels on Subject nodes identified by their id, within a given transaction.
+ * Adds and removes labels on one wiki's Subject nodes, identified by their id, within a given transaction.
  *
  * Shared by Neo4jSubjectUpdater (reconciling subjects with their schemas) and Neo4jProjectionStore
  * (stripping subjects down to stubs). Those classes hold their transaction differently, so the
@@ -20,15 +20,15 @@ class Neo4jNodeLabels {
 	/**
 	 * @param array<string, string[]> $labelsBySubjectId
 	 */
-	public static function add( TransactionInterface $transaction, array $labelsBySubjectId ): void {
-		self::applyLabels( $transaction, 'SET', $labelsBySubjectId );
+	public static function add( TransactionInterface $transaction, string $wikiId, array $labelsBySubjectId ): void {
+		self::applyLabels( $transaction, 'SET', $wikiId, $labelsBySubjectId );
 	}
 
 	/**
 	 * @param array<string, string[]> $labelsBySubjectId
 	 */
-	public static function remove( TransactionInterface $transaction, array $labelsBySubjectId ): void {
-		self::applyLabels( $transaction, 'REMOVE', $labelsBySubjectId );
+	public static function remove( TransactionInterface $transaction, string $wikiId, array $labelsBySubjectId ): void {
+		self::applyLabels( $transaction, 'REMOVE', $wikiId, $labelsBySubjectId );
 	}
 
 	/**
@@ -37,6 +37,7 @@ class Neo4jNodeLabels {
 	private static function applyLabels(
 		TransactionInterface $transaction,
 		string $cypherClause,
+		string $wikiId,
 		array $labelsBySubjectId
 	): void {
 		$rows = [];
@@ -53,9 +54,9 @@ class Neo4jNodeLabels {
 
 		$transaction->run(
 			'UNWIND $rows AS row
-				MATCH (node:Subject {id: row.subjectId})
+				MATCH (node:Subject {wiki_id: $wikiId, id: row.subjectId})
 				' . $cypherClause . ' node:$(row.labels)',
-			[ 'rows' => $rows ]
+			[ 'rows' => $rows, 'wikiId' => $wikiId ]
 		);
 	}
 

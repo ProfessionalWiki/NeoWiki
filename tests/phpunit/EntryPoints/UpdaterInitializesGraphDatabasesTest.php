@@ -60,7 +60,7 @@ class UpdaterInitializesGraphDatabasesTest extends NeoWikiIntegrationTestCase {
 	public function testUpdateCreatesTheDefaultConstraints(): void {
 		NeoWikiHooks::initializeGraphDatabases( $this->newUpdater() );
 
-		$this->assertSame( [ 'Page wiki_id id', 'Subject id' ], $this->constraintNames() );
+		$this->assertSame( [ 'Page wiki_id id', 'Subject wiki_id id' ], $this->constraintNames() );
 	}
 
 	public function testASuccessfulUpdateReportsCompletion(): void {

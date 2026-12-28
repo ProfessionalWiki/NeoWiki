@@ -26,7 +26,6 @@ class Neo4jPageRelationUpdaterTest extends NeoWikiIntegrationTestCase {
 	private const string SUBJECT_ID = 'sTestSRU1111111';
 	private const string TARGET_SUBJECT_1 = 'sTestSRU1111112';
 	private const string TARGET_SUBJECT_2 = 'sTestSRU1111113';
-	private const string WIKI_ID = 'test_wiki';
 
 	public function setUp(): void {
 		$this->setUpNeo4j();
@@ -66,7 +65,7 @@ class Neo4jPageRelationUpdaterTest extends NeoWikiIntegrationTestCase {
 	private function updateRelations( TypedRelationList $relations ): void {
 		( new Neo4jPageRelationUpdater(
 			NeoWikiExtension::getInstance()->getNeo4jClient(),
-			self::WIKI_ID,
+			NeoWikiExtension::getInstance()->config->wikiId,
 			new Neo4jOrphanCandidates()
 		) )->updateRelations( [ self::SUBJECT_ID => $relations ] );
 	}
@@ -276,7 +275,7 @@ class Neo4jPageRelationUpdaterTest extends NeoWikiIntegrationTestCase {
 
 		$this->assertSame( [ 'Subject' ], $row['labels'] );
 		$this->assertSame( $targetId, $row['id'] );
-		$this->assertSame( self::WIKI_ID, $row['wikiId'] );
+		$this->assertSame( NeoWikiExtension::getInstance()->config->wikiId, $row['wikiId'] );
 		$this->assertSame( 2, $row['propertyCount'], 'Stub target should keep only the id and wiki_id properties' );
 	}
 
