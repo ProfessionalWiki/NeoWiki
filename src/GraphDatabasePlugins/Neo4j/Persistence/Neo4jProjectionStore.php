@@ -219,10 +219,10 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 		 */
 		$result = $transaction->run(
 			'UNWIND $subjectIds AS subjectId
-				MATCH (subject:Subject {id: subjectId})<--(other:Subject)
+				MATCH (subject:Subject {wiki_id: $wikiId, id: subjectId})<--(other:Subject)
 				WHERE other <> subject
 				RETURN DISTINCT subject.id AS id',
-			[ 'subjectIds' => $subjectIds ]
+			[ 'subjectIds' => $subjectIds, 'wikiId' => $this->wikiId ]
 		);
 
 		return array_map(
@@ -247,8 +247,8 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 		$orphanCandidates->add( ...$this->relationTargetsOf( $transaction, $subjectIds ) );
 
 		$transaction->run(
-			'MATCH (subject:Subject) WHERE subject.id IN $subjectIds DETACH DELETE subject',
-			[ 'subjectIds' => $subjectIds ]
+			'MATCH (subject:Subject {wiki_id: $wikiId}) WHERE subject.id IN $subjectIds DETACH DELETE subject',
+			[ 'subjectIds' => $subjectIds, 'wikiId' => $this->wikiId ]
 		);
 	}
 
@@ -261,10 +261,10 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 		 * @var SummarizedResult $result
 		 */
 		$result = $transaction->run(
-			'MATCH (subject:Subject)-[]->(target)
+			'MATCH (subject:Subject {wiki_id: $wikiId})-[]->(target)
 				WHERE subject.id IN $subjectIds
 				RETURN DISTINCT target.id AS id',
-			[ 'subjectIds' => $subjectIds ]
+			[ 'subjectIds' => $subjectIds, 'wikiId' => $this->wikiId ]
 		);
 
 		return array_map(
@@ -295,7 +295,7 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 		 */
 		$result = $transaction->run(
 			'UNWIND $subjectIds AS subjectId
-				MATCH (subject:Subject {id: subjectId})
+				MATCH (subject:Subject {wiki_id: $wikiId, id: subjectId})
 				OPTIONAL MATCH (:Page)-[hasSubject:HasSubject]->(subject)
 				OPTIONAL MATCH (subject)-[outgoingRelation]->(target)
 				DELETE hasSubject, outgoingRelation
@@ -315,7 +315,7 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 			);
 		}
 
-		Neo4jNodeLabels::remove( $transaction, $labelsToRemove );
+		Neo4jNodeLabels::remove( $transaction, $this->wikiId, $labelsToRemove );
 	}
 
 	/**
@@ -345,10 +345,10 @@ readonly class Neo4jProjectionStore implements GraphDatabasePlugin {
 
 		$transaction->run(
 			'UNWIND $candidateIds AS candidateId
-				MATCH (stub:Subject {id: candidateId})
+				MATCH (stub:Subject {wiki_id: $wikiId, id: candidateId})
 				WHERE size(labels(stub)) = 1 AND NOT (stub)<--()
 				DETACH DELETE stub',
-			[ 'candidateIds' => $candidateIds ]
+			[ 'candidateIds' => $candidateIds, 'wikiId' => $this->wikiId ]
 		);
 	}
 

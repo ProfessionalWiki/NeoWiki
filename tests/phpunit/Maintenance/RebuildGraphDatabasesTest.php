@@ -94,7 +94,7 @@ class RebuildGraphDatabasesTest extends NeoWikiIntegrationTestCase {
 		$this->assertSame(
 			[
 				[ 'name' => 'Page wiki_id id' ],
-				[ 'name' => 'Subject id' ],
+				[ 'name' => 'Subject wiki_id id' ],
 			],
 			$this->readGraph( 'SHOW CONSTRAINTS YIELD name ORDER BY name' )->toRecursiveArray()
 		);

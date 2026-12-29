@@ -42,14 +42,35 @@ class Neo4jConstraintUpdaterTest extends NeoWikiIntegrationTestCase {
 					'properties' => [ 'wiki_id', 'id' ],
 				],
 				[
-					'name' => 'Subject id',
+					'name' => 'Subject wiki_id id',
 					'entityType' => 'NODE',
 					'labelsOrTypes' => [ 'Subject' ],
-					'properties' => [ 'id' ],
+					'properties' => [ 'wiki_id', 'id' ],
 				]
 			],
 			$result->toRecursiveArray()
 		);
+	}
+
+	public function testTheConstraintThatKeptASubjectIdToOneWikiIsRemoved(): void {
+		$this->writeGraph( 'CREATE CONSTRAINT `Subject id` FOR (node:Subject) REQUIRE (node.id) IS UNIQUE' );
+
+		$this->newConstraintUpdater()->createDefaultConstraints();
+
+		$this->assertConstraintNames( [ 'Page wiki_id id', 'Subject wiki_id id' ] );
+	}
+
+	private function assertConstraintNames( array $expectedNames ): void {
+		$result = $this->readGraph( 'SHOW CONSTRAINTS YIELD name ORDER BY name' );
+
+		$this->assertSame( $expectedNames, array_column( $result->toRecursiveArray(), 'name' ) );
+	}
+
+	public function testDefaultConstraintsCanBeCreatedAgain(): void {
+		$this->newConstraintUpdater()->createDefaultConstraints();
+		$this->newConstraintUpdater()->createDefaultConstraints();
+
+		$this->assertConstraintNames( [ 'Page wiki_id id', 'Subject wiki_id id' ] );
 	}
 
 	public function testPageTitleIndexIsCreated(): void {
@@ -117,10 +138,11 @@ class Neo4jConstraintUpdaterTest extends NeoWikiIntegrationTestCase {
 		$this->assertSame( 2, $result->first()->toRecursiveArray()['count'] );
 	}
 
-	public function testSubjectWithDuplicateIdCannotBeCreated(): void {
+	public function testSubjectWithDuplicateIdInSameWikiCannotBeCreated(): void {
 		$this->newConstraintUpdater()->createDefaultConstraints();
 
 		$store = $this->newProjectionStore();
+		$wikiId = NeoWikiExtension::getInstance()->config->wikiId;
 
 		$store->savePage( TestPage::build(
 			id: 42,
@@ -129,11 +151,11 @@ class Neo4jConstraintUpdaterTest extends NeoWikiIntegrationTestCase {
 
 		$this->expectException( Neo4jException::class );
 		$this->expectExceptionMessageMatches(
-			'/Neo.ClientError.Schema.ConstraintValidationFailed.*already exists with label `Subject` and property `id` = \'' . self::SUBJECT_ID . '\'"/'
+			'/Neo.ClientError.Schema.ConstraintValidationFailed.*already exists with label `Subject`/'
 		);
 
 		$this->writeGraph(
-			'CREATE (:Subject {name: "Test", id: "' . self::SUBJECT_ID . '"} )'
+			'CREATE (:Subject {name: "Test", id: "' . self::SUBJECT_ID . '", wiki_id: "' . $wikiId . '"} )'
 		);
 	}
 

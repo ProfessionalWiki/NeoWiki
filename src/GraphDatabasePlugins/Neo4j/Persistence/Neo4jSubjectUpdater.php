@@ -101,10 +101,11 @@ class Neo4jSubjectUpdater {
 		 */
 		$result = $this->transaction->run(
 			'UNWIND $subjects AS row
-				MERGE (node:Subject {id: row.id})
+				MERGE (node:Subject {wiki_id: $wikiId, id: row.id})
 				SET node = row.properties
 				RETURN row.id AS id, labels(node) AS labels',
 			[
+				'wikiId' => $this->wikiId,
 				'subjects' => array_map(
 					fn ( Neo4jPageSubject $pageSubject ) => [
 						'id' => $pageSubject->getId(),
@@ -287,7 +288,7 @@ class Neo4jSubjectUpdater {
 		$this->transaction->run(
 			'MATCH (page:Page {id: $pageId, wiki_id: $wikiId})
 				UNWIND $subjects AS row
-				MATCH (subject:Subject {id: row.id})
+				MATCH (subject:Subject {wiki_id: $wikiId, id: row.id})
 				MERGE (page)-[:HasSubject {isMain: row.isMain, isDependent: row.isDependent}]->(subject)',
 			[
 				'pageId' => $this->pageId->id,
@@ -320,8 +321,8 @@ class Neo4jSubjectUpdater {
 			$labelsToAdd[$pageSubject->getId()] = array_diff( $newLabels, $oldLabels );
 		}
 
-		Neo4jNodeLabels::remove( $this->transaction, $labelsToRemove );
-		Neo4jNodeLabels::add( $this->transaction, $labelsToAdd );
+		Neo4jNodeLabels::remove( $this->transaction, $this->wikiId, $labelsToRemove );
+		Neo4jNodeLabels::add( $this->transaction, $this->wikiId, $labelsToAdd );
 	}
 
 }
