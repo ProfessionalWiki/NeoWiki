@@ -312,7 +312,8 @@ type BarStep = Exclude<Step, 'done'>;
 
 const STEPS: readonly Step[] = [ 'settings', 'model', 'destinations', 'review', 'done' ];
 
-const START_EMPTY = '';
+// Not a bundle's name, which holds no #. Not empty either: CdxRadio takes no choice for the empty string.
+const START_EMPTY = '#empty';
 
 const headings: Record<BarStep, string> = {
 	settings: 'neowiki-bundle-setup-settings',

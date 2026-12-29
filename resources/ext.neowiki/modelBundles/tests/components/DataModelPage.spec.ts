@@ -1015,11 +1015,12 @@ describe( 'DataModelPage', () => {
 		// What the browser keeps of the page for a reload, as its session storage keeps it.
 		const sessionStore = new Map<string, string>();
 
-		function setUp( setup: Partial<typeof SETUP> = {} ): void {
+		function setUp( setup: Partial<typeof SETUP> = {}, config: Record<string, unknown> = {} ): void {
 			mockMw( {
 				wgNeoWikiModelBundleCatalogs: [ CATALOG_URL ],
 				wgNeoWikiModelBundlePreselection: [ 'Museum', 'EDM' ],
 				wgNeoWikiModelBundlesSetup: { ...SETUP, wikiHasSchemas: false, ...setup },
+				...config,
 			} );
 			Object.assign( mw, { storage: { session: {
 				getObject: ( key: string ) => JSON.parse( sessionStore.get( key ) ?? 'null' ),
@@ -1233,6 +1234,13 @@ describe( 'DataModelPage', () => {
 			const wrapper = await mountPage( true, 'setup' );
 
 			expect( options( wrapper ) ).toEqual( [ [ 'Core', false ], [ 'Museum', true ], [ 'neowiki-bundle-setup-empty', false ] ] );
+		} );
+
+		it( 'leaves starting empty to be chosen on a wiki that preselects no model', async () => {
+			setUp( {}, { wgNeoWikiModelBundlePreselection: [] } );
+			const wrapper = await mountPage( true, 'setup' );
+
+			expect( options( wrapper ) ).toEqual( [ [ 'Core', false ], [ 'Museum', false ], [ 'neowiki-bundle-setup-empty', false ] ] );
 		} );
 
 		it( 'recommends the model the wiki preselects', async () => {
