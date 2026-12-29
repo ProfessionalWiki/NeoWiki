@@ -56,9 +56,7 @@
 		>
 			<div class="ext-neowiki-data-model__toolbar">
 				<CdxButton
-					v-if="canInstall"
-					:action="leadsWithInstall ? 'progressive' : 'default'"
-					:weight="leadsWithInstall ? 'primary' : 'normal'"
+					v-if="toolbarOffersInstall"
 					@click="openInstall( null, false )"
 				>
 					<CdxIcon :icon="cdxIconUpload" />
@@ -81,19 +79,28 @@
 				{{ loadError }}
 			</CdxMessage>
 
-			<CdxMessage
+			<DataModelEmptyState
 				v-else-if="wikiIsEmpty"
-				class="ext-neowiki-data-model__setup"
+				:title="$i18n( 'neowiki-bundle-setup-empty-state' ).text()"
+				:description="wikiIsEmptyDescription"
 			>
-				<p>{{ $i18n( 'neowiki-bundle-setup-empty-state' ).text() }}</p>
 				<a
-					v-if="offersSetup"
+					v-if="offersBrowse"
 					class="cdx-button cdx-button--fake-button cdx-button--fake-button--enabled cdx-button--action-progressive cdx-button--weight-primary"
 					:href="setupUrl"
 				>
 					{{ $i18n( 'neowiki-bundle-setup-title' ).text() }}
 				</a>
-			</CdxMessage>
+				<CdxButton
+					v-else-if="canInstall"
+					action="progressive"
+					weight="primary"
+					@click="openInstall( null, false )"
+				>
+					<CdxIcon :icon="cdxIconUpload" />
+					{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
+				</CdxButton>
+			</DataModelEmptyState>
 
 			<CdxProgressBar
 				v-else-if="records === null"
@@ -102,6 +109,7 @@
 
 			<CdxTabs
 				v-else-if="showsTabs"
+				ref="tabs"
 				v-model:active="tab"
 			>
 				<CdxTab
@@ -114,30 +122,42 @@
 						:can-install="canInstall"
 						:load-unowned="loadUnownedItems"
 						@update="openInstall"
-					/>
+					>
+						<template #empty-action>
+							<CdxButton
+								action="progressive"
+								weight="primary"
+								@click="openBrowse"
+							>
+								{{ $i18n( 'neowiki-bundle-browse-button' ).text() }}
+							</CdxButton>
+						</template>
+					</InstalledBundles>
 				</CdxTab>
 				<CdxTab
 					name="browse"
 					:label="$i18n( 'neowiki-bundle-tab-browse' ).text()"
 				>
 					<CdxProgressBar
-						v-if="catalogs === null"
+						v-if="readingCatalogs"
 						:inline="true"
 					/>
-					<template v-else>
-						<CdxMessage
-							v-for="unreadable in catalogs.unreadable"
-							:key="unreadable.url"
-							type="warning"
-							:inline="true"
-						>
-							{{ unreadable.reason }}
-						</CdxMessage>
-						<p v-if="catalogs.entries.length === 0 && catalogs.unreadable.length === 0">
-							{{ $i18n( 'neowiki-bundle-catalog-empty' ).text() }}
-						</p>
+					<template v-if="catalogs !== null">
+						<UnreadCatalogs
+							v-if="catalogs.unreadable.length > 0"
+							:unreadable="catalogs.unreadable"
+							@retry="retryCatalogs"
+						/>
+						<DataModelEmptyState
+							v-else-if="catalogs.entries.length === 0"
+							:title="$i18n( 'neowiki-bundle-catalog-empty' ).text()"
+							:description="$i18n(
+								'neowiki-bundle-catalog-empty-description',
+								$i18n( 'neowiki-bundle-install-button' ).text()
+							).text()"
+						/>
 						<CatalogEntries
-							v-else
+							v-if="catalogs.entries.length > 0"
 							:entries="catalogs.entries"
 							:records="records"
 							:available-versions="availableVersions"
@@ -156,7 +176,19 @@
 				:can-install="canInstall"
 				:load-unowned="loadUnownedItems"
 				@update="openInstall"
-			/>
+			>
+				<template #empty-action>
+					<CdxButton
+						v-if="canInstall"
+						action="progressive"
+						weight="primary"
+						@click="openInstall( null, false )"
+					>
+						<CdxIcon :icon="cdxIconUpload" />
+						{{ $i18n( 'neowiki-bundle-install-button' ).text() }}
+					</CdxButton>
+				</template>
+			</InstalledBundles>
 		</div>
 	</div>
 </template>
@@ -174,11 +206,13 @@ import CatalogEntries from './CatalogEntries.vue';
 import InstalledBundles from './InstalledBundles.vue';
 import BundleInstaller from './BundleInstaller.vue';
 import BundleExporter from './BundleExporter.vue';
+import DataModelEmptyState from './DataModelEmptyState.vue';
 import DataModelSetup from './DataModelSetup.vue';
+import UnreadCatalogs from './UnreadCatalogs.vue';
 import { setupConfig } from '../presentation/setupConfig.ts';
 import { sameBundleName } from '../application/bundleName.ts';
 import type { CatalogEntry } from '../application/Catalog.ts';
-import { type Catalogs, readCatalogs } from '../persistence/catalogFile.ts';
+import { useCatalogs } from '../composables/useCatalogs.ts';
 import { availableVersionsOf } from '../persistence/sourceVersion.ts';
 
 const props = defineProps<{
@@ -193,6 +227,7 @@ const recordRepository = ModelBundleServices.getInstallRecordRepository();
 const permissionHints = ModelBundleServices.getModelBundlePermissionHints();
 
 const root = ref<HTMLElement | null>( null );
+const tabs = ref<InstanceType<typeof CdxTabs> | null>( null );
 type Part = 'overview' | 'import' | 'export' | 'setup' | 'bundle';
 
 // Where the page opens, and returns to from an install.
@@ -206,7 +241,6 @@ const fromSource = ref( false );
 const entry = shallowRef<CatalogEntry | null>( null );
 const installAtOnce = ref( false );
 const tab = ref<'installed' | 'browse'>( 'installed' );
-const catalogs = shallowRef<Catalogs | null>( null );
 // By the name of an installed bundle: the other version at the URL it was installed from.
 const availableVersions = shallowRef<ReadonlyMap<string, string>>( new Map() );
 // Numbers the checks, so that one answered after a later one cannot replace what that found.
@@ -216,6 +250,7 @@ const reader = shallowRef( new CurrentStateReader( repository ) );
 const setupUrl = mw.util.getUrl( 'Special:DataModel/setup' );
 const exportUrl = mw.util.getUrl( 'Special:DataModel/export' );
 const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as string[];
+const { catalogs, readingCatalogs, loadCatalogs } = useCatalogs( catalogUrls );
 
 async function loadRecords(): Promise<void> {
 	records.value = null;
@@ -300,18 +335,36 @@ const wikiIsEmpty = computed( () => records.value?.length === 0 && !setupConfig(
 
 // Browse and the setup install from the wiki's catalogs, which only users who may install bundles are told of.
 const offersBrowse = computed( () => canInstall.value && catalogUrls.length > 0 );
-const offersSetup = computed( () => offersBrowse.value && wikiIsEmpty.value );
 const showsTabs = computed(
 	() => offersBrowse.value && records.value !== null && loadError.value === null && !wikiIsEmpty.value
 );
-// On a wiki without a data model and no setup to offer, installing is the way to start.
-const leadsWithInstall = computed( () => wikiIsEmpty.value && !offersSetup.value );
+// Without a catalog, only once a bundle is installed: before that, the button is in the empty state.
+const toolbarOffersInstall = computed(
+	() => canInstall.value && ( offersBrowse.value || ( records.value ?? [] ).length > 0 )
+);
+const wikiIsEmptyDescription = computed( (): string | null => {
+	if ( offersBrowse.value ) {
+		return mw.msg( 'neowiki-bundle-setup-card-description' );
+	}
 
-watch( tab, async ( shownTab ) => {
+	return canInstall.value ? mw.msg( 'neowiki-bundle-none-installed-description' ) : null;
+} );
+
+watch( tab, ( shownTab ) => {
 	if ( shownTab === 'browse' && catalogs.value === null ) {
-		catalogs.value = await readCatalogs( catalogUrls );
+		loadCatalogs();
 	}
 } );
+
+function retryCatalogs(): void {
+	openBrowse();
+	loadCatalogs();
+}
+
+// Puts the focus on the tab, as the button that leads here goes.
+function openBrowse(): void {
+	tabs.value?.select( 'browse', true );
+}
 
 async function show( part: Part ): Promise<void> {
 	shown.value = part;

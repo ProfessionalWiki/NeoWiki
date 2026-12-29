@@ -7,8 +7,8 @@
 			:placeholder="$i18n( 'neowiki-bundle-find' ).text()"
 		/>
 
-		<p v-if="found.length === 0 && query.trim() !== ''">
-			{{ $i18n( 'neowiki-bundle-find-none' ).text() }}
+		<p v-if="found.length === 0">
+			{{ $i18n( 'neowiki-bundle-find-none', query.trim() ).text() }}
 		</p>
 
 		<ul class="ext-neowiki-catalog-entries__list">
