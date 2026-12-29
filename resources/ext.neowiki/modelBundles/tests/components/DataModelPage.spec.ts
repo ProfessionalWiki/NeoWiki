@@ -1594,7 +1594,6 @@ describe( 'DataModelPage', () => {
 				expect( [ warning.includes( CATALOG_URL ), warning.includes( 'neowiki-bundle-setup-no-catalog-read' ) ] ).toEqual( [ true, true ] );
 			} );
 
-
 			it( 'offers the models, the preselected one chosen, once reading again succeeds', async () => {
 				const wrapper = await mountPage( true, 'setup' );
 				serveCatalogs( FILES );
