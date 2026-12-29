@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultChoice, installsNothing, type InstallPlan } from '../../src/application/installPlan';
 import { newSchema } from '@/TestHelpers';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
 import { InMemoryDataModel } from './InMemoryDataModel';
-import { bundleOf, installed, planAllOn, planOn, subjectEntry } from './builders';
+import { bundleOf, found, installed, planAllOn, planOn, subjectEntry, uninstallPlanOn } from './builders';
 
 const ID_1 = 's1demo1aaaaaaa1';
 const ID_2 = 's1demo1aaaaaaa2';
@@ -456,6 +456,219 @@ describe( 'installsNothing', () => {
 		wiki.withSubject( ID_3, WOMAN );
 
 		expect( installsNothing( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_3, WOMAN ] ] ) ) ) ).toBe( false );
+	} );
+
+} );
+
+describe( 'planUninstall', () => {
+
+	const GENDER_TYPES = newSchema( { title: 'Gender Types' } );
+
+	beforeEach( () => {
+		setupMwMock();
+		wiki = new InMemoryDataModel();
+	} );
+
+	it( 'removes, ticked, what the bundle created and this wiki did not change', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE );
+
+		expect( row( await uninstallPlanOn( wiki ), ID_1 ) ).toEqual( [ 'unchanged', 'remove', true ] );
+	} );
+
+	it( 'asks whether to remove what the bundle created and this wiki changed since', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE_EDITED );
+
+		expect( row( await uninstallPlanOn( wiki ), ID_1 ) ).toEqual( [ 'changed-here', 'remove', false ] );
+	} );
+
+	it( 'compares a Schema this wiki changed since with the version the bundle created', async () => {
+		wiki.records = [ installed( [], [ GENDER_TYPES ] ) ];
+		wiki.withSchemas( newSchema( { title: 'Gender Types', description: 'Edited on this wiki' } ) );
+
+		const [ item ] = ( await uninstallPlanOn( wiki ) ).items;
+
+		expect( item.versionHere ).toContain( 'Edited on this wiki' );
+		expect( item.versionUpstream ).toContain( 'TestSchema description' );
+	} );
+
+	it( 'shows the version the bundle created in the form it compares the wiki\'s version in', async () => {
+		wiki.records = [ {
+			...installed( [] ),
+			items: [ { type: 'schema', key: 'Gender Types', item: { propertyDefinitions: {}, description: 'TestSchema description' }, created: true } ],
+		} ];
+		wiki.withSchemas( newSchema( { title: 'Gender Types', description: 'Edited on this wiki' } ) );
+
+		const [ item ] = ( await uninstallPlanOn( wiki ) ).items;
+
+		expect( item.versionUpstream ).toBe( item.versionHere?.replace( 'Edited on this wiki', 'TestSchema description' ) );
+	} );
+
+	it( 'keeps what this wiki had before the bundle', async () => {
+		wiki.records = [ found( installed( [ [ ID_1, FEMALE ] ] ), ID_1 ) ];
+		wiki.withSubject( ID_1, FEMALE );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( row( uninstallPlan, ID_1 ) ).toEqual( [ 'removed-upstream', null, false ] );
+		expect( reasonOf( uninstallPlan, ID_1 ) ).toBe( 'neowiki-bundle-stays-found' );
+	} );
+
+	it( 'lists nothing for what this wiki had before the bundle and deleted since', async () => {
+		wiki.records = [ found( installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ), ID_1, ID_2 ) ];
+		wiki.withSubject( ID_2, WOMAN );
+
+		expect( ( await uninstallPlanOn( wiki ) ).items.map( ( item ) => item.key ) ).toEqual( [ ID_2 ] );
+	} );
+
+	it( 'lists nothing for what this wiki deleted', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ];
+		wiki.withSubject( ID_2, WOMAN );
+
+		expect( ( await uninstallPlanOn( wiki ) ).items.map( ( item ) => item.key ) ).toEqual( [ ID_2 ] );
+	} );
+
+	it( 'keeps a Subject it created that a Subject it did not create points at', async () => {
+		wiki.records = [ found( installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ), ID_2 ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, WOMAN );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( row( uninstallPlan, ID_1 ) ).toEqual( [ 'removed-upstream', null, false ] );
+		expect( reasonOf( uninstallPlan, ID_1 ) ).toBe( 'neowiki-bundle-remove-blocked-referenced' );
+	} );
+
+	it( 'removes a Subject that only Subjects it created point at', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, WOMAN );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+
+		expect( row( await uninstallPlanOn( wiki ), ID_1 ) ).toEqual( [ 'unchanged', 'remove', true ] );
+	} );
+
+	it( 'keeps a Subject it created that a Subject staying through a Subject it did not create points at', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, WOMAN ).withSubject( ID_3, FEMALE );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+		wiki.referencingSubjects.set( ID_2, [ ID_3 ] );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( [ row( uninstallPlan, ID_1 ), reasonOf( uninstallPlan, ID_1 ) ] ).toEqual( [ [ 'removed-upstream', null, false ], 'neowiki-bundle-remove-blocked-referenced' ] );
+	} );
+
+	it( 'keeps a Subject it created that a Subject it could not read points at', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, WOMAN );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+		wiki.unreadable.add( `subject:${ ID_2 }` );
+
+		expect( reasonOf( await uninstallPlanOn( wiki ), ID_1 ) ).toBe( 'neowiki-bundle-remove-blocked-referenced' );
+	} );
+
+	it( 'removes a Subject it created that only the Dependent Subject of a Subject it created points at', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_3, ADA ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_3, ADA );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+
+		expect( row( await uninstallPlanOn( wiki ), ID_1 ) ).toEqual( [ 'unchanged', 'remove', true ] );
+	} );
+
+	it( 'removes Subjects it created that point at each other', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ] ) ];
+		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, WOMAN );
+		wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+		wiki.referencingSubjects.set( ID_2, [ ID_1 ] );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( [ row( uninstallPlan, ID_1 ), row( uninstallPlan, ID_2 ) ] ).toEqual( [ [ 'unchanged', 'remove', true ], [ 'unchanged', 'remove', true ] ] );
+	} );
+
+	describe( 'with Schemas whose relations point at others', () => {
+
+		const CITY = newSchema( { title: 'City' } );
+		const MUSEUM = { description: '', propertyDefinitions: { Place: { type: 'relation', targetSchemas: [ 'City' ] } } };
+
+		function withMuseumCreated(): void {
+			const record = installed( [], [ CITY ] );
+			wiki.records = [ { ...record, items: [ ...record.items, { type: 'schema', key: 'Museum', item: MUSEUM, created: true } ] } ];
+			wiki.withSchemas( CITY );
+			wiki.schemas.set( 'Museum', MUSEUM );
+		}
+
+		it( 'keeps a Schema it created that a Schema of this wiki points at', async () => {
+			wiki.records = [ installed( [], [ CITY ] ) ];
+			wiki.withSchemas( CITY );
+			wiki.schemas.set( 'Exhibition', { propertyDefinitions: { Venue: { type: 'relation', targetSchemas: [ 'city' ] } } } );
+
+			const uninstallPlan = await uninstallPlanOn( wiki );
+
+			expect( [ row( uninstallPlan, 'City' ), reasonOf( uninstallPlan, 'City' ) ] ).toEqual( [ [ 'removed-upstream', null, false ], 'neowiki-bundle-remove-blocked-pointed-at' ] );
+		} );
+
+		it( 'keeps a Schema it created that a Schema staying through a Schema of this wiki points at', async () => {
+			withMuseumCreated();
+			wiki.schemas.set( 'Exhibition', { propertyDefinitions: { Venue: { type: 'relation', targetSchemas: [ 'Museum' ] } } } );
+
+			expect( reasonOf( await uninstallPlanOn( wiki ), 'City' ) ).toBe( 'neowiki-bundle-remove-blocked-pointed-at' );
+		} );
+
+		it( 'removes Schemas it created that only Schemas it removes point at', async () => {
+			withMuseumCreated();
+
+			const uninstallPlan = await uninstallPlanOn( wiki );
+
+			expect( [ row( uninstallPlan, 'City' ), row( uninstallPlan, 'Museum' ) ] ).toEqual( [ [ 'unchanged', 'remove', true ], [ 'unchanged', 'remove', true ] ] );
+		} );
+
+	} );
+
+	it( 'keeps a Schema it created that Subjects it did not create use', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ], [ GENDER_TYPES ] ) ];
+		wiki.withSchemas( GENDER_TYPES ).withSubject( ID_1, FEMALE ).withSubject( ID_3, WOMAN );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( row( uninstallPlan, 'Gender Types' ) ).toEqual( [ 'removed-upstream', null, false ] );
+		expect( reasonOf( uninstallPlan, 'Gender Types' ) ).toBe( 'neowiki-bundle-remove-blocked-used' );
+	} );
+
+	it( 'keeps a Schema it created that the Dependent Subjects of a Subject it keeps use', async () => {
+		wiki.records = [ installed( [ [ ID_3, ADA ] ], [ BIRTH ] ) ];
+		wiki.withSchemas( BIRTH ).withSubject( ID_3, ADA ).withSubject( ID_1, FEMALE );
+		wiki.referencingSubjects.set( ID_3, [ ID_1 ] );
+
+		const uninstallPlan = await uninstallPlanOn( wiki );
+
+		expect( row( uninstallPlan, 'Birth' ) ).toEqual( [ 'removed-upstream', null, false ] );
+		expect( reasonOf( uninstallPlan, 'Birth' ) ).toBe( 'neowiki-bundle-remove-blocked-used' );
+	} );
+
+	it( 'reads no other Schema of this wiki when Subjects of this wiki use every Schema it created', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ], [ GENDER_TYPES ] ) ];
+		wiki.withSchemas( GENDER_TYPES, newSchema( { title: 'Person' } ) ).withSubject( ID_1, FEMALE ).withSubject( ID_3, WOMAN );
+		const reads = vi.spyOn( wiki, 'getSchema' );
+
+		await uninstallPlanOn( wiki );
+
+		expect( reads.mock.calls.map( ( [ name ] ) => name ) ).toEqual( [ 'Gender Types' ] );
+	} );
+
+	it( 'removes a Schema whose Subjects it created and removes with it', async () => {
+		wiki.records = [ installed( [ [ ID_1, FEMALE ] ], [ GENDER_TYPES ] ) ];
+		wiki.withSchemas( GENDER_TYPES ).withSubject( ID_1, FEMALE );
+
+		expect( row( await uninstallPlanOn( wiki ), 'Gender Types' ) ).toEqual( [ 'unchanged', 'remove', true ] );
+	} );
+
+	it( 'is not a plan that installs nothing, even when it removes nothing', async () => {
+		wiki.records = [ found( installed( [ [ ID_1, FEMALE ] ] ), ID_1 ) ];
+		wiki.withSubject( ID_1, FEMALE );
+
+		expect( installsNothing( await uninstallPlanOn( wiki ) ) ).toBe( false );
 	} );
 
 } );

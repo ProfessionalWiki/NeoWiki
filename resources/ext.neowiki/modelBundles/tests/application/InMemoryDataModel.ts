@@ -242,6 +242,21 @@ export class InMemoryDataModel implements DataModelRepository, InstallRecordRepo
 		}
 	}
 
+	/**
+	 * Deletes the page too, which no Subject is left on here, freeing its title.
+	 */
+	public async deleteSubjectAndItsPage( id: string ): Promise<void> {
+		this.write( 'delete', `subject:${ id }`, ' with its page' );
+		this.subjects.delete( id );
+
+		const pageTitle = this.pageTitles.get( id );
+
+		if ( pageTitle !== undefined ) {
+			this.takenPageTitles.delete( pageTitle );
+			this.pageTitles.delete( id );
+		}
+	}
+
 	public async getInstallRecords(): Promise<InstallRecord[]> {
 		return this.records;
 	}
@@ -261,6 +276,11 @@ export class InMemoryDataModel implements DataModelRepository, InstallRecordRepo
 			...this.records.filter( ( other ) => other !== current ),
 			{ ...record, revisionId: ( current?.revisionId ?? 0 ) + 1 },
 		];
+	}
+
+	public async deleteInstallRecord( name: string ): Promise<void> {
+		this.failIfWriteFails( 'record' );
+		this.records = this.records.filter( ( record ) => !sameBundleName( record.name, name ) );
 	}
 
 	public recordOf( name: string ): InstallRecord | undefined {

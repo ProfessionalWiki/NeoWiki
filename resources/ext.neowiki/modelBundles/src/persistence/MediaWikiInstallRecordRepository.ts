@@ -80,6 +80,10 @@ export class MediaWikiInstallRecordRepository implements InstallRecordRepository
 		}
 	}
 
+	public async deleteInstallRecord( bundleName: string, comment: string ): Promise<void> {
+		await actionApiCall( this.api.postWithEditToken( { action: 'delete', title: installRecordTitle( bundleName ), reason: comment } ) );
+	}
+
 }
 
 export function installRecordTitle( bundleName: string ): string {
@@ -97,11 +101,20 @@ function pageText( record: InstallRecord ): string {
 }
 
 function recordedItemJson( item: RecordedItem ): JsonObject {
+	const created = item.created ? { created: true } : {};
+
 	if ( item.type !== 'subject' ) {
-		return { type: item.type, key: item.key, item: item.item };
+		return { type: item.type, key: item.key, item: item.item, ...created };
 	}
 
-	return { type: item.type, key: item.key, hash: item.hash, ...( item.label === null ? {} : { label: item.label } ), schema: item.schema };
+	return {
+		type: item.type,
+		key: item.key,
+		hash: item.hash,
+		...( item.label === null ? {} : { label: item.label } ),
+		schema: item.schema,
+		...created,
+	};
 }
 
 function compareItems( a: DeclinedItem, b: DeclinedItem ): number {
@@ -169,9 +182,11 @@ function recordedItemOf( json: unknown ): RecordedItem | null {
 		return null;
 	}
 
+	const created = json.created === true;
+
 	if ( json.type === 'subject' ) {
 		return typeof json.hash === 'string' && typeof json.schema === 'string' && ( json.label === undefined || typeof json.label === 'string' ) ?
-			{ type: 'subject', key: json.key, hash: json.hash, label: json.label ?? null, schema: json.schema } :
+			{ type: 'subject', key: json.key, hash: json.hash, label: json.label ?? null, schema: json.schema, created } :
 			null;
 	}
 
@@ -179,7 +194,7 @@ function recordedItemOf( json: unknown ): RecordedItem | null {
 		// As the wiki's own version is read, so that a change to how NeoWiki saves Schemas or Layouts does not make
 		// the recorded version differ from it.
 		try {
-			return { type: json.type, key: json.key, item: savedForm( json.type, json.key, json.item ) };
+			return { type: json.type, key: json.key, item: savedForm( json.type, json.key, json.item ), created };
 		} catch ( _error ) {
 			return null;
 		}

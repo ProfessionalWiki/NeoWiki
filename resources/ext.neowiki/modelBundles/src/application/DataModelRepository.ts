@@ -70,9 +70,16 @@ export interface DataModelRepository {
 	deleteLayout( name: string, comment: string ): Promise<void>;
 	deleteMapping( name: string, comment: string ): Promise<void>;
 	deleteSubject( id: string, comment: string ): Promise<void>;
+	/**
+	 * Deletes the page that holds the Subject when it holds nothing else, so that restoring the page restores the
+	 * Subject; the Subject alone otherwise.
+	 */
+	deleteSubjectAndItsPage( id: string, comment: string ): Promise<void>;
 }
 
 export interface InstallRecordRepository {
 	getInstallRecords(): Promise<InstallRecord[]>;
 	saveInstallRecord( record: InstallRecord, comment: string ): Promise<void>;
+	/** Its items stay, as the wiki's own. */
+	deleteInstallRecord( bundleName: string, comment: string ): Promise<void>;
 }

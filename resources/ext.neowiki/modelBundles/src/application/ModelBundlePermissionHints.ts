@@ -6,4 +6,7 @@ export interface ModelBundlePermissionHints {
 
 	canInstallModelBundles(): Promise<boolean>;
 
+	/** Uninstalling deletes pages, the install record among them. */
+	canUninstallModelBundles(): Promise<boolean>;
+
 }

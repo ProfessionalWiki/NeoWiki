@@ -1,6 +1,7 @@
 // Object keys are sorted so that equal content serializes equally, except where their order means something:
 // a Schema's property order is the order its properties are shown in. Arrays keep their order throughout.
 
+import { normalizeSchemaName } from '@/stores/SchemaStore';
 import { cyrb53 } from './cyrb53';
 import type { DependentSubjectEntry, ItemType, JsonObject, SubjectEntry } from './ModelBundle';
 
@@ -39,6 +40,17 @@ export function schemaItem( schema: JsonObject ): JsonObject {
  */
 export function pageItem( type: Exclude<ItemType, 'subject'>, json: JsonObject ): JsonObject {
 	return type === 'schema' ? schemaItem( json ) : canonicalJson( json );
+}
+
+/**
+ * The Schemas of this wiki that a Schema's relation properties point at, by their normalised names.
+ */
+export function relationTargets( schema: JsonObject ): string[] {
+	const definitions = isJsonObject( schema.propertyDefinitions ) ? Object.values( schema.propertyDefinitions ) : [];
+	const targets = definitions.flatMap( ( definition ) => isJsonObject( definition ) && definition.type === 'relation' &&
+		Array.isArray( definition.targetSchemas ) ? definition.targetSchemas : [] );
+
+	return [ ...new Set( targets.filter( ( target ) => typeof target === 'string' ).map( normalizeSchemaName ) ) ];
 }
 
 export function subjectsAreDependent( schema: JsonObject ): boolean {

@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { CdxButton, CdxIcon, CdxMenuButton } from '@wikimedia/codex';
 import { cdxIconEllipsis } from '@wikimedia/codex-icons';
 import type { InstallRecord } from '../application/InstallRecord.ts';
@@ -31,24 +32,29 @@ const props = defineProps<{
 	availableVersion: string | null;
 	/** Whether updating from that URL is the main action where the buttons are. */
 	primary: boolean;
+	canUninstall: boolean;
 }>();
 
 const emit = defineEmits<{
 	/** Whether to read the new version from the URL the bundle was installed from. */
 	update: [ fromSource: boolean ];
+	uninstall: [];
 }>();
 
 // Without a url: Codex follows an item's url on a click, but not on Enter.
-const menuItems = [
+const menuItems = computed( () => [
 	{ value: 'file', label: mw.msg( 'neowiki-bundle-update-from-file' ) },
-	{ value: 'record', label: mw.msg( 'neowiki-bundle-install-details' ) }
-];
+	{ value: 'record', label: mw.msg( 'neowiki-bundle-install-details' ) },
+	...( props.canUninstall ? [ { value: 'uninstall', label: mw.msg( 'neowiki-bundle-uninstall' ) } ] : [] )
+] );
 
 function onSelected( value: string | number | null ): void {
 	if ( value === 'file' ) {
 		emit( 'update', false );
 	} else if ( value === 'record' ) {
 		window.location.href = mw.util.getUrl( installRecordTitle( props.record.name ) );
+	} else if ( value === 'uninstall' ) {
+		emit( 'uninstall' );
 	}
 }
 </script>

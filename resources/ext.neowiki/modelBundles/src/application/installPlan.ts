@@ -3,6 +3,7 @@ import {
 	itemHash,
 	itemText,
 	pageItem,
+	relationTargets,
 	subjectItem,
 	subjectsAreDependent,
 } from './canonical';
@@ -32,6 +33,8 @@ import { sameBundleName } from './bundleName';
  * - deleted-here: the installed version had it, and this wiki deleted it
  * - removed-upstream: the installed version had it, and the file does not
  * - conflict: it cannot be written; the reason says why
+ *
+ * Uninstalling says unchanged or changed-here of what it may remove, and removed-upstream of what stays.
  */
 export type InstallStatus = 'new' | 'declined' | 'unchanged' | 'differs' | 'changed-upstream' | 'changed-both' | 'changed-here' |
 	'deleted-here' | 'removed-upstream' | 'conflict';
@@ -67,35 +70,53 @@ export interface InstallItem {
 	readonly recorded: RecordedItem | null;
 	/** Of the page that holds the item, as the plan read it, for the write to save over. */
 	readonly revisionId: number | null;
+	/**
+	 * Of a Subject or Schema to remove, what needs it while that stays, as `neededAs` names them: the Subjects with a
+	 * relation to the Subject, a Dependent Subject by its Host Subject; or the Subjects that use the Schema, or whose
+	 * Dependent Subjects do, and the Schemas with a relation property to it.
+	 */
+	readonly neededBy: readonly string[];
 }
 
 /**
  * Whether installing the bundle would leave it holding nothing on this wiki: every item of its file is in conflict.
  */
 export function installsNothing( plan: InstallPlan ): boolean {
-	return plan.items.filter( ( item ) => item.upstreamRecord !== null ).every( ( item ) => item.status === 'conflict' );
+	const fileItems = plan.items.filter( ( item ) => item.upstreamRecord !== null );
+	return fileItems.length > 0 && fileItems.every( ( item ) => item.status === 'conflict' );
 }
 
 /**
- * Whether the preview ticks the item to begin with: what the wiki does not have, and what only the bundle changed.
+ * Whether the preview ticks the item to begin with: what the wiki does not have, what only the bundle changed, and
+ * what uninstalling removes that the wiki did not change.
  */
 export function selectedByDefault( item: InstallItem ): boolean {
-	return item.status === 'new' || item.status === 'changed-upstream';
+	return item.status === 'new' || item.status === 'changed-upstream' || ( item.status === 'unchanged' && item.action === 'remove' );
 }
 
 export function defaultChoice( plan: InstallPlan ): Set<string> {
 	return new Set( plan.items.filter( selectedByDefault ).map( ( item ) => item.id ) );
 }
 
-export interface InstallPlan {
-	readonly bundle: ModelBundle;
+interface PlannedItems {
 	readonly bundleName: string;
 	/** Where the bundle was read from: its URL, or FILE_SOURCE. */
 	readonly source: string;
-	/** Null for a first install. */
-	readonly record: InstallRecord | null;
 	readonly items: readonly InstallItem[];
 }
+
+/**
+ * Installing a file the wiki has not installed, updating an installed bundle to a file, or uninstalling one.
+ */
+export type InstallPlan =
+	| PlannedItems & { readonly kind: 'install'; readonly bundle: ModelBundle; readonly record: null }
+	| PlannedItems & { readonly kind: 'update'; readonly bundle: ModelBundle; readonly record: InstallRecord }
+	| PlannedItems & { readonly kind: 'uninstall'; readonly record: InstallRecord };
+
+/**
+ * A plan of writing a file.
+ */
+export type FilePlan = Extract<InstallPlan, { readonly bundle: ModelBundle }>;
 
 interface PlanContext {
 	readonly reader: CurrentStateReader;
@@ -155,15 +176,73 @@ async function planBundle(
 		owners.get( itemId( item.type, item.key ) ) ?? null,
 	) ), states, earlier );
 
-	const removedItems = await classifyRemoved( removed, states, bundle, recorded, context.repository );
+	const bundleSubjects = withDependents( [
+		...bundle.subjects.keys(),
+		...[ ...recorded.values() ].filter( ( item ) => item.type === 'subject' ).map( ( item ) => item.key ),
+	], states );
+	const removedItems = await classifyRemoved( removed, states, bundleSubjects, context.repository );
+
+	const items = await withPageTitles( [ ...fileItems, ...removedItems ].sort( byKey ), context );
+
+	return record === null ?
+		{ kind: 'install', bundle, bundleName, source, record, items } :
+		{ kind: 'update', bundle, bundleName, source, record, items };
+}
+
+/**
+ * Plans removing what the bundle created, then its install record. What this wiki changed since asks whether to
+ * remove it. What other Subjects use, and what this wiki had before the bundle, stays as this wiki's own.
+ */
+export async function planUninstall(
+	record: InstallRecord,
+	context: Pick<PlanContext, 'reader' | 'repository'>,
+): Promise<InstallPlan> {
+	const states = await context.reader.readAll( record.items );
+	const created = record.items.filter( ( item ) => item.created );
+	const classified = await classifyRemoved( created, states, new Set(), context.repository );
+	// Reading what points at a Schema means reading every Schema of the wiki, which only a Schema to remove needs.
+	const removals = classified.some( ( item ) => item.type === 'schema' && item.action === 'remove' ) ?
+		withSchemaPointers( classified, await schemaPointersOf( context.reader ) ) :
+		classified;
+	const found = record.items
+		.filter( ( item ) => !item.created && isPresent( item, states ) )
+		.map( ( item ) => removedItem( item, states, mw.msg( 'neowiki-bundle-stays-found' ) ) );
 
 	return {
-		bundle,
-		bundleName,
-		source,
+		kind: 'uninstall',
+		bundleName: record.name,
+		source: record.source,
 		record,
-		items: await withPageTitles( [ ...fileItems, ...removedItems ].sort( byKey ), context ),
+		items: [ ...removals.map( ( item ) => uninstallItem( item, states ) ), ...found ].sort( byKey ),
 	};
+}
+
+/**
+ * A removal as uninstalling makes it, which tells apart what this wiki changed.
+ */
+function uninstallItem( item: InstallItem, states: Map<string, CurrentState> ): InstallItem {
+	if ( item.action === null || item.recorded === null ) {
+		return item;
+	}
+
+	const state = states.get( item.id ) as CurrentState;
+
+	if ( state.hash === recordedHash( item.recorded ) ) {
+		return { ...item, status: 'unchanged' };
+	}
+
+	return { ...item, status: 'changed-here', ...recordedVersions( state, item.recorded ) };
+}
+
+/**
+ * The wiki's version and the one the bundle created. A Subject's record holds a hash alone, which shows nothing.
+ */
+function recordedVersions( state: CurrentState, recorded: RecordedItem ): Pick<InstallItem, 'versionHere' | 'versionUpstream'> {
+	if ( recorded.type === 'subject' || state.item === null ) {
+		return { versionHere: null, versionUpstream: null };
+	}
+
+	return { versionHere: itemText( state.item ), versionUpstream: itemText( pageItem( recorded.type, recorded.item ) ) };
 }
 
 /**
@@ -188,13 +267,18 @@ function upstreamItem( key: string, content: ItemContent, item: JsonObject ): Up
 	return { type: content.type, key, content, item, hash: itemHash( item ) };
 }
 
-function recordOf( upstream: Upstream ): RecordedItem {
+/**
+ * With the mark of an item the bundle created, as recorded: writing it may create it.
+ */
+function recordOf( upstream: Upstream, recorded: RecordedItem | null ): RecordedItem {
+	const created = recorded?.created ?? false;
+
 	if ( upstream.content.type === 'subject' ) {
 		const { label, schema } = upstream.content.entry;
-		return { type: 'subject', key: upstream.key, hash: upstream.hash, label, schema };
+		return { type: 'subject', key: upstream.key, hash: upstream.hash, label, schema, created };
 	}
 
-	return { type: upstream.content.type, key: upstream.key, item: upstream.item };
+	return { type: upstream.content.type, key: upstream.key, item: upstream.item, created };
 }
 
 function ownersOtherThan( records: readonly InstallRecord[], own: InstallRecord | null ): Map<string, string> {
@@ -224,7 +308,7 @@ function classifyUpstream(
 	const item = {
 		...baseItem( upstream.type, upstream.key, upstreamName( upstream ), upstreamSchema( upstream ) ),
 		content: upstream.content,
-		upstreamRecord: recordOf( upstream ),
+		upstreamRecord: recordOf( upstream, recorded ),
 		recorded,
 		revisionId: state.revisionId,
 		...versions( state, upstream ),
@@ -373,44 +457,57 @@ function sameSchema( a: string | null, b: string ): boolean {
 }
 
 /**
- * What the bundle no longer has leaves the record whether or not it is removed. Removal is not offered for
- * a Subject that Subjects outside the bundle still point at, nor for a Schema with Subjects that stay.
+ * A Subject or Schema stays while something that stays needs it, but for Subjects pointing at it that are among
+ * `notBlocking`, and a Schema while Subjects outside those removed use it.
  */
 async function classifyRemoved(
 	removed: readonly RecordedItem[],
 	states: Map<string, CurrentState>,
-	bundle: ModelBundle,
-	recorded: Map<string, RecordedItem>,
+	notBlocking: ReadonlySet<string>,
 	repository: DataModelRepository,
 ): Promise<InstallItem[]> {
-	const present = removed.filter( ( item ) => {
-		const state = states.get( itemId( item.type, item.key ) ) as CurrentState;
-		return state.item !== null || state.error !== null;
+	const present = removed.filter( ( item ) => isPresent( item, states ) );
+	const readableSubjects = present
+		.filter( ( item ) => item.type === 'subject' && states.get( itemId( item.type, item.key ) )?.item !== null )
+		.map( ( item ) => item.key );
+	const hosts = hostsOf( readableSubjects, states );
+	const users = schemaUsers( readableSubjects, states );
+	const removable = withDependents( readableSubjects, states );
+
+	const items = await mapConcurrently( present, async ( item ): Promise<InstallItem> => {
+		if ( item.type === 'subject' ) {
+			const referencing = await repository.getReferencingSubjectIds( item.key );
+
+			return {
+				...removedItem( item, states, referencing.truncated ? mw.msg( 'neowiki-bundle-remove-blocked-referenced' ) : null ),
+				neededBy: referencing.ids
+					.map( ( id ) => hosts.get( id ) ?? id )
+					.filter( ( id ) => !notBlocking.has( id ) )
+					.map( ( id ) => itemId( 'subject', id ) ),
+			};
+		}
+
+		if ( item.type === 'schema' ) {
+			const used = await repository.hasSubjectsOutside( item.key, removable );
+
+			return {
+				...removedItem( item, states, used ? mw.msg( 'neowiki-bundle-remove-blocked-used' ) : null ),
+				neededBy: users.get( normalizeSchemaName( item.key ) ) ?? [],
+			};
+		}
+
+		return removedItem( item, states, null );
 	} );
-	const bundleSubjects = withDependents( [
-		...bundle.subjects.keys(),
-		...[ ...recorded.values() ].filter( ( item ) => item.type === 'subject' ).map( ( item ) => item.key ),
-	], states );
 
-	const subjects = await mapConcurrently(
-		present.filter( ( item ) => item.type === 'subject' ),
-		async ( item ) => removedItem( item, states, await subjectRemovalBlocker( item.key, bundleSubjects, repository ) ),
-	);
+	return withNeededKept( items );
+}
 
-	const removableSubjects = withDependents( subjects.filter( ( item ) => item.action === 'remove' ).map( ( item ) => item.key ), states );
-
-	const others = await mapConcurrently(
-		present.filter( ( item ) => item.type !== 'subject' ),
-		async ( item ) => removedItem(
-			item,
-			states,
-			item.type === 'schema' && await repository.hasSubjectsOutside( item.key, removableSubjects ) ?
-				mw.msg( 'neowiki-bundle-remove-blocked-used' ) :
-				null,
-		),
-	);
-
-	return [ ...others, ...subjects ];
+/**
+ * Whether the wiki has the item, or could not tell.
+ */
+function isPresent( item: RecordedItem, states: Map<string, CurrentState> ): boolean {
+	const state = states.get( itemId( item.type, item.key ) ) as CurrentState;
+	return state.item !== null || state.error !== null;
 }
 
 /**
@@ -420,21 +517,122 @@ function withDependents( ids: readonly string[], states: Map<string, CurrentStat
 	return new Set( ids.flatMap( ( id ) => [ id, ...dependentIdsOf( states.get( itemId( 'subject', id ) ) ) ] ) );
 }
 
-function dependentIdsOf( state: CurrentState | undefined ): string[] {
+function dependentsOf( state: CurrentState | undefined ): { id: string; schema: string }[] {
 	const dependents = state?.item?.dependentSubjects;
-	return Array.isArray( dependents ) ? dependents.map( ( dependent ) => ( dependent as { id: string } ).id ) : [];
+	return Array.isArray( dependents ) ? dependents as { id: string; schema: string }[] : [];
 }
 
-async function subjectRemovalBlocker(
-	id: string,
-	bundleSubjects: ReadonlySet<string>,
-	repository: DataModelRepository,
-): Promise<string | null> {
-	const referencing = await repository.getReferencingSubjectIds( id );
+function dependentIdsOf( state: CurrentState | undefined ): string[] {
+	return dependentsOf( state ).map( ( dependent ) => dependent.id );
+}
 
-	return referencing.truncated || referencing.ids.some( ( referencingId ) => !bundleSubjects.has( referencingId ) ) ?
-		mw.msg( 'neowiki-bundle-remove-blocked-referenced' ) :
-		null;
+function hostsOf( hostIds: readonly string[], states: Map<string, CurrentState> ): Map<string, string> {
+	return new Map( hostIds.flatMap( ( host ) => dependentIdsOf( states.get( itemId( 'subject', host ) ) ).map( ( dependent ): [ string, string ] => [ dependent, host ] ) ) );
+}
+
+/**
+ * By normalised Schema name, the Subjects that use the Schema, or whose Dependent Subjects do, as `neededAs` names them.
+ */
+function schemaUsers( subjectIds: readonly string[], states: Map<string, CurrentState> ): Map<string, string[]> {
+	const users = new Map<string, string[]>();
+
+	for ( const id of subjectIds ) {
+		const state = states.get( itemId( 'subject', id ) );
+
+		for ( const schema of [ state?.schema ?? null, ...dependentsOf( state ).map( ( dependent ) => dependent.schema ) ] ) {
+			if ( schema !== null ) {
+				const name = normalizeSchemaName( schema );
+				users.set( name, [ ...users.get( name ) ?? [], itemId( 'subject', id ) ] );
+			}
+		}
+	}
+
+	return users;
+}
+
+/**
+ * How `neededBy` names an item: Schemas by their normalised names, as relations name them.
+ */
+export function neededAs( item: InstallItem ): string {
+	return itemId( item.type, item.type === 'schema' ? normalizeSchemaName( item.key ) : item.key );
+}
+
+/**
+ * Of the items that would go, those that stay because something that stays needs them, through any number of items,
+ * each by its ID with what needs it: an item goes only with everything that needs it.
+ */
+export function neededByStaying( items: readonly InstallItem[], isGoing: ( item: InstallItem ) => boolean ): Map<string, string> {
+	const going = new Map( items.filter( isGoing ).map( ( item ) => [ neededAs( item ), item ] ) );
+	const needers = new Map<string, string>();
+	let found: boolean;
+
+	do {
+		found = false;
+
+		for ( const [ name, item ] of going ) {
+			const needer = item.neededBy.find( ( other ) => !going.has( other ) );
+
+			if ( needer !== undefined ) {
+				needers.set( item.id, needer );
+				going.delete( name );
+				found = true;
+			}
+		}
+	} while ( found );
+
+	return needers;
+}
+
+function withNeededKept( items: InstallItem[] ): InstallItem[] {
+	const needers = neededByStaying( items, ( item ) => item.action === 'remove' );
+
+	return items.map( ( item ) => {
+		const needer = needers.get( item.id );
+		return needer === undefined ? item : { ...item, action: null, reason: neededReason( item, needer ) };
+	} );
+}
+
+/**
+ * Why an item stays while what needs it, as `neededAs` names it, stays.
+ */
+export function neededReason( item: InstallItem, needer: string ): string {
+	if ( needer.startsWith( itemId( 'schema', '' ) ) ) {
+		return mw.msg( 'neowiki-bundle-remove-blocked-pointed-at' );
+	}
+
+	return mw.msg( item.type === 'schema' ? 'neowiki-bundle-remove-blocked-used' : 'neowiki-bundle-remove-blocked-referenced' );
+}
+
+/**
+ * The items with the Schemas that point at a Schema among what needs it, and what they keep. More that needs an item
+ * only keeps more, so this ends where classifying with them in the first place would.
+ */
+function withSchemaPointers( items: InstallItem[], pointers: Map<string, string[]> ): InstallItem[] {
+	return withNeededKept( items.map( ( item ) => item.type === 'schema' ?
+		{ ...item, neededBy: [ ...item.neededBy, ...( pointers.get( normalizeSchemaName( item.key ) ) ?? [] ).map( ( pointer ) => itemId( 'schema', pointer ) ) ] } :
+		item ) );
+}
+
+/**
+ * For each Schema of this wiki, by its normalised name, the normalised names of the Schemas whose relation properties
+ * point at it.
+ */
+async function schemaPointersOf( reader: CurrentStateReader ): Promise<Map<string, string[]>> {
+	const names = [ ...( await reader.getNames() ).get( 'schema' ) ?? [] ];
+	const states = await reader.readAll( names.map( ( key ) => ( { type: 'schema' as const, key } ) ) );
+	const pointers = new Map<string, string[]>();
+
+	for ( const name of names ) {
+		const schema = states.get( itemId( 'schema', name ) )?.item ?? null;
+
+		for ( const target of schema === null ? [] : relationTargets( schema ) ) {
+			const pointing = pointers.get( target ) ?? [];
+			pointing.push( normalizeSchemaName( name ) );
+			pointers.set( target, pointing );
+		}
+	}
+
+	return pointers;
 }
 
 function removedItem( recorded: RecordedItem, states: Map<string, CurrentState>, blocker: string | null ): InstallItem {
@@ -474,6 +672,7 @@ function baseItem( type: ItemType, key: string, name: string | null, schema: str
 		upstreamRecord: null,
 		recorded: null,
 		revisionId: null,
+		neededBy: [],
 	};
 }
 

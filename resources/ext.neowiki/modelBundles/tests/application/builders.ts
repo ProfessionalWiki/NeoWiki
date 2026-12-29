@@ -4,7 +4,7 @@ import { itemHash, schemaItem, subjectItem } from '../../src/application/canonic
 import type { BundleMetadata, JsonObject, ModelBundle, SubjectEntry } from '../../src/application/ModelBundle';
 import type { InstallRecord } from '../../src/application/InstallRecord';
 import { CurrentStateReader } from '../../src/application/CurrentStateReader';
-import { planInstalls, type InstallPlan } from '../../src/application/installPlan';
+import { planInstalls, planUninstall, type InstallPlan } from '../../src/application/installPlan';
 import type { InMemoryDataModel } from './InMemoryDataModel';
 
 export const VOCABULARIES: BundleMetadata = { name: 'Vocabularies', version: '2', description: 'Controlled lists' };
@@ -43,8 +43,8 @@ export function bundleOf(
 }
 
 /**
- * The record of the Vocabularies bundle installed with the given Subjects and Schemas, unless the overrides
- * say otherwise.
+ * The record of the Vocabularies bundle installed with the given Subjects and Schemas, which it created, unless the
+ * overrides say otherwise.
  */
 export function installed(
 	subjects: [ string, SubjectEntry ][],
@@ -57,19 +57,32 @@ export function installed(
 		description: '',
 		source: 'file',
 		items: [
-			...schemas.map( ( schema ) => ( { type: 'schema' as const, key: schema.getName(), item: schemaItem( schemaJson( schema ) ) } ) ),
+			...schemas.map( ( schema ) => ( {
+				type: 'schema' as const,
+				key: schema.getName(),
+				item: schemaItem( schemaJson( schema ) ),
+				created: true,
+			} ) ),
 			...subjects.map( ( [ id, entry ] ) => ( {
 				type: 'subject' as const,
 				key: id,
 				hash: itemHash( subjectItem( entry ) ),
 				label: entry.label,
 				schema: entry.schema,
+				created: true,
 			} ) ),
 		],
 		declined: [],
 		revisionId: 1,
 		...overrides,
 	};
+}
+
+/**
+ * The record, with the items of the keys given as ones the wiki had before the bundle, not created by it.
+ */
+export function found( record: InstallRecord, ...keys: string[] ): InstallRecord {
+	return { ...record, items: record.items.map( ( item ) => keys.includes( item.key ) ? { ...item, created: false } : item ) };
 }
 
 /**
@@ -99,4 +112,17 @@ export async function planOn(
 	} );
 
 	return plan;
+}
+
+/**
+ * The plan of uninstalling the bundle the wiki recorded as Vocabularies.
+ */
+export function uninstallPlanOn( wiki: InMemoryDataModel ): Promise<InstallPlan> {
+	const record = wiki.recordOf( VOCABULARIES.name );
+
+	if ( record === undefined ) {
+		throw new Error( `No record of ${ VOCABULARIES.name }` );
+	}
+
+	return planUninstall( record, { reader: new CurrentStateReader( wiki ), repository: wiki } );
 }

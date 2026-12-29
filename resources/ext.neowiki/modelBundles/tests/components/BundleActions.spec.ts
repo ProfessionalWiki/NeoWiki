@@ -8,7 +8,7 @@ enableAutoUnmount( afterEach );
 
 function mountActions( availableVersion: string | null ): VueWrapper {
 	return mount( BundleActions, {
-		props: { record: installed( [] ), availableVersion, primary: false },
+		props: { record: installed( [] ), availableVersion, primary: false, canUninstall: false },
 		global: { mocks: { $i18n: createI18nMock() }, stubs: { CdxIcon: true } },
 	} );
 }

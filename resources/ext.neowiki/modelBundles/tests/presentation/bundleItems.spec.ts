@@ -1,11 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { choiceOptions, commonStatus, inListOrder, itemKind, needsDecision, resultLine } from '../../src/presentation/bundleItems';
+import { choiceOptions, inListOrder, itemKind, needsDecision, resultLine } from '../../src/presentation/bundleItems';
 import type { InstallItem, InstallPlan } from '../../src/application/installPlan';
 import type { InstallOutcome, ItemResult } from '../../src/application/installRun';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
 import { InMemoryDataModel } from '../application/InMemoryDataModel';
-import { bundleOf, installed, planOn, subjectEntry, VOCABULARIES } from '../application/builders';
-import { newSchema } from '@/TestHelpers';
+import { bundleOf, installed, planOn, subjectEntry, uninstallPlanOn, VOCABULARIES } from '../application/builders';
 
 const ID_1 = 's1demo1aaaaaaa1';
 const ID_2 = 's1demo1aaaaaaa2';
@@ -96,6 +95,35 @@ describe( 'resultLine', () => {
 		} );
 	} );
 
+	describe( 'of an uninstall', () => {
+
+		async function uninstallPlan(): Promise<InstallPlan> {
+			wiki.records = [ installed( [ [ ID_1, FEMALE ] ] ) ];
+			wiki.withSubject( ID_1, FEMALE );
+			return uninstallPlanOn( wiki );
+		}
+
+		it( 'says that the bundle was uninstalled, and how many items it removed', async () => {
+			const installPlan = await uninstallPlan();
+
+			expect( resultLine( installPlan, outcome( installPlan, 'removed' ) ).text ).toBe( 'neowiki-bundle-uninstalledVocabularies: neowiki-bundle-count-removed1' );
+		} );
+
+		it( 'warns, saying how many items were not removed and stay in the bundle, when a removal failed', async () => {
+			const installPlan = await uninstallPlan();
+
+			expect( resultLine( installPlan, outcome( installPlan, 'failed' ) ) ).toMatchObject( { type: 'warning', note: 'neowiki-bundle-not-removed1' } );
+		} );
+
+		it( 'says instead that the bundle is still recorded as installed', async () => {
+			const installPlan = await uninstallPlan();
+
+			expect( resultLine( installPlan, { ...outcome( installPlan, 'removed' ), record: { saved: false, reason: 'Edit conflict' } } ).text )
+				.toBe( 'neowiki-bundle-uninstall-record-failedVocabulariesEdit conflict' );
+		} );
+
+	} );
+
 } );
 
 describe( 'needsDecision', () => {
@@ -124,40 +152,6 @@ describe( 'needsDecision', () => {
 		[ 'deleted-here', null ],
 	] as const )( 'leaves %s, to %s, to installing', ( status, action ) => {
 		expect( needsDecision( itemWith( status, action ) ) ).toBe( false );
-	} );
-
-} );
-
-describe( 'commonStatus', () => {
-
-	beforeEach( () => {
-		setupMwMock();
-		wiki = new InMemoryDataModel();
-	} );
-
-	it( 'is new for a first install', async () => {
-		const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, FEMALE ] ], [ newSchema( { title: 'Gender Types' } ) ] ) );
-
-		expect( commonStatus( installPlan.items ) ).toBe( 'new' );
-	} );
-
-	it( 'is none for an update that creates, updates and leaves items', async () => {
-		wiki.records = [ installed( [ [ ID_1, FEMALE ], [ ID_3, FEMALE ] ] ) ];
-		wiki.withSubject( ID_1, FEMALE ).withSubject( ID_3, FEMALE );
-
-		const installPlan = await planOn( wiki, bundleOf( [
-			[ ID_1, subjectEntry( { label: 'woman' } ) ],
-			[ ID_3, FEMALE ],
-			[ 's1demo1aaaaaaa4', FEMALE ],
-		] ) );
-
-		expect( commonStatus( installPlan.items ) ).toBeNull();
-	} );
-
-	it( 'is unchanged for a bundle the wiki has as it is', async () => {
-		wiki.withSubject( ID_1, FEMALE );
-
-		expect( commonStatus( ( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) ).items ) ).toBe( 'unchanged' );
 	} );
 
 } );

@@ -7,11 +7,12 @@ import { itemId, type SubjectEntry } from '../../src/application/ModelBundle';
 import { newSchema } from '@/TestHelpers';
 import { setupMwMock } from '../../../tests/VueTestHelpers';
 import { InMemoryDataModel } from './InMemoryDataModel';
-import { bundleOf, installed, planAllOn, planOn, schemaJson, subjectEntry, VOCABULARIES } from './builders';
+import { bundleOf, found, installed, planAllOn, planOn, schemaJson, subjectEntry, uninstallPlanOn, VOCABULARIES } from './builders';
 
 const ID_1 = 's1demo1aaaaaaa1';
 const ID_2 = 's1demo1aaaaaaa2';
 const ID_3 = 's1demo1aaaaaaa3';
+const ID_4 = 's1demo1aaaaaaa4';
 const FEMALE = subjectEntry( { label: 'female' } );
 const WOMAN = subjectEntry( { label: 'woman' } );
 const EDITED = subjectEntry( { label: 'edited' } );
@@ -215,14 +216,14 @@ describe( 'runInstall', () => {
 		expect( results( outcome ) ).toEqual( [ `failed ${ ID_1 }: A page named "${ ID_1 }" already exists` ] );
 	} );
 
-	it( 'keeps a Schema whose Subjects were not all removed', async () => {
+	it( 'keeps, as this wiki\'s own, a Schema whose Subjects were not all removed', async () => {
 		const gone = newSchema( { title: 'Gone' } );
 		wiki.records = [ installed( [ [ ID_3, subjectEntry( { schema: 'Gone' } ) ] ], [ gone ] ) ];
 		wiki.withSchemas( gone ).withSubject( ID_3, subjectEntry( { schema: 'Gone' } ) );
 
 		const outcome = await run( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ), [ itemId( 'schema', 'Gone' ) ] );
 
-		expect( results( outcome ) ).toEqual( [ 'failed Gone: neowiki-bundle-remove-blocked-used' ] );
+		expect( results( outcome ) ).toEqual( [ 'kept Gone: neowiki-bundle-remove-blocked-used' ] );
 		expect( wiki.schemas.has( 'Gone' ) ).toBe( true );
 	} );
 
@@ -309,7 +310,9 @@ describe( 'runInstall', () => {
 
 			await run( await planOn( wiki, bundleOf( [], [ genderTypes ] ) ) );
 
-			expect( wiki.recordOf( 'Vocabularies' )?.items ).toEqual( [ { type: 'schema', key: 'Gender Types', item: schemaItem( schemaJson( genderTypes ) ) } ] );
+			expect( wiki.recordOf( 'Vocabularies' )?.items ).toEqual( [
+				{ type: 'schema', key: 'Gender Types', item: schemaItem( schemaJson( genderTypes ) ), created: true },
+			] );
 		} );
 
 		it( 'records what it left as it was with the file\'s version, so that it shows as changed here', async () => {
@@ -426,10 +429,190 @@ describe( 'runInstall', () => {
 			expect( recordedHashes() ).toEqual( { [ ID_1 ]: hashOf( WOMAN ) } );
 		} );
 
+		describe( 'what the bundle created', () => {
+
+			function createdMarks(): Record<string, boolean> {
+				return Object.fromEntries( ( wiki.recordOf( 'Vocabularies' )?.items ?? [] ).map( ( item ) => [ item.key, item.created ] ) );
+			}
+
+			it( 'marks what it created as created by the bundle', async () => {
+				await run( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) );
+
+				expect( createdMarks() ).toEqual( { [ ID_1 ]: true } );
+			} );
+
+			it( 'does not mark what the wiki had, replaced or left as it was', async () => {
+				wiki.withSubject( ID_1, WOMAN ).withSubject( ID_2, FEMALE ).withSubject( ID_3, WOMAN );
+				const installPlan = await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, FEMALE ], [ ID_3, FEMALE ] ] ) );
+
+				await run( installPlan, [ itemId( 'subject', ID_1 ) ] );
+
+				expect( createdMarks() ).toEqual( { [ ID_1 ]: false, [ ID_2 ]: false, [ ID_3 ]: false } );
+			} );
+
+			it( 'keeps the mark of an item an update replaces', async () => {
+				wiki.records = [ found( installed( [ [ ID_1, FEMALE ], [ ID_2, FEMALE ] ] ), ID_2 ) ];
+				wiki.withSubject( ID_1, FEMALE ).withSubject( ID_2, FEMALE );
+
+				await run( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ], [ ID_2, WOMAN ] ] ) ) );
+
+				expect( createdMarks() ).toEqual( { [ ID_1 ]: true, [ ID_2 ]: false } );
+			} );
+
+			it( 'marks an item the wiki deleted that an update puts back', async () => {
+				wiki.records = [ found( installed( [ [ ID_1, FEMALE ] ] ), ID_1 ) ];
+
+				await run( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) ), [ itemId( 'subject', ID_1 ) ] );
+
+				expect( createdMarks() ).toEqual( { [ ID_1 ]: true } );
+			} );
+
+		} );
+
 		it( 'reports a record it could not save', async () => {
 			wiki.failingWrites.set( 'record', 'You do not have permission' );
 
 			const outcome = await run( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ] ] ) ) );
+
+			expect( outcome.record ).toEqual( { saved: false, reason: 'You do not have permission' } );
+		} );
+
+	} );
+
+	describe( 'uninstalling', () => {
+
+		const GENDER_TYPES = newSchema( { title: 'Gender Types' } );
+
+		beforeEach( async () => {
+			await run( await planOn( wiki, bundleOf( [ [ ID_1, FEMALE ], [ ID_2, WOMAN ] ], [ GENDER_TYPES ] ) ) );
+			wiki.writes.length = 0;
+		} );
+
+		it( 'removes what it chose, Subjects before their Schema, with the pages it leaves empty', async () => {
+			await run( await uninstallPlanOn( wiki ) );
+
+			expect( wiki.writes ).toEqual( [
+				`delete subject:${ ID_1 } with its page`,
+				`delete subject:${ ID_2 } with its page`,
+				'delete schema:Gender Types',
+			] );
+		} );
+
+		it( 'keeps a Subject that a Subject left unticked points at, saying why', async () => {
+			wiki.referencingSubjects.set( ID_2, [ ID_1 ] );
+
+			const outcome = await run( await uninstallPlanOn( wiki ), [ itemId( 'subject', ID_2 ) ] );
+
+			expect( [ results( outcome ), wiki.subjects.has( ID_2 ) ] ).toEqual( [ [ `kept ${ ID_2 }: neowiki-bundle-remove-blocked-referenced` ], true ] );
+		} );
+
+		it( 'keeps a Schema that a Schema left unticked points at, saying why', async () => {
+			const museum = { description: '', propertyDefinitions: { Place: { type: 'relation', targetSchemas: [ 'City' ] } } };
+			const record = installed( [], [ newSchema( { title: 'City' } ) ] );
+			wiki.records = [ { ...record, items: [ ...record.items, { type: 'schema', key: 'Museum', item: museum, created: true } ] } ];
+			wiki.withSchemas( newSchema( { title: 'City' } ) );
+			wiki.schemas.set( 'Museum', museum );
+
+			const outcome = await run( await uninstallPlanOn( wiki ), [ itemId( 'schema', 'City' ) ] );
+
+			expect( [ results( outcome ), wiki.schemas.has( 'City' ) ] ).toEqual( [ [ 'kept City: neowiki-bundle-remove-blocked-pointed-at' ], true ] );
+		} );
+
+		it( 'keeps a Schema that a Schema kept for a Subject left unticked points at', async () => {
+			const museum = { description: '', propertyDefinitions: { Place: { type: 'relation', targetSchemas: [ 'City' ] } } };
+			const record = installed( [ [ ID_3, subjectEntry( { schema: 'Museum', label: 'Louvre' } ) ] ], [ newSchema( { title: 'City' } ) ] );
+			wiki.records = [ { ...record, items: [ ...record.items, { type: 'schema', key: 'Museum', item: museum, created: true } ] } ];
+			wiki.withSchemas( newSchema( { title: 'City' } ) ).withSubject( ID_3, subjectEntry( { schema: 'Museum', label: 'Louvre (edited)' } ) );
+			wiki.schemas.set( 'Museum', museum );
+
+			await run( await uninstallPlanOn( wiki ) );
+
+			expect( [ wiki.schemas.has( 'Museum' ), wiki.schemas.has( 'City' ) ] ).toEqual( [ true, true ] );
+		} );
+
+		it( 'keeps a Schema that the Schema of a Dependent Subject left unticked points at', async () => {
+			const birth = { description: '', propertyDefinitions: { Place: { type: 'relation', targetSchemas: [ 'City' ] } } };
+			const ada = subjectEntry( { schema: 'Person', label: 'Ada', dependentSubjects: [ { id: ID_4, schema: 'Birth', statements: {} } ] } );
+			const record = installed( [ [ ID_3, ada ] ], [ newSchema( { title: 'City' } ) ] );
+			wiki.records = [ { ...record, items: [ ...record.items, { type: 'schema', key: 'Birth', item: birth, created: true } ] } ];
+			wiki.withSchemas( newSchema( { title: 'City' } ) ).withSubject( ID_3, ada );
+			wiki.schemas.set( 'Birth', birth );
+
+			await run( await uninstallPlanOn( wiki ), [ itemId( 'schema', 'Birth' ), itemId( 'schema', 'City' ) ] );
+
+			expect( [ wiki.schemas.has( 'Birth' ), wiki.schemas.has( 'City' ) ] ).toEqual( [ true, true ] );
+		} );
+
+		it( 'keeps a Schema that a Schema kept for a Subject it failed to remove points at', async () => {
+			const museum = { description: '', propertyDefinitions: { Place: { type: 'relation', targetSchemas: [ 'City' ] } } };
+			const louvre = subjectEntry( { schema: 'Museum', label: 'Louvre' } );
+			const record = installed( [ [ ID_3, louvre ] ], [ newSchema( { title: 'City' } ) ] );
+			wiki.records = [ { ...record, items: [ ...record.items, { type: 'schema', key: 'Museum', item: museum, created: true } ] } ];
+			wiki.withSchemas( newSchema( { title: 'City' } ) ).withSubject( ID_3, louvre );
+			wiki.schemas.set( 'Museum', museum );
+			wiki.failingWrites.set( `subject:${ ID_3 }`, 'The page is protected' );
+
+			await run( await uninstallPlanOn( wiki ) );
+
+			expect( [ wiki.schemas.has( 'Museum' ), wiki.schemas.has( 'City' ) ] ).toEqual( [ true, true ] );
+		} );
+
+		it( 'keeps a Subject that a Subject it failed to remove points at, saying why', async () => {
+			wiki.referencingSubjects.set( ID_1, [ ID_2 ] );
+			wiki.failingWrites.set( `subject:${ ID_2 }`, 'The page is protected' );
+
+			const outcome = await run( await uninstallPlanOn( wiki ) );
+
+			expect( results( outcome ) ).toContain( `kept ${ ID_1 }: neowiki-bundle-remove-blocked-referenced` );
+			expect( wiki.subjects.has( ID_1 ) ).toBe( true );
+		} );
+
+		it( 'counts in its progress only the steps it runs', async () => {
+			wiki.referencingSubjects.set( ID_2, [ ID_1 ] );
+			const progress: number[][] = [];
+
+			await runInstalls( [ {
+				plan: await uninstallPlanOn( wiki ),
+				chosen: new Set( [ itemId( 'subject', ID_2 ) ] ),
+				context: { repository: wiki, recordRepository: wiki, comment: 'Uninstall', subjectFirst: false },
+			} ], ( done, total ) => progress.push( [ done, total ] ) );
+
+			expect( progress ).toEqual( [ [ 0, 0 ] ] );
+		} );
+
+		it( 'removes a Subject with the Subjects that point at it', async () => {
+			wiki.referencingSubjects.set( ID_2, [ ID_1 ] );
+
+			await run( await uninstallPlanOn( wiki ), [ itemId( 'subject', ID_1 ), itemId( 'subject', ID_2 ) ] );
+
+			expect( wiki.writes ).toEqual( [ `delete subject:${ ID_1 } with its page`, `delete subject:${ ID_2 } with its page` ] );
+		} );
+
+		it( 'deletes the install record once it removed what it chose', async () => {
+			await run( await uninstallPlanOn( wiki ), [ itemId( 'subject', ID_1 ) ] );
+
+			expect( wiki.recordOf( 'Vocabularies' ) ).toBeUndefined();
+		} );
+
+		it( 'keeps in the install record what it failed to remove, so that uninstalling again tries it again', async () => {
+			wiki.failingWrites.set( `subject:${ ID_2 }`, 'The page is protected' );
+
+			const outcome = await run( await uninstallPlanOn( wiki ) );
+
+			expect( results( outcome ) ).toEqual( [ `removed ${ ID_1 }`, `failed ${ ID_2 }: The page is protected`, 'kept Gender Types: neowiki-bundle-remove-blocked-used' ] );
+			expect( wiki.recordOf( 'Vocabularies' )?.items.map( ( item ) => item.key ) ).toEqual( [ ID_2 ] );
+		} );
+
+		it( 'deletes the install record when a Schema stays for the Subjects this wiki keeps', async () => {
+			await run( await uninstallPlanOn( wiki ), [ itemId( 'subject', ID_1 ), itemId( 'schema', 'Gender Types' ) ] );
+
+			expect( [ wiki.schemas.has( 'Gender Types' ), wiki.recordOf( 'Vocabularies' ) ] ).toEqual( [ true, undefined ] );
+		} );
+
+		it( 'reports an install record it could not delete', async () => {
+			wiki.failingWrites.set( 'record', 'You do not have permission' );
+
+			const outcome = await run( await uninstallPlanOn( wiki ) );
 
 			expect( outcome.record ).toEqual( { saved: false, reason: 'You do not have permission' } );
 		} );
@@ -478,6 +661,12 @@ describe( 'changesNothing', () => {
 		wiki.withSubject( ID_1, WOMAN );
 
 		expect( changesNothing( await planOn( wiki, bundleOf( [ [ ID_1, WOMAN ] ] ) ) ) ).toBe( false );
+	} );
+
+	it( 'does not hold for an uninstall that removes nothing, as the install record goes', async () => {
+		wiki.records = [ installed( [] ) ];
+
+		expect( changesNothing( await uninstallPlanOn( wiki ) ) ).toBe( false );
 	} );
 
 	it( 'does not hold for an install', async () => {

@@ -87,40 +87,32 @@
 				{{ settingsLine( settings ) }}
 			</p>
 			<!-- An update is headed by the version it updates to. -->
-			<div
-				v-if="asksName || updated === null"
+			<CdxField
+				v-if="asksName"
 				class="ext-neowiki-bundle-install__summary"
+				:status="nameIsUsable ? 'default' : 'error'"
+				:messages="nameIsUsable ? {} : { error: $i18n( 'neowiki-bundle-name-unusable' ).text() }"
 			>
-				<CdxField
-					v-if="asksName"
-					:status="nameIsUsable ? 'default' : 'error'"
-					:messages="nameIsUsable ? {} : { error: $i18n( 'neowiki-bundle-name-unusable' ).text() }"
-				>
-					<template #label>
-						{{ $i18n( 'neowiki-bundle-name' ).text() }}
-					</template>
-					<template #help-text>
-						{{ $i18n( 'neowiki-bundle-name-help' ).text() }}
-					</template>
-					<CdxTextInput
-						v-model="name"
-						:disabled="installer.running.value || installer.outcomes.value !== null"
-						@change="replan"
-					/>
-				</CdxField>
-				<p
-					v-else
-					class="ext-neowiki-bundle-install__name"
-				>
-					<strong>{{ name }}</strong>
-					<span v-if="bundle.metadata !== null && bundle.metadata.version !== ''">
-						{{ $i18n( 'neowiki-bundle-version', bundle.metadata.version ).text() }}
-					</span>
-				</p>
-				<p v-if="bundle.metadata?.description">
-					{{ bundle.metadata.description }}
-				</p>
-			</div>
+				<template #label>
+					{{ $i18n( 'neowiki-bundle-name' ).text() }}
+				</template>
+				<template #help-text>
+					{{ $i18n( 'neowiki-bundle-name-help' ).text() }}
+				</template>
+				<CdxTextInput
+					v-model="name"
+					:disabled="installer.running.value || installer.outcomes.value !== null"
+					@change="replan"
+				/>
+			</CdxField>
+			<BundleSummary
+				v-else-if="updated === null"
+				class="ext-neowiki-bundle-install__summary"
+				:name="name"
+				:href="null"
+				:version="bundle.metadata?.version ?? ''"
+				:detail="bundle.metadata?.description ?? ''"
+			/>
 			<CdxMessage
 				v-if="!asksName && !nameIsUsable"
 				type="error"
@@ -192,6 +184,7 @@ import { isUsableBundleName, sameBundleName } from '../application/bundleName.ts
 import { fetchBundleFile } from '../persistence/fetchBundleFile.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
 import BundlePlans from './BundlePlans.vue';
+import BundleSummary from './BundleSummary.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
@@ -409,11 +402,6 @@ onMounted( () => {
 
 	&__summary {
 		margin-bottom: @spacing-150;
-	}
-
-	&__name span {
-		margin-inline-start: @spacing-50;
-		color: @color-subtle;
 	}
 
 	&__actions {

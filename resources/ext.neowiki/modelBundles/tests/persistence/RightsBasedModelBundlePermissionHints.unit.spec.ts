@@ -18,4 +18,15 @@ describe( 'RightsBasedModelBundlePermissionHints', () => {
 		expect( await hintsFor( ...rights ).canInstallModelBundles() ).toBe( false );
 	} );
 
+	it( 'lets a user uninstall model bundles who may install them and delete pages', async () => {
+		expect( await hintsFor( 'editinterface', 'editsitejson', 'delete' ).canUninstallModelBundles() ).toBe( true );
+	} );
+
+	it.each( [
+		[ 'delete', [ 'editinterface', 'editsitejson' ] ],
+		[ 'editsitejson', [ 'editinterface', 'delete' ] ],
+	] )( 'does not let a user uninstall without %s', async ( _missing, rights ) => {
+		expect( await hintsFor( ...rights ).canUninstallModelBundles() ).toBe( false );
+	} );
+
 } );
