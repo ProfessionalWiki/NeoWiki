@@ -173,6 +173,23 @@ function headings( wrapper: VueWrapper ): string[] {
 	return wrapper.findAll( '.ext-neowiki-installed-bundles__heading' ).map( ( heading ) => heading.text() );
 }
 
+/**
+ * What the page says it lacks: the title, any explanation, and what it offers to do about it.
+ */
+function emptyState( wrapper: VueWrapper ): string[] {
+	return wrapper.findAll(
+		'.ext-neowiki-data-model-empty-state__title, .ext-neowiki-data-model-empty-state__description, .ext-neowiki-data-model-empty-state .cdx-button',
+	).map( ( part ) => part.text() );
+}
+
+function toolbarButtons( wrapper: VueWrapper ): string[] {
+	return wrapper.findAll( '.ext-neowiki-data-model__toolbar .cdx-button' ).map( ( candidate ) => candidate.text() );
+}
+
+function activeTab( wrapper: VueWrapper ): string {
+	return wrapper.find( '[role="tab"][aria-selected="true"]' ).text();
+}
+
 async function openTab( wrapper: VueWrapper, label: string ): Promise<void> {
 	const tab = wrapper.findAll( '[role="tab"]' ).find( ( candidate ) => candidate.text() === label );
 
@@ -497,6 +514,7 @@ describe( 'DataModelPage', () => {
 	} );
 
 	it( 'offers the updates found while the install view was open, once it closes', async () => {
+		mockMw( { wgNeoWikiModelBundleCatalogs: [ 'https://example.org/catalog.json' ] } );
 		wiki.records = [ vocabularies( { source: 'https://example.org/vocabularies.json' } ) ];
 		vi.stubGlobal( 'fetch', async () => new Response( bundleFile( '1.1', {} ) ) );
 		let deliver = (): void => undefined;
@@ -831,6 +849,49 @@ describe( 'DataModelPage', () => {
 		expect( hasButton( wrapper, 'neowiki-bundle-update-button' ) ).toBe( true );
 	} );
 
+	describe( 'with no bundle installed', () => {
+
+		beforeEach( () => {
+			wiki.records = [];
+		} );
+
+		it( 'says so, offering to install one in place of the toolbar', async () => {
+			const wrapper = await mountPage();
+
+			expect( [ emptyState( wrapper ), toolbarButtons( wrapper ) ] ).toEqual( [
+				[ 'neowiki-bundle-none-installed', 'neowiki-bundle-none-installed-description', 'neowiki-bundle-install-button' ],
+				[ 'neowiki-bundle-export-title' ],
+			] );
+		} );
+
+		it( 'offers no install to a user who may not', async () => {
+			const wrapper = await mountPage( false );
+
+			expect( emptyState( wrapper ) ).toEqual( [ 'neowiki-bundle-none-installed', 'neowiki-bundle-none-installed-description' ] );
+		} );
+
+		it( 'offers no install until it knows where to, so that the button does not move', async () => {
+			wiki.getInstallRecords = () => new Promise( () => { /* Never answers. */ } );
+
+			const wrapper = await mountPage();
+
+			expect( hasButton( wrapper, 'neowiki-bundle-install-button' ) ).toBe( false );
+		} );
+
+		it( 'still counts what this wiki made', async () => {
+			const wrapper = await mountPage();
+
+			expect( wrapper.find( '.ext-neowiki-installed-bundles__unowned-line' ).text() ).toContain( 'neowiki-bundle-unowned' );
+		} );
+
+	} );
+
+	it( 'says nothing of a lack of bundles once one is installed', async () => {
+		const wrapper = await mountPage();
+
+		expect( emptyState( wrapper ) ).toEqual( [] );
+	} );
+
 	describe( 'from a catalog', () => {
 
 		const CATALOG_URL = 'https://example.org/catalog.json';
@@ -858,6 +919,10 @@ describe( 'DataModelPage', () => {
 				entry.find( '.ext-neowiki-catalog-entries__name' ).text(),
 				entry.find( '.ext-neowiki-catalog-entries__action' ).text(),
 			] );
+		}
+
+		function unreadWarning( wrapper: VueWrapper ): string {
+			return wrapper.find( '.cdx-message--warning' ).text();
 		}
 
 		async function browse(): Promise<VueWrapper> {
@@ -907,12 +972,120 @@ describe( 'DataModelPage', () => {
 			expect( wrapper.find( 'a.ext-neowiki-catalog-entries__name' ).attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/bundle/Vocabularies' );
 		} );
 
+		it( 'leads to Browse, with the focus, from a wiki with no bundle installed', async () => {
+			wiki.records = [];
+			const wrapper = await mountPage();
+
+			await click( wrapper, 'neowiki-bundle-browse-button' );
+
+			expect( [ activeTab( wrapper ), document.activeElement?.textContent?.trim() ] )
+				.toEqual( [ 'neowiki-bundle-tab-browse', 'neowiki-bundle-tab-browse' ] );
+		} );
+
+		it( 'keeps the install in the toolbar where Browse is offered', async () => {
+			wiki.records = [];
+
+			const wrapper = await mountPage();
+
+			expect( toolbarButtons( wrapper ) ).toEqual( [ 'neowiki-bundle-install-button', 'neowiki-bundle-export-title' ] );
+		} );
+
+		it( 'says that the catalogs list nothing, with no search', async () => {
+			serve( { [ CATALOG_URL ]: { bundles: [] } } );
+
+			const wrapper = await browse();
+
+			expect( [ emptyState( wrapper ), wrapper.find( 'input[type="search"]' ).exists() ] ).toEqual( [
+				[ 'neowiki-bundle-catalog-empty', 'neowiki-bundle-catalog-empty-descriptionneowiki-bundle-install-button' ],
+				false,
+			] );
+		} );
+
+		it( 'says why no catalog could be read, with no search and no word of an empty catalog', async () => {
+			serve( {} );
+
+			const wrapper = await browse();
+
+			expect( [
+				unreadWarning( wrapper ).includes( `neowiki-bundle-catalog-http${ CATALOG_URL }404` ),
+				wrapper.find( 'input[type="search"]' ).exists(),
+				emptyState( wrapper ),
+			] ).toEqual( [ true, false, [] ] );
+		} );
+
+		it( 'reads the catalogs again on asking', async () => {
+			serve( {} );
+			const wrapper = await browse();
+			serve( { [ CATALOG_URL ]: { bundles: [ CATALOG.bundles[ 1 ] ] } } );
+
+			await click( wrapper.find( '.cdx-message--warning' ), 'neowiki-bundle-catalog-retry' );
+
+			expect( [ catalogEntries( wrapper ), wrapper.find( '.cdx-message--warning' ).exists() ] )
+				.toEqual( [ [ 'Agents / People and organisations' ], false ] );
+		} );
+
+		it( 'keeps what it lists, and the search, while it reads the catalogs again', async () => {
+			mockMw( { wgNeoWikiModelBundleCatalogs: [ CATALOG_URL, 'https://b.example/c.json' ] } );
+			const wrapper = await browse();
+			await wrapper.find( 'input[type="search"]' ).setValue( 'agents' );
+			vi.stubGlobal( 'fetch', () => new Promise( () => { /* Never answers. */ } ) );
+
+			await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+			expect( [
+				catalogEntries( wrapper ),
+				wrapper.find<HTMLInputElement>( 'input[type="search"]' ).element.value,
+				wrapper.find( '[role="progressbar"]' ).exists(),
+			] ).toEqual( [ [ 'Agents / People and organisations' ], 'agents', true ] );
+		} );
+
+		it( 'reads the catalogs once at a time', async () => {
+			const fetchCatalog = vi.fn( () => new Promise( () => { /* Never answers. */ } ) );
+			vi.stubGlobal( 'fetch', fetchCatalog );
+			const wrapper = await browse();
+
+			await openTab( wrapper, 'neowiki-bundle-tab-installed' );
+			await openTab( wrapper, 'neowiki-bundle-tab-browse' );
+
+			expect( fetchCatalog ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'puts the focus on Browse once asked to read the catalogs again', async () => {
+			serve( {} );
+			const wrapper = await browse();
+
+			await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+			expect( document.activeElement?.textContent?.trim() ).toBe( 'neowiki-bundle-tab-browse' );
+		} );
+
+		it( 'warns of every unread catalog in one message, beside what the others list', async () => {
+			mockMw( { wgNeoWikiModelBundleCatalogs: [ 'https://a.example/c.json', CATALOG_URL, 'https://b.example/c.json' ] } );
+
+			const wrapper = await browse();
+
+			expect( [
+				wrapper.findAll( '.cdx-message--warning' ).length,
+				[ 'https://a.example/c.json', CATALOG_URL, 'https://b.example/c.json' ].filter( ( url ) => unreadWarning( wrapper ).includes( url ) ),
+				catalogEntries( wrapper ).length,
+			] ).toEqual( [ 1, [ 'https://a.example/c.json', 'https://b.example/c.json' ], 3 ] );
+		} );
+
+		it( 'names the search that no bundle matches', async () => {
+			const wrapper = await browse();
+
+			await wrapper.find( 'input[type="search"]' ).setValue( ' geology ' );
+
+			expect( wrapper.find( '.ext-neowiki-catalog-entries' ).text() ).toBe( 'neowiki-bundle-find-nonegeology' );
+		} );
+
 		it( 'finds a bundle by its description', async () => {
 			const wrapper = await browse();
 
 			await wrapper.find( '.ext-neowiki-catalog-entries__find input' ).setValue( 'organisations' );
 
-			expect( entryActions( wrapper ).map( ( [ name ] ) => name ) ).toEqual( [ 'Agents' ] );
+			expect( [ catalogEntries( wrapper ), wrapper.text().includes( 'neowiki-bundle-find-none' ) ] )
+				.toEqual( [ [ 'Agents / People and organisations' ], false ] );
 		} );
 
 		it( 'installs a bundle with the bundles it requires at once, each with its own install record', async () => {
@@ -1165,31 +1338,16 @@ describe( 'DataModelPage', () => {
 		it( 'offers it on a wiki without a data model', async () => {
 			const wrapper = await mountPage();
 
-			expect( wrapper.find( '.ext-neowiki-data-model__setup a' ).attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/setup' );
-		} );
-
-		it( 'makes it the primary action on a wiki without a data model', async () => {
-			const wrapper = await mountPage();
-
-			expect( [
-				wrapper.find( '.ext-neowiki-data-model__setup a' ).classes( 'cdx-button--weight-primary' ),
-				button( wrapper, 'neowiki-bundle-install-button' ).classes( 'cdx-button--weight-primary' ),
-			] ).toEqual( [ true, false ] );
+			expect( [ emptyState( wrapper ), wrapper.find( '.ext-neowiki-data-model-empty-state a' ).attributes( 'href' ) ] ).toEqual( [
+				[ 'neowiki-bundle-setup-empty-state', 'neowiki-bundle-setup-card-description', 'neowiki-bundle-setup-title' ],
+				'/wiki/Special:DataModel/setup',
+			] );
 		} );
 
 		it( 'says a wiki has no data model to a user who may not install, offering no setup', async () => {
 			const wrapper = await mountPage( false );
 
-			expect( [ wrapper.find( '.ext-neowiki-data-model__setup' ).text(), wrapper.find( '.ext-neowiki-data-model__setup a' ).exists() ] )
-				.toEqual( [ 'neowiki-bundle-setup-empty-state', false ] );
-		} );
-
-		it( 'offers no setup on a wiki that names no catalog to set up from', async () => {
-			mockMw( { wgNeoWikiModelBundleCatalogs: [], wgNeoWikiModelBundlesSetup: { ...SETUP, wikiHasSchemas: false } } );
-
-			const wrapper = await mountPage();
-
-			expect( wrapper.find( 'a[href="/wiki/Special:DataModel/setup"]' ).exists() ).toBe( false );
+			expect( emptyState( wrapper ) ).toEqual( [ 'neowiki-bundle-setup-empty-state' ] );
 		} );
 
 		it( 'leads with the install on a wiki without a data model that names no catalog', async () => {
@@ -1197,7 +1355,19 @@ describe( 'DataModelPage', () => {
 
 			const wrapper = await mountPage();
 
-			expect( button( wrapper, 'neowiki-bundle-install-button' ).classes( 'cdx-button--weight-primary' ) ).toBe( true );
+			expect( [ emptyState( wrapper ), toolbarButtons( wrapper ) ] ).toEqual( [
+				[ 'neowiki-bundle-setup-empty-state', 'neowiki-bundle-none-installed-description', 'neowiki-bundle-install-button' ],
+				[],
+			] );
+		} );
+
+		it( 'opens the install from a wiki without a data model that names no catalog', async () => {
+			mockMw( { wgNeoWikiModelBundleCatalogs: [], wgNeoWikiModelBundlesSetup: { ...SETUP, wikiHasSchemas: false } } );
+			const wrapper = await mountPage();
+
+			await click( wrapper, 'neowiki-bundle-install-button' );
+
+			expect( wrapper.find( 'input[type="file"]' ).exists() ).toBe( true );
 		} );
 
 		it( 'opens no setup on its subpage on a wiki that names no catalog', async () => {
@@ -1398,12 +1568,88 @@ describe( 'DataModelPage', () => {
 			expect( [ shownStep( wrapper ), checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ 'neowiki-bundle-setup-review-heading', false ] );
 		} );
 
-		it( 'says that there is no model to offer when no catalog could be read', async () => {
-			vi.stubGlobal( 'fetch', async () => new Response( 'Not found', { status: 404 } ) );
+		describe( 'with a catalog that could not be read', () => {
 
-			const wrapper = await mountPage( true, 'setup' );
+			const OTHER_URL = 'https://other.example/catalog.json';
 
-			expect( wrapper.find( '.ext-neowiki-data-model-setup' ).text() ).toContain( 'neowiki-bundle-setup-no-catalog-read' );
+			function serveCatalogs( catalogs: Record<string, unknown> ): void {
+				vi.stubGlobal( 'fetch', async ( url: string ) => url in catalogs ?
+					new Response( JSON.stringify( catalogs[ url ] ) ) :
+					new Response( 'Not found', { status: 404 } ) );
+			}
+
+			function continueButton( wrapper: VueWrapper ): HTMLButtonElement {
+				return button( wrapper, 'neowiki-bundle-setup-continue' ).element;
+			}
+
+			beforeEach( () => {
+				serveCatalogs( {} );
+			} );
+
+			it( 'says why in one message, with that there is no model to offer', async () => {
+				const wrapper = await mountPage( true, 'setup' );
+
+				const warning = wrapper.find( '.cdx-message--warning' ).text();
+
+				expect( [ warning.includes( CATALOG_URL ), warning.includes( 'neowiki-bundle-setup-no-catalog-read' ) ] ).toEqual( [ true, true ] );
+			} );
+
+
+			it( 'offers the models, the preselected one chosen, once reading again succeeds', async () => {
+				const wrapper = await mountPage( true, 'setup' );
+				serveCatalogs( FILES );
+
+				await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+				expect( [ options( wrapper ), wrapper.find( '.cdx-message--warning' ).exists() ] ).toEqual( [
+					[ [ 'Core', false ], [ 'Museum', true ], [ 'neowiki-bundle-setup-empty', false ] ],
+					false,
+				] );
+			} );
+
+			it( 'moves the focus to the models once reading again succeeds', async () => {
+				const wrapper = await mountPage( true, 'setup' );
+				serveCatalogs( FILES );
+				button( wrapper, 'neowiki-bundle-catalog-retry' ).element.focus();
+
+				await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+				expect( document.activeElement ).toBe( wrapper.find( '.ext-neowiki-data-model-setup__option input' ).element );
+			} );
+
+			it( 'keeps the choice made when the catalogs are read again', async () => {
+				const wrapper = await mountPage( true, 'setup' );
+				await chooseModel( wrapper, 'neowiki-bundle-setup-empty' );
+				serveCatalogs( FILES );
+
+				await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+				expect( options( wrapper ) ).toEqual( [ [ 'Core', false ], [ 'Museum', false ], [ 'neowiki-bundle-setup-empty', true ] ] );
+			} );
+
+			it( 'drops the choice of a model that reading again no longer finds', async () => {
+				setUp( {}, { wgNeoWikiModelBundleCatalogs: [ CATALOG_URL, OTHER_URL ] } );
+				serveCatalogs( FILES );
+				const wrapper = await mountPage( true, 'setup' );
+				serveCatalogs( { [ OTHER_URL ]: { bundles: [ { url: 'https://other.example/x.json', name: 'Other' } ] } } );
+
+				await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+				expect( [ options( wrapper ), continueButton( wrapper ).disabled ] )
+					.toEqual( [ [ [ 'Other', false ], [ 'neowiki-bundle-setup-empty', false ] ], true ] );
+			} );
+
+			it( 'waits for the catalogs before going on', async () => {
+				setUp( {}, { wgNeoWikiModelBundleCatalogs: [ CATALOG_URL, OTHER_URL ] } );
+				serveCatalogs( FILES );
+				const wrapper = await mountPage( true, 'setup' );
+				vi.stubGlobal( 'fetch', () => new Promise( () => { /* Never answers. */ } ) );
+
+				await click( wrapper, 'neowiki-bundle-catalog-retry' );
+
+				expect( [ continueButton( wrapper ).disabled, wrapper.find( '[role="progressbar"]' ).exists() ] ).toEqual( [ true, true ] );
+			} );
+
 		} );
 
 		it( 'offers models without a word of unread catalogs once one was read', async () => {

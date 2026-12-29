@@ -47,17 +47,19 @@
 			/>
 
 			<template v-else-if="step === 'model'">
-				<CdxMessage
-					v-for="unreadable in catalogs.unreadable"
-					:key="unreadable.url"
-					type="warning"
+				<CdxProgressBar
+					v-if="readingCatalogs"
 					:inline="true"
+				/>
+				<UnreadCatalogs
+					v-if="catalogs.unreadable.length > 0"
+					:unreadable="catalogs.unreadable"
+					@retry="retryCatalogs"
 				>
-					{{ unreadable.reason }}
-				</CdxMessage>
-				<p v-if="catalogs.unreadable.length === catalogUrls.length">
-					{{ $i18n( 'neowiki-bundle-setup-no-catalog-read' ).text() }}
-				</p>
+					<p v-if="catalogs.unreadable.length === catalogUrls.length">
+						{{ $i18n( 'neowiki-bundle-setup-no-catalog-read' ).text() }}
+					</p>
+				</UnreadCatalogs>
 				<div
 					v-for="entry in models"
 					:key="entry.name"
@@ -274,7 +276,7 @@
 						v-else
 						action="progressive"
 						weight="primary"
-						:disabled="catalogs === null || reading || saving || ( step === 'model' && modelName === undefined )"
+						:disabled="readingCatalogs || catalogs === null || reading || saving || ( step === 'model' && modelName === undefined )"
 						@click="next"
 					>
 						{{ step === 'model' && modelName === START_EMPTY ?
@@ -293,18 +295,20 @@ import { CdxButton, CdxCheckbox, CdxInfoChip, CdxMessage, CdxProgressBar, CdxRad
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { type CatalogEntry, installOrder, requirersIn } from '../application/Catalog.ts';
 import { sameBundleName } from '../application/bundleName.ts';
-import { type Catalogs, readCatalogs, readEntryBundles } from '../persistence/catalogFile.ts';
+import { readEntryBundles } from '../persistence/catalogFile.ts';
 import type { PageValues } from '@/components/ConfigEditor/configEditing';
 import { asksHowTheWikiWorks, setupConfig } from '../presentation/setupConfig.ts';
 import { saveSettings, settingsLine, valueInEffect } from '../presentation/wikiSettings.ts';
 import { ModelBundleServices } from '../ModelBundleServices.ts';
 import { cameFrom, enterStep, reloadPage, saveChoices, savedChoices, stepInUrl } from '../presentation/setupHistory.ts';
 import { useBundleInstall } from '../composables/useBundleInstall.ts';
+import { useCatalogs } from '../composables/useCatalogs.ts';
 import { requiredByText } from '../presentation/bundleItems.ts';
 import type { InstallPlan } from '../application/installPlan.ts';
 import BundlePreview from './BundlePreview.vue';
 import InstallResults from './InstallResults.vue';
 import SetupSteps from './SetupSteps.vue';
+import UnreadCatalogs from './UnreadCatalogs.vue';
 import WikiSettingsEditor from './WikiSettingsEditor.vue';
 
 type Step = 'settings' | 'model' | 'destinations' | 'review' | 'done';
@@ -346,10 +350,10 @@ const settings = ref<PageValues>( { ...setupConfig().settings.pageValues } );
 const saving = ref( false );
 const firstStep: Step = asksSettings ? 'settings' : 'model';
 const step = ref<Step>( initialStep() );
-const catalogs = shallowRef<Catalogs | null>( null );
 const reading = ref( false );
 const error = ref<string | null>( null );
 const catalogUrls = ( mw.config.get( 'wgNeoWikiModelBundleCatalogs' ) ?? [] ) as string[];
+const { catalogs, readingCatalogs, loadCatalogs } = useCatalogs( catalogUrls );
 const preselection = ( mw.config.get( 'wgNeoWikiModelBundlePreselection' ) ?? [] ) as string[];
 // Undefined until one is chosen, or preselected.
 const modelName = ref<string | undefined>( undefined );
@@ -592,21 +596,45 @@ async function savedSettings(): Promise<boolean> {
 	return error.value === null;
 }
 
+function preselect(): void {
+	modelName.value = models.value.find( isPreselected )?.name;
+	destinationNames.value = entries.value.filter( ( entry ) => entry.kind === 'destination' && isPreselected( entry ) )
+		.map( ( entry ) => entry.name );
+}
+
+async function retryCatalogs(): Promise<void> {
+	await loadCatalogs();
+
+	if ( modelName.value !== START_EMPTY && chosenModel.value === null ) {
+		preselect();
+	}
+
+	await nextTick();
+
+	// The focus is on nothing once the button that led here is gone.
+	if ( document.activeElement === document.body ) {
+		root.value?.querySelector<HTMLElement>( '.ext-neowiki-data-model-setup__option input' )?.focus();
+	}
+}
+
 watch( [ modelName, destinationNames, settings ], () => {
 	saveChoices( { model: modelName.value, destinations: destinationNames.value, settings: settings.value } );
 }, { deep: true } );
 
 onMounted( async () => {
 	window.addEventListener( 'popstate', onPopState );
-	catalogs.value = await readCatalogs( catalogUrls );
+	await loadCatalogs();
 
 	// What was chosen before a reload, when the URL names a step.
 	const saved = stepInUrl() === null ? null : savedChoices();
-	modelName.value = saved === null ? models.value.find( isPreselected )?.name : saved.model;
-	destinationNames.value = saved === null ?
-		entries.value.filter( ( entry ) => entry.kind === 'destination' && isPreselected( entry ) ).map( ( entry ) => entry.name ) :
-		[ ...saved.destinations ];
-	settings.value = saved?.settings ?? settings.value;
+
+	if ( saved === null ) {
+		preselect();
+	} else {
+		modelName.value = saved.model;
+		destinationNames.value = [ ...saved.destinations ];
+		settings.value = saved.settings ?? settings.value;
+	}
 
 	await showNamedStep();
 } );

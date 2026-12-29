@@ -1,5 +1,13 @@
 <template>
 	<div class="ext-neowiki-installed-bundles">
+		<DataModelEmptyState
+			v-if="records.length === 0"
+			:title="$i18n( 'neowiki-bundle-none-installed' ).text()"
+			:description="$i18n( 'neowiki-bundle-none-installed-description' ).text()"
+		>
+			<slot name="empty-action" />
+		</DataModelEmptyState>
+
 		<template v-if="updatable.length > 0">
 			<h3 class="ext-neowiki-installed-bundles__heading">
 				{{ $i18n( 'neowiki-bundle-updates-heading' ).text() }}
@@ -80,6 +88,7 @@ import { CdxButton, CdxMessage, CdxProgressBar } from '@wikimedia/codex';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import type { DataModelItem } from '../application/bundleStatus.ts';
 import BundleRow from './BundleRow.vue';
+import DataModelEmptyState from './DataModelEmptyState.vue';
 import ItemList from './ItemList.vue';
 
 interface Props {
