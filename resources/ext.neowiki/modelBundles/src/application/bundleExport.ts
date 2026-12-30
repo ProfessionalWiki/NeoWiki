@@ -1,5 +1,5 @@
 import { normalizeSchemaName } from '@/stores/SchemaStore';
-import { isJsonObject } from './canonical';
+import { relationTargets } from './canonical';
 import { mapConcurrently } from './mapConcurrently';
 import type { DataModelRepository } from './DataModelRepository';
 import type { BundleMetadata, JsonObject, ModelBundle, SubjectEntry } from './ModelBundle';
@@ -82,10 +82,5 @@ async function read<T>( reading: Promise<T>, message: string, name: string ): Pr
  * Subjects adds, for their Dependent Subjects.
  */
 export function dependentSchemasOf( schema: JsonObject, dependentSchemas: ReadonlySet<string> ): string[] {
-	const definitions = isJsonObject( schema.propertyDefinitions ) ? Object.values( schema.propertyDefinitions ) : [];
-	const targets = definitions.flatMap( ( definition ) => isJsonObject( definition ) && definition.type === 'relation' &&
-		Array.isArray( definition.targetSchemas ) ? definition.targetSchemas : [] );
-
-	return [ ...new Set( targets.filter( ( target ) => typeof target === 'string' ).map( normalizeSchemaName ) ) ]
-		.filter( ( name ) => dependentSchemas.has( name ) );
+	return relationTargets( schema ).filter( ( name ) => dependentSchemas.has( name ) );
 }

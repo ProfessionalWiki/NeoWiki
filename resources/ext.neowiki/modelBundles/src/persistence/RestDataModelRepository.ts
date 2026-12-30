@@ -36,6 +36,10 @@ interface PageSubjectsJson {
 	subjects: Record<string, SubjectJson & { pageTitle?: string; pageNamespaceId?: number }>;
 }
 
+interface PageTextResponse {
+	query?: { pages?: { revisions?: { slots?: { main?: { content?: string } } }[] }[] };
+}
+
 const PAGE_SIZE = 50;
 const TITLES_PER_QUERY = 50;
 const MAIN_NAMESPACE = 0;
@@ -123,24 +127,29 @@ export class RestDataModelRepository implements DataModelRepository {
 	}
 
 	public async getSubject( id: string ): Promise<CurrentSubject | null> {
-		const data = await this.getJson(
-			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/${ encodeURIComponent( id ) }?latest=1&expand=page`,
-		) as { subjects?: Record<string, SubjectJson>; revisionId: number };
-		const subject = data.subjects?.[ id ];
+		const { subject, revisionId } = await this.latestSubject( id );
 
 		if ( subject === undefined ) {
 			return null;
 		}
 
 		if ( subject.hostSubject !== undefined ) {
-			return { entry: entryOf( subject, [], null ), hostRootId: rootOf( subject.hostSubject ), revisionId: data.revisionId };
+			return { entry: entryOf( subject, [], null ), hostRootId: rootOf( subject.hostSubject ), revisionId };
 		}
 
 		const dependents = hasRelations( subject ) && subject.pageId !== undefined ?
 			dependentsOf( id, await this.getPageSubjects( subject.pageId ) ) :
 			[];
 
-		return { entry: entryOf( subject, dependents, null ), hostRootId: null, revisionId: data.revisionId };
+		return { entry: entryOf( subject, dependents, null ), hostRootId: null, revisionId };
+	}
+
+	private async latestSubject( id: string ): Promise<{ subject: SubjectJson | undefined; revisionId: number }> {
+		const data = await this.getJson(
+			`${ this.mediaWikiRestApiUrl }/neowiki/v0/subject/${ encodeURIComponent( id ) }?latest=1&expand=page`,
+		) as { subjects?: Record<string, SubjectJson>; revisionId: number };
+
+		return { subject: data.subjects?.[ id ], revisionId: data.revisionId };
 	}
 
 	private async getPageSubjects( pageId: number ): Promise<PageSubjectsJson> {
@@ -344,6 +353,45 @@ export class RestDataModelRepository implements DataModelRepository {
 		failUnlessOk( response, await bodyOf( response ) );
 	}
 
+	public async deleteSubjectAndItsPage( id: string, comment: string ): Promise<void> {
+		const pageId = await this.pageHoldingOnly( id );
+
+		if ( pageId === null ) {
+			return this.deleteSubject( id, comment );
+		}
+
+		await this.deletePage( { pageid: pageId }, comment );
+	}
+
+	/**
+	 * The page of the Subject when it holds the Subject with its Dependent Subjects and nothing else; null otherwise.
+	 */
+	private async pageHoldingOnly( id: string ): Promise<number | null> {
+		const pageId = ( await this.latestSubject( id ) ).subject?.pageId;
+
+		if ( pageId === undefined ) {
+			return null;
+		}
+
+		const [ page, text ] = await Promise.all( [ this.getPageSubjects( pageId ), this.pageText( pageId ) ] );
+		const holdsOnlyIt = Object.keys( page.subjects ).length === 1 + dependentsOf( id, page ).length;
+
+		return holdsOnlyIt && text.trim() === '' ? pageId : null;
+	}
+
+	private async pageText( pageId: number ): Promise<string> {
+		const response = await actionApiCall<PageTextResponse>( this.actionApi.get( {
+			action: 'query',
+			pageids: pageId,
+			prop: 'revisions',
+			rvprop: 'content',
+			rvslots: 'main',
+			formatversion: 2,
+		} ) );
+
+		return response.query?.pages?.[ 0 ]?.revisions?.[ 0 ]?.slots?.main?.content ?? '';
+	}
+
 	public async deleteSchema( name: string, comment: string ): Promise<void> {
 		const response = await this.httpClient.delete(
 			`${ this.mediaWikiRestApiUrl }/neowiki/v0/schema/${ encodeURIComponent( name ) }`,
@@ -354,15 +402,15 @@ export class RestDataModelRepository implements DataModelRepository {
 	}
 
 	public deleteLayout( name: string, comment: string ): Promise<void> {
-		return this.deletePage( `Layout:${ name }`, comment );
+		return this.deletePage( { title: `Layout:${ name }` }, comment );
 	}
 
 	public deleteMapping( name: string, comment: string ): Promise<void> {
-		return this.deletePage( `Mapping:${ name }`, comment );
+		return this.deletePage( { title: `Mapping:${ name }` }, comment );
 	}
 
-	private async deletePage( title: string, comment: string ): Promise<void> {
-		await actionApiCall( this.actionApi.postWithEditToken( { action: 'delete', title, reason: comment } ) );
+	private async deletePage( page: { title: string } | { pageid: number }, comment: string ): Promise<void> {
+		await actionApiCall( this.actionApi.postWithEditToken( { action: 'delete', ...page, reason: comment } ) );
 	}
 
 	private async getJson( url: string, config?: Record<string, unknown> ): Promise<unknown> {

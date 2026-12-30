@@ -10,8 +10,8 @@ Special:DataModel installs the [Data Model](../glossary.md#data-model) of anothe
 the Model Bundles extension, which your wiki's administrator
 [loads besides NeoWiki](../operations/installation.md#2-load-the-extension). Installing a bundle takes the
 `editsitejson` and `editinterface` rights besides the rights each write takes, such as
-`neowiki-controlled-subject-edit` for [Controlled Subjects](../glossary.md#controlled-subject). Special:Schemas imports
-Schemas only, and refers a file that holds more to Special:DataModel.
+`neowiki-controlled-subject-edit` for [Controlled Subjects](../glossary.md#controlled-subject); uninstalling one also
+takes `delete`. Special:Schemas imports Schemas only, and refers a file that holds more to Special:DataModel.
 
 ## Set up a new wiki
 
@@ -31,17 +31,18 @@ names a catalog and has no Schemas and no installed bundle.
 ## Install a bundle
 
 On Special:DataModel, the Browse tab lists the bundles of the catalogs the wiki names. Install installs one with the
-bundles it requires, without a preview unless an item asks for a choice or cannot be installed; the bundle's name shows
-the preview first. Install, above the tabs, takes a file on your computer or a URL, and installs any file as a Model
-Bundle, under the name you give it when the file has none.
+bundles it requires, without a preview unless the wiki has an item with other content or an item cannot be installed;
+the bundle's name shows the preview first. Install, above the tabs, takes a file on your computer or a URL, and installs
+any file as a Model Bundle, under the name you give it when the file has none.
 
-The preview compares each item of the file with the wiki:
+The preview lists each item of the file, with a checkbox for what installing may write, and compares it with the
+wiki:
 
 | Status | Meaning |
 |---|---|
-| New | The wiki does not have it. It is created, unless you untick it under Choose items…. |
+| New | The wiki does not have it. It is created unless you untick it. |
 | Unchanged | The wiki has it as the file does. |
-| Differs | The wiki has it with other content. You choose to keep the wiki's version or take the file's. |
+| Differs | The wiki has it with other content, which it keeps unless you tick the item to take the file's. |
 | Conflict | It cannot be written; the preview says why. |
 
 An item is in conflict when it is:
@@ -54,12 +55,12 @@ An item is in conflict when it is:
 - owned by another installed bundle;
 - on the wiki in a version that cannot be read.
 
-Install waits until every item that asks has a choice, and is not offered when no item of the file can be written. Items
-are written one at a time: Schemas, then Layouts, Mappings and Subjects. A write that fails is reported with its reason,
-and the others go on. A Schema, Layout, Mapping or Subject edited since the preview is not overwritten: unless the wiki
-can merge that edit into the write, the write fails. A relation to a Subject that neither the file nor the wiki has, or
-a standalone Subject whose Schema the wiki lacks, does not stop a write. Installing deletes nothing. Each new Subject
-gets [a page of its own](../api/model-bundles.md#subjects).
+Install is not offered when no item of the file can be written. Items are written one at a time: Schemas, then Layouts,
+Mappings and Subjects. A write that fails is reported with its reason, and the others go on. A Schema, Layout, Mapping
+or Subject edited since the preview is not overwritten: unless the wiki can merge that edit into the write, the write
+fails. A relation to a Subject that neither the file nor the wiki has, or a standalone Subject whose Schema the wiki
+lacks, does not stop a write. Installing deletes nothing. Each new Subject gets [a page of its
+own](../api/model-bundles.md#subjects).
 
 ## Update a bundle
 

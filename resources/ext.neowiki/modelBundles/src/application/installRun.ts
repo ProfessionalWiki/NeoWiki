@@ -1,10 +1,11 @@
 import { PageTitleTakenError } from '@/persistence/PageTitleTakenError';
-import { ITEM_TYPES, type ItemType, type SubjectEntry } from './ModelBundle';
+import { ITEM_TYPES, itemId, type ItemType, type SubjectEntry } from './ModelBundle';
 import type { DataModelRepository, InstallRecordRepository } from './DataModelRepository';
 import { type DeclinedItem, FILE_SOURCE, type InstallRecord, isUrlSource, type RecordedItem, recordedHash } from './InstallRecord';
-import { type InstallItem, type InstallPlan, installsNothing } from './installPlan';
+import { type FilePlan, type InstallItem, type InstallPlan, installsNothing, neededAs, neededByStaying, neededReason } from './installPlan';
 
-export type ItemResult = 'created' | 'replaced' | 'removed' | 'failed';
+/** kept: left on the wiki as its own, as it is in use */
+export type ItemResult = 'created' | 'replaced' | 'removed' | 'kept' | 'failed';
 
 export interface ItemOutcome {
 	readonly item: InstallItem;
@@ -28,7 +29,8 @@ export interface RunContext {
 
 /**
  * Writes the chosen items one at a time: Schemas, then Layouts, Mappings and Subjects, then the removals in the
- * opposite order. A failure does not stop the others. The install record is written last.
+ * opposite order. A failure does not stop the others, but what a removal leaves keeps what it needs. The install
+ * record is written last, or deleted by an uninstall.
  */
 export async function runInstall(
 	plan: InstallPlan,
@@ -36,20 +38,49 @@ export async function runInstall(
 	context: RunContext,
 	onProgress?: ( done: number, total: number ) => void,
 ): Promise<InstallOutcome> {
-	const steps = stepsOf( plan, chosen );
+	const { kept, steps } = runOf( plan, chosen );
 	const outcomes: ItemOutcome[] = [];
+	const left = new Set<string>();
 
 	onProgress?.( 0, steps.length );
 
 	for ( const item of steps ) {
-		outcomes.push( await runStep( item, context ) );
+		const needer = item.neededBy.find( ( name ) => left.has( name ) );
+		const outcome = needer === undefined ? await runStep( item, plan.kind, context ) : keptFor( item, needer );
+
+		if ( item.action === 'remove' && outcome.result !== 'removed' ) {
+			left.add( neededAs( item ) );
+		}
+
+		outcomes.push( outcome );
 		onProgress?.( outcomes.length, steps.length );
 	}
 
-	return {
-		items: outcomes,
-		record: await saveRecord( plan, outcomes, context ),
-	};
+	const items = [ ...kept, ...outcomes ];
+
+	return { items, record: await writeRecord( plan.bundleName, recordAfter( plan, items ), context ) };
+}
+
+/**
+ * What a run keeps of what was chosen, and the steps it takes for the rest.
+ */
+function runOf( plan: InstallPlan, chosen: ReadonlySet<string> ): { kept: ItemOutcome[]; steps: InstallItem[] } {
+	const kept = plan.kind === 'uninstall' ? keptByUninstall( plan, chosen ) : [];
+	const keptIds = new Set( kept.map( ( outcome ) => outcome.item.id ) );
+
+	return { kept, steps: stepsOf( plan, chosen ).filter( ( item ) => !keptIds.has( item.id ) ) };
+}
+
+/**
+ * What an uninstall keeps of what was chosen: what something it leaves needs.
+ */
+function keptByUninstall( plan: InstallPlan, chosen: ReadonlySet<string> ): ItemOutcome[] {
+	const needers = neededByStaying( plan.items, ( item ) => item.action === 'remove' && chosen.has( item.id ) );
+	return plan.items.filter( ( item ) => needers.has( item.id ) ).map( ( item ) => keptFor( item, needers.get( item.id ) as string ) );
+}
+
+function keptFor( item: InstallItem, needer: string ): ItemOutcome {
+	return { item, result: 'kept', reason: neededReason( item, needer ) };
 }
 
 export interface BundleRun {
@@ -66,7 +97,7 @@ export async function runInstalls(
 	runs: readonly BundleRun[],
 	onProgress?: ( done: number, total: number ) => void,
 ): Promise<InstallOutcome[]> {
-	const total = runs.reduce( ( sum, run ) => sum + stepsOf( run.plan, run.chosen ).length, 0 );
+	const total = runs.reduce( ( sum, run ) => sum + runOf( run.plan, run.chosen ).steps.length, 0 );
 	const outcomes: InstallOutcome[] = [];
 
 	for ( const run of runs ) {
@@ -78,38 +109,47 @@ export async function runInstalls(
 }
 
 function stepsOf( plan: InstallPlan, chosen: ReadonlySet<string> ): InstallItem[] {
+	const chosenOf = ( type: ItemType, actions: readonly string[] ): InstallItem[] => plan.items.filter(
+		( item ) => item.type === type && item.action !== null && actions.includes( item.action ) && chosen.has( item.id ),
+	);
+
 	return [
-		...ordered( plan.items, chosen, [ 'create', 'replace' ], ITEM_TYPES ),
-		...ordered( plan.items, chosen, [ 'remove' ], [ ...ITEM_TYPES ].reverse() ),
+		...ITEM_TYPES.flatMap( ( type ) => chosenOf( type, [ 'create', 'replace' ] ) ),
+		...[ ...ITEM_TYPES ].reverse().flatMap( ( type ) => neededFirst( chosenOf( type, [ 'remove' ] ) ) ),
 	];
 }
 
-function ordered(
-	items: readonly InstallItem[],
-	chosen: ReadonlySet<string>,
-	actions: readonly string[],
-	types: readonly ItemType[],
-): InstallItem[] {
-	return types.flatMap( ( type ) => items.filter(
-		( item ) => item.type === type && item.action !== null && actions.includes( item.action ) && chosen.has( item.id ),
-	) );
+/**
+ * Removals of one type in an order that removes what needs an item before the item, so that what a failure leaves
+ * keeps what it needs. Items that need each other go in the order given.
+ */
+function neededFirst( items: readonly InstallItem[] ): InstallItem[] {
+	const pending = new Map( items.map( ( item ) => [ neededAs( item ), item ] ) );
+	const order: InstallItem[] = [];
+
+	while ( pending.size > 0 ) {
+		const free = [ ...pending ].filter( ( [ name, item ] ) => !item.neededBy.some( ( needer ) => needer !== name && pending.has( needer ) ) );
+
+		for ( const [ name, item ] of free.length > 0 ? free : [ ...pending ].slice( 0, 1 ) ) {
+			order.push( item );
+			pending.delete( name );
+		}
+	}
+
+	return order;
 }
 
-async function runStep( item: InstallItem, context: RunContext ): Promise<ItemOutcome> {
+async function runStep( item: InstallItem, kind: InstallPlan[ 'kind' ], context: RunContext ): Promise<ItemOutcome> {
 	try {
-		await ( item.action === 'remove' ? remove( item, context ) : write( item, context ) );
-		return { item, result: resultOf( item ), reason: null };
+		if ( item.action === 'remove' ) {
+			return await remove( item, kind, context );
+		}
+
+		await write( item, context );
+		return { item, result: item.action === 'create' ? 'created' : 'replaced', reason: null };
 	} catch ( error ) {
 		return { item, result: 'failed', reason: error instanceof Error ? error.message : String( error ) };
 	}
-}
-
-function resultOf( item: InstallItem ): ItemResult {
-	if ( item.action === 'remove' ) {
-		return 'removed';
-	}
-
-	return item.action === 'create' ? 'created' : 'replaced';
 }
 
 async function write( item: InstallItem, context: RunContext ): Promise<void> {
@@ -161,30 +201,51 @@ async function createSubject( item: InstallItem, entry: SubjectEntry, context: R
 
 /**
  * A Schema is removed after the Subjects, so that one whose Subjects were all removed goes too, and one that
- * Subjects still use stays.
+ * Subjects still use, such as those kept as this wiki's own, stays. Uninstalling also deletes the pages its Subjects
+ * leave empty, as installing created them.
  */
-async function remove( item: InstallItem, context: RunContext ): Promise<void> {
-	const { repository, comment } = context;
+async function remove( item: InstallItem, kind: InstallPlan[ 'kind' ], context: RunContext ): Promise<ItemOutcome> {
+	if ( item.type === 'schema' && await context.repository.hasSubjectsOutside( item.key, new Set() ) ) {
+		return { item, result: 'kept', reason: mw.msg( 'neowiki-bundle-remove-blocked-used' ) };
+	}
 
+	await deleteItem( item, kind, context );
+	return { item, result: 'removed', reason: null };
+}
+
+async function deleteItem( item: InstallItem, kind: InstallPlan[ 'kind' ], { repository, comment }: RunContext ): Promise<void> {
 	switch ( item.type ) {
 		case 'subject':
-			return repository.deleteSubject( item.key, comment );
+			return kind === 'uninstall' ? repository.deleteSubjectAndItsPage( item.key, comment ) : repository.deleteSubject( item.key, comment );
 		case 'mapping':
 			return repository.deleteMapping( item.key, comment );
 		case 'layout':
 			return repository.deleteLayout( item.key, comment );
 		case 'schema':
-			if ( await repository.hasSubjectsOutside( item.key, new Set() ) ) {
-				throw new Error( mw.msg( 'neowiki-bundle-remove-blocked-used' ) );
-			}
-
 			return repository.deleteSchema( item.key, comment );
 	}
 }
 
-async function saveRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[], context: RunContext ): Promise<RecordOutcome> {
+/**
+ * The install record a run leaves: null when it is to be deleted. An uninstall keeps in it only what it failed to
+ * remove, so that uninstalling again removes that, and what stays on purpose leaves the bundle.
+ */
+function recordAfter( plan: InstallPlan, outcomes: readonly ItemOutcome[] ): InstallRecord | null {
+	if ( plan.kind !== 'uninstall' ) {
+		return nextRecord( plan, outcomes );
+	}
+
+	const failed = new Set( outcomes.filter( ( outcome ) => outcome.result === 'failed' ).map( ( outcome ) => outcome.item.id ) );
+	const left = plan.record.items.filter( ( item ) => failed.has( itemId( item.type, item.key ) ) );
+
+	return left.length === 0 ? null : { ...plan.record, items: left };
+}
+
+async function writeRecord( bundleName: string, record: InstallRecord | null, context: RunContext ): Promise<RecordOutcome> {
 	try {
-		await context.recordRepository.saveInstallRecord( nextRecord( plan, outcomes ), context.comment );
+		await ( record === null ?
+			context.recordRepository.deleteInstallRecord( bundleName, context.comment ) :
+			context.recordRepository.saveInstallRecord( record, context.comment ) );
 		return { saved: true };
 	} catch ( error ) {
 		return { saved: false, reason: error instanceof Error ? error.message : String( error ) };
@@ -197,7 +258,7 @@ async function saveRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[], 
  * version recorded before. What the file no longer has leaves the record, removed or not. What the file
  * would have created, had it been ticked, is declined.
  */
-function nextRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[] ): InstallRecord {
+function nextRecord( plan: FilePlan, outcomes: readonly ItemOutcome[] ): InstallRecord {
 	const results = new Map( outcomes.map( ( outcome ) => [ outcome.item.id, outcome.result ] ) );
 	const metadata = plan.bundle.metadata;
 
@@ -220,8 +281,8 @@ function nextRecord( plan: InstallPlan, outcomes: readonly ItemOutcome[] ): Inst
  * Whether updating to the file would write nothing: no item, and the install record as it is.
  */
 export function changesNothing( plan: InstallPlan ): boolean {
-	return plan.record !== null && plan.items.every( ( item ) => item.action === null ) &&
-		sameRecord( nextRecord( plan, [] ), plan.record );
+	const next = recordAfter( plan, [] );
+	return plan.record !== null && next !== null && plan.items.every( ( item ) => item.action === null ) && sameRecord( next, plan.record );
 }
 
 /**
@@ -256,7 +317,7 @@ function sameEntries( a: readonly string[], b: readonly string[] ): boolean {
  * A bundle installed from a URL keeps it when a file updates it, so that the wiki goes on checking that URL for
  * other versions.
  */
-function recordedSource( plan: InstallPlan ): string {
+function recordedSource( plan: FilePlan ): string {
 	return plan.source === FILE_SOURCE && plan.record !== null && isUrlSource( plan.record.source ) ? plan.record.source : plan.source;
 }
 
@@ -269,7 +330,11 @@ function recordedAfter( item: InstallItem, result: ItemResult | undefined ): Rec
 		return item.recorded;
 	}
 
-	return isAbsent( item ) && result !== 'created' ? null : item.upstreamRecord;
+	if ( result === 'created' ) {
+		return { ...item.upstreamRecord, created: true };
+	}
+
+	return isAbsent( item ) ? null : item.upstreamRecord;
 }
 
 function isAbsent( item: InstallItem ): boolean {

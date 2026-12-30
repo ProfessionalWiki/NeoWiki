@@ -14,4 +14,8 @@ export class RightsBasedModelBundlePermissionHints implements ModelBundlePermiss
 		return rights.includes( 'editsitejson' ) && rights.includes( 'editinterface' );
 	}
 
+	public async canUninstallModelBundles(): Promise<boolean> {
+		return await this.canInstallModelBundles() && ( await this.rightsFetcher.getRights() ).includes( 'delete' );
+	}
+
 }

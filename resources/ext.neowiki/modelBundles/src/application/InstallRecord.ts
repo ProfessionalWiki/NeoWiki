@@ -7,11 +7,19 @@ export const FILE_SOURCE = 'file';
 /**
  * The bundle's version of an item: a Schema, Layout or Mapping as a whole, a Subject as a hash of its canonical
  * form, with the label and Schema it is shown by once this wiki deleted it. Whole Subjects could take the record
- * of a large vocabulary past the page size limit.
+ * of a large vocabulary past the page size limit. An item the bundle created is one that uninstalling it may delete;
+ * the wiki had the others before.
  */
 export type RecordedItem =
-	| { readonly type: Exclude<ItemType, 'subject'>; readonly key: string; readonly item: JsonObject }
-	| { readonly type: 'subject'; readonly key: string; readonly hash: string; readonly label: string | null; readonly schema: string };
+	| { readonly type: Exclude<ItemType, 'subject'>; readonly key: string; readonly item: JsonObject; readonly created: boolean }
+	| {
+		readonly type: 'subject';
+		readonly key: string;
+		readonly hash: string;
+		readonly label: string | null;
+		readonly schema: string;
+		readonly created: boolean;
+	};
 
 /**
  * An item of the bundle that an install or update left out, which later updates ask whether to install.

@@ -19,7 +19,9 @@
 					:record="record"
 					:available-version="availableVersions.get( record.name ) ?? null"
 					:can-install="canInstall"
+					:can-uninstall="canUninstall"
 					@update="emit( 'update', record, $event )"
+					@uninstall="emit( 'uninstall', record )"
 				/>
 			</ul>
 		</template>
@@ -38,7 +40,9 @@
 					:record="record"
 					:available-version="null"
 					:can-install="canInstall"
+					:can-uninstall="canUninstall"
 					@update="emit( 'update', record, $event )"
+					@uninstall="emit( 'uninstall', record )"
 				/>
 			</ul>
 		</template>
@@ -74,8 +78,9 @@
 				</div>
 				<ItemList
 					v-if="unownedShown"
-					:items="unowned"
+					:rows="unownedRows"
 					:heading-level="4"
+					:chosen="null"
 				/>
 			</template>
 		</template>
@@ -90,12 +95,14 @@ import type { DataModelItem } from '../application/bundleStatus.ts';
 import BundleRow from './BundleRow.vue';
 import DataModelEmptyState from './DataModelEmptyState.vue';
 import ItemList from './ItemList.vue';
+import { contentsRow } from '../presentation/itemRows.ts';
 
 interface Props {
 	records: readonly InstallRecord[];
 	/** By the name of an installed bundle: the other version at the URL it was installed from. */
 	availableVersions: ReadonlyMap<string, string>;
 	canInstall: boolean;
+	canUninstall: boolean;
 	/** The Schemas, Layouts and Mappings that no bundle holds. */
 	loadUnowned: () => Promise<DataModelItem[]>;
 }
@@ -105,6 +112,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
 	/** Whether to read the new version from the URL the bundle was installed from. */
 	update: [ record: InstallRecord, fromSource: boolean ];
+	uninstall: [ record: InstallRecord ];
 }>();
 
 const COUNT_MESSAGES = {
@@ -114,6 +122,7 @@ const COUNT_MESSAGES = {
 } as const;
 
 const unowned = shallowRef<DataModelItem[] | null>( null );
+const unownedRows = computed( () => ( unowned.value ?? [] ).map( contentsRow ) );
 const error = ref<string | null>( null );
 const unownedShown = ref( false );
 

@@ -57,7 +57,7 @@ describe( 'readOwnedItems', () => {
 		const stored = schemaJson( person );
 		const olderOrder = Object.fromEntries( Object.entries( stored ).reverse() ) as JsonObject;
 
-		const items = await readOwnedItems( installed( [], [], { items: [ { type: 'schema', key: 'Person', item: olderOrder } ] } ), new CurrentStateReader( wiki ) );
+		const items = await readOwnedItems( installed( [], [], { items: [ { type: 'schema', key: 'Person', item: olderOrder, created: true } ] } ), new CurrentStateReader( wiki ) );
 
 		expect( items.map( ( item ) => item.status ) ).toEqual( [ 'unchanged' ] );
 	} );

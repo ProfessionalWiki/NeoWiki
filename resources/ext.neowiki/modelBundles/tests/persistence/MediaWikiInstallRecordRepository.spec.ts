@@ -19,14 +19,23 @@ const RECORD: InstallRecord = {
 	description: '',
 	source: 'file',
 	items: [
-		{ type: 'schema', key: 'Gender Types', item: savedSchema( 'Gender Types', { propertyDefinitions: {} } ) },
-		{ type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: 'female', schema: 'Gender Types' },
+		{ type: 'schema', key: 'Gender Types', item: savedSchema( 'Gender Types', { propertyDefinitions: {} } ), created: false },
+		{ type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: 'female', schema: 'Gender Types', created: true },
 	],
 	declined: [ { type: 'subject', key: 's1demo1aaaaaaa2' } ],
 	revisionId: 42,
 };
 
-const RECORD_PAGE_JSON = JSON.stringify( { version: '1', description: '', source: 'file', items: RECORD.items, declined: RECORD.declined } );
+const RECORD_PAGE_JSON = JSON.stringify( {
+	version: '1',
+	description: '',
+	source: 'file',
+	items: [
+		{ type: 'schema', key: 'Gender Types', item: savedSchema( 'Gender Types', { propertyDefinitions: {} } ) },
+		{ type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: 'female', schema: 'Gender Types', created: true },
+	],
+	declined: RECORD.declined,
+} );
 
 function page( title: string, content?: string, revid = 42 ): Record<string, unknown> {
 	return content === undefined ? { title } : { title, revisions: [ { revid, slots: { main: { content } } } ] };
@@ -114,8 +123,22 @@ describe( 'MediaWikiInstallRecordRepository', () => {
 		const records = await new MediaWikiInstallRecordRepository( api ).getInstallRecords();
 
 		expect( records[ 0 ].items ).toEqual( [
-			{ type: 'schema', key: 'Person', item: savedSchema( 'Person', { propertyDefinitions: { Name: { type: 'text' } } } ) },
+			{ type: 'schema', key: 'Person', item: savedSchema( 'Person', { propertyDefinitions: { Name: { type: 'text' } } } ), created: false },
 		] );
+	} );
+
+	it( 'reads an item marked as created by the bundle as such, and one without the mark as one the wiki had', async () => {
+		const stored = JSON.stringify( { items: [
+			{ type: 'mapping', key: 'Created', item: {}, created: true },
+			{ type: 'mapping', key: 'Found', item: {} },
+		] } );
+		const api = stubActionApi( {
+			get: async () => ( { query: { pages: [ page( 'MediaWiki:NeoWiki/Model bundles/Vocabularies.json', stored ) ] } } ),
+		} );
+
+		const records = await new MediaWikiInstallRecordRepository( api ).getInstallRecords();
+
+		expect( records[ 0 ].items.map( ( item ) => [ item.key, item.created ] ) ).toEqual( [ [ 'Created', true ], [ 'Found', false ] ] );
 	} );
 
 	it( 'saves a record as a JSON page titled by the bundle\'s name, which the page does not repeat', async () => {
@@ -133,7 +156,7 @@ describe( 'MediaWikiInstallRecordRepository', () => {
 	} );
 
 	it( 'reads back a record it saved of a Subject without a label', async () => {
-		const record: InstallRecord = { ...RECORD, items: [ { type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: null, schema: 'Gender Types' } ] };
+		const record: InstallRecord = { ...RECORD, items: [ { type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: null, schema: 'Gender Types', created: false } ] };
 		const saved: Record<string, unknown>[] = [];
 		await new MediaWikiInstallRecordRepository( savingApi( saved ) ).saveInstallRecord( record, 'Install' );
 		const api = stubActionApi( {
@@ -141,6 +164,20 @@ describe( 'MediaWikiInstallRecordRepository', () => {
 		} );
 
 		expect( ( await new MediaWikiInstallRecordRepository( api ).getInstallRecords() )[ 0 ]?.items ).toEqual( record.items );
+	} );
+
+	it( 'reads back as created a Mapping and a Subject it saved as created', async () => {
+		const record: InstallRecord = { ...RECORD, items: [
+			{ type: 'mapping', key: 'EDM', item: { schemas: {}, version: 1 }, created: true },
+			{ type: 'subject', key: 's1demo1aaaaaaa1', hash: 'abc', label: 'female', schema: 'Gender Types', created: true },
+		] };
+		const saved: Record<string, unknown>[] = [];
+		await new MediaWikiInstallRecordRepository( savingApi( saved ) ).saveInstallRecord( record, 'Install' );
+		const api = stubActionApi( {
+			get: async () => ( { query: { pages: [ page( 'MediaWiki:NeoWiki/Model bundles/Vocabularies.json', saved[ 0 ].text as string ) ] } } ),
+		} );
+
+		expect( ( await new MediaWikiInstallRecordRepository( api ).getInstallRecords() )[ 0 ]?.items.map( ( item ) => item.created ) ).toEqual( [ true, true ] );
 	} );
 
 	it( 'saves over the revision the record was read from', async () => {
@@ -159,6 +196,14 @@ describe( 'MediaWikiInstallRecordRepository', () => {
 
 		expect( saved[ 0 ] ).toMatchObject( { createonly: true } );
 		expect( saved[ 0 ] ).not.toHaveProperty( 'baserevid' );
+	} );
+
+	it( 'deletes the record page of the bundle named', async () => {
+		const saved: Record<string, unknown>[] = [];
+
+		await new MediaWikiInstallRecordRepository( savingApi( saved ) ).deleteInstallRecord( 'Vocabularies_ ', 'Uninstall' );
+
+		expect( saved ).toEqual( [ { action: 'delete', title: 'MediaWiki:NeoWiki/Model bundles/Vocabularies.json', reason: 'Uninstall' } ] );
 	} );
 
 	it( 'fails when the wiki stops the save', async () => {

@@ -417,6 +417,69 @@ describe( 'RestDataModelRepository', () => {
 
 		} );
 
+		describe( 'deleteSubjectAndItsPage', () => {
+
+			const SUBJECT_ROUTE = `GET ${ REST }/neowiki/v0/subject/${ HOST }?latest=1&expand=page`;
+			const DELETE_ROUTE = `DELETE ${ REST }/neowiki/v0/subject/${ HOST }`;
+
+			/**
+			 * A wiki whose page 7 holds the given Subjects and text, recording the deletions asked of the Action API.
+			 */
+			function pageOf( subjects: Record<string, unknown>, text: string, deletions: Record<string, unknown>[] ): [ HttpClient & { sent: SentRequest[] }, ActionApi ] {
+				const http = new RoutedHttpClient( {
+					[ SUBJECT_ROUTE ]: [ 200, { requestedId: HOST, subjects: { [ HOST ]: PAGE.subjects[ HOST ] }, revisionId: 19 } ],
+					[ `GET ${ REST }/neowiki/v0/page/7/subjects` ]: [ 200, { pageId: 7, mainSubjectId: HOST, subjects } ],
+					[ DELETE_ROUTE ]: [ 200, { status: 'deleted' } ],
+				} );
+				const api = stubActionApi( {
+					get: async ( parameters ) => parameters.pageids === 7 ?
+						{ query: { pages: [ { pageid: 7, revisions: [ { slots: { main: { content: text } } } ] } ] } } :
+						{},
+					postWithEditToken: async ( parameters ) => {
+						deletions.push( parameters );
+						return { delete: { title: 'Ada Lovelace' } };
+					},
+				} );
+
+				return [ http, api ];
+			}
+
+			it( 'deletes the page of a Subject that, with its Dependent Subjects, is all the page holds', async () => {
+				const deletions: Record<string, unknown>[] = [];
+				const [ http, api ] = pageOf( {
+					[ HOST ]: PAGE.subjects[ HOST ],
+					[ DEPENDENT ]: PAGE.subjects[ DEPENDENT ],
+					[ NESTED_DEPENDENT ]: PAGE.subjects[ NESTED_DEPENDENT ],
+				}, '', deletions );
+
+				await repository( http, api ).deleteSubjectAndItsPage( HOST, 'Uninstall' );
+
+				expect( deletions ).toEqual( [ { action: 'delete', pageid: 7, reason: 'Uninstall' } ] );
+				expect( http.sent.map( ( request ) => request.method ) ).not.toContain( 'DELETE' );
+			} );
+
+			it( 'deletes the Subject alone from a page that holds other Subjects', async () => {
+				const deletions: Record<string, unknown>[] = [];
+				const [ http, api ] = pageOf( { [ HOST ]: PAGE.subjects[ HOST ], [ OTHER_HOST ]: PAGE.subjects[ OTHER_HOST ] }, '', deletions );
+
+				await repository( http, api ).deleteSubjectAndItsPage( HOST, 'Uninstall' );
+
+				expect( deletions ).toEqual( [] );
+				expect( http.sent[ http.sent.length - 1 ] ).toMatchObject( { method: 'DELETE', body: { comment: 'Uninstall' } } );
+			} );
+
+			it( 'deletes the Subject alone from a page that holds text', async () => {
+				const deletions: Record<string, unknown>[] = [];
+				const [ http, api ] = pageOf( { [ HOST ]: PAGE.subjects[ HOST ] }, 'Ada was a mathematician.', deletions );
+
+				await repository( http, api ).deleteSubjectAndItsPage( HOST, 'Uninstall' );
+
+				expect( deletions ).toEqual( [] );
+				expect( http.sent[ http.sent.length - 1 ]?.method ).toBe( 'DELETE' );
+			} );
+
+		} );
+
 		it( 'replaces a Subject together with its Dependent Subjects', async () => {
 			const http = new RoutedHttpClient( { [ `PUT ${ REST }/neowiki/v0/subject/${ HOST }` ]: [ 200, {} ] } );
 			const dependentSubjects = [ { id: DEPENDENT, schema: 'Birth', statements: { Year: { propertyType: 'number', value: 1815 } } } ];

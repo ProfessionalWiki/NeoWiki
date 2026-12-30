@@ -208,7 +208,7 @@
 							:decided="installer.decided.value[ index ]"
 							:plan="planned"
 							:disabled="installer.running.value"
-							:expanded="true"
+							:heading-level="4"
 							@update:model-value="setChosen( index, $event )"
 							@update:decided="setDecided( index, $event )"
 						/>

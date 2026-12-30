@@ -15,6 +15,12 @@
 			@close="onInstallClosed"
 		/>
 
+		<BundleUninstaller
+			v-else-if="shown === 'uninstall' && uninstalling !== null"
+			:record="uninstalling"
+			@close="onUninstallClosed"
+		/>
+
 		<BundleExporter v-else-if="shown === 'export'" />
 
 		<DataModelSetup
@@ -44,8 +50,10 @@
 				:record="bundleRecord"
 				:available-version="availableVersions.get( bundleRecord.name ) ?? null"
 				:can-install="canInstall"
+				:can-uninstall="canUninstall"
 				:load-items="loadBundleItems"
 				@update="openInstall( bundleRecord, $event )"
+				@uninstall="openUninstall( bundleRecord )"
 			/>
 		</template>
 
@@ -120,8 +128,10 @@
 						:records="records"
 						:available-versions="availableVersions"
 						:can-install="canInstall"
+						:can-uninstall="canUninstall"
 						:load-unowned="loadUnownedItems"
 						@update="openInstall"
+						@uninstall="openUninstall"
 					>
 						<template #empty-action>
 							<CdxButton
@@ -174,8 +184,10 @@
 				:records="records"
 				:available-versions="availableVersions"
 				:can-install="canInstall"
+				:can-uninstall="canUninstall"
 				:load-unowned="loadUnownedItems"
 				@update="openInstall"
+				@uninstall="openUninstall"
 			>
 				<template #empty-action>
 					<CdxButton
@@ -205,6 +217,7 @@ import BundlePage from './BundlePage.vue';
 import CatalogEntries from './CatalogEntries.vue';
 import InstalledBundles from './InstalledBundles.vue';
 import BundleInstaller from './BundleInstaller.vue';
+import BundleUninstaller from './BundleUninstaller.vue';
 import BundleExporter from './BundleExporter.vue';
 import DataModelEmptyState from './DataModelEmptyState.vue';
 import DataModelSetup from './DataModelSetup.vue';
@@ -228,7 +241,7 @@ const permissionHints = ModelBundleServices.getModelBundlePermissionHints();
 
 const root = ref<HTMLElement | null>( null );
 const tabs = ref<InstanceType<typeof CdxTabs> | null>( null );
-type Part = 'overview' | 'import' | 'export' | 'setup' | 'bundle';
+type Part = 'overview' | 'import' | 'uninstall' | 'export' | 'setup' | 'bundle';
 
 // Where the page opens, and returns to from an install.
 const home: Part = props.view === 'bundle' || props.view === 'export' ? props.view : 'overview';
@@ -236,6 +249,8 @@ const shown = ref<Part>( home );
 const records = shallowRef<InstallRecord[] | null>( null );
 const loadError = ref<string | null>( null );
 const canInstall = ref( false );
+const canUninstall = ref( false );
+const uninstalling = shallowRef<InstallRecord | null>( null );
 const updating = shallowRef<InstallRecord | null>( null );
 const fromSource = ref( false );
 const entry = shallowRef<CatalogEntry | null>( null );
@@ -330,6 +345,21 @@ function onInstallClosed( installed: boolean ): void {
 	}
 }
 
+function openUninstall( record: InstallRecord ): void {
+	uninstalling.value = record;
+	show( 'uninstall' );
+}
+
+function onUninstallClosed( uninstalled: boolean ): void {
+	// The bundle's page would show a bundle that is gone.
+	if ( uninstalled && home === 'bundle' ) {
+		window.location.href = mw.util.getUrl( 'Special:DataModel' );
+		return;
+	}
+
+	onInstallClosed( uninstalled );
+}
+
 // A wiki without a data model.
 const wikiIsEmpty = computed( () => records.value?.length === 0 && !setupConfig().wikiHasSchemas );
 
@@ -381,6 +411,7 @@ onMounted( async () => {
 
 	try {
 		canInstall.value = await permissionHints.canInstallModelBundles();
+		canUninstall.value = await permissionHints.canUninstallModelBundles();
 	} catch ( _error ) {
 		canInstall.value = false;
 	}

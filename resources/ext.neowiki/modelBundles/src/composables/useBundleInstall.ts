@@ -3,9 +3,9 @@ import { ModelBundleServices } from '../ModelBundleServices.ts';
 import type { BundleToInstall } from '../application/ModelBundle.ts';
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { CurrentStateReader } from '../application/CurrentStateReader.ts';
-import { defaultChoice, planInstalls, type InstallPlan } from '../application/installPlan.ts';
+import { defaultChoice, planInstalls, planUninstall, type InstallPlan } from '../application/installPlan.ts';
 import { nothingToRun, runInstalls, type InstallOutcome } from '../application/installRun.ts';
-import { asksChoice, needsDecision } from '../presentation/bundleItems.ts';
+import { asksChoice, choosesItems, needsDecision } from '../presentation/bundleItems.ts';
 
 interface BundleInstall {
 	/** One for each bundle, in the order they are installed. */
@@ -14,7 +14,7 @@ interface BundleInstall {
 	chosen: Ref<Set<string>[]>;
 	/** For each plan, the items that ask a choice and were given one, either way. */
 	decided: Ref<Set<string>[]>;
-	/** How many items ask a choice that was not made yet, which the run waits for. */
+	/** How many items of an update ask a choice that was not made yet, which the run waits for. */
 	undecided: ComputedRef<number>;
 	/** Whether a bundle would hold nothing, or no bundle would change, so that there is nothing to run. */
 	pointless: ComputedRef<boolean>;
@@ -32,6 +32,8 @@ interface BundleInstall {
 	 * names, without reading the wiki again. New Subjects get their pages as on a wiki of the type given.
 	 */
 	prepare: ( bundles: readonly BundleToInstall[], records: readonly InstallRecord[], subjectFirst: boolean ) => Promise<void>;
+	/** Compares what the installed bundle created with the wiki, to remove it. */
+	prepareUninstall: ( record: InstallRecord ) => Promise<void>;
 	run: () => Promise<void>;
 }
 
@@ -44,7 +46,8 @@ export function useBundleInstall(): BundleInstall {
 	const chosen = ref<Set<string>[]>( [] );
 	const decided = ref<Set<string>[]>( [] );
 	const undecided = computed( () => ( plans.value ?? [] ).reduce(
-		( count, plan, index ) => count + plan.items.filter( ( item ) => asksChoice( item ) && !decided.value[ index ]?.has( item.id ) ).length,
+		( count, plan, index ) => choosesItems( plan ) ? count :
+			count + plan.items.filter( ( item ) => asksChoice( item ) && !decided.value[ index ]?.has( item.id ) ).length,
 		0,
 	) );
 	const pointless = computed( () => plans.value !== null && nothingToRun( plans.value ) );
@@ -60,13 +63,22 @@ export function useBundleInstall(): BundleInstall {
 	// The wiki type the plans give pages by, which the run gives them by too.
 	let plannedSubjectFirst = false;
 
-	async function prepare( bundles: readonly BundleToInstall[], records: readonly InstallRecord[], subjectFirst: boolean ): Promise<void> {
+	function prepare( bundles: readonly BundleToInstall[], records: readonly InstallRecord[], subjectFirst: boolean ): Promise<void> {
+		return adopt( () => planInstalls( bundles, { reader, repository, records, subjectFirst } ), subjectFirst );
+	}
+
+	function prepareUninstall( record: InstallRecord ): Promise<void> {
+		// Uninstalling creates no Subject, whose page the wiki type would decide.
+		return adopt( async () => [ await planUninstall( record, { reader, repository } ) ], false );
+	}
+
+	async function adopt( plan: () => Promise<InstallPlan[]>, subjectFirst: boolean ): Promise<void> {
 		const sequence = ++preparation;
 		planning.value = true;
 		error.value = null;
 
 		try {
-			const prepared = await planInstalls( bundles, { reader, repository, records, subjectFirst } );
+			const prepared = await plan();
 
 			if ( sequence === preparation ) {
 				plans.value = prepared;
@@ -113,9 +125,16 @@ export function useBundleInstall(): BundleInstall {
 		}
 	}
 
-	return { plans, chosen, decided, undecided, pointless, decisionsNeeded, ready, planning, running, progress, outcomes, error, prepare, run };
+	return {
+		plans, chosen, decided, undecided, pointless, decisionsNeeded, ready, planning, running, progress, outcomes, error,
+		prepare, prepareUninstall, run,
+	};
 }
 
 function summaryOf( plan: InstallPlan ): string {
-	return mw.msg( plan.record === null ? 'neowiki-bundle-install-summary' : 'neowiki-bundle-update-summary', plan.bundleName );
+	// Messages used here:
+	// * neowiki-bundle-install-summary
+	// * neowiki-bundle-update-summary
+	// * neowiki-bundle-uninstall-summary
+	return mw.msg( `neowiki-bundle-${ plan.kind }-summary`, plan.bundleName );
 }

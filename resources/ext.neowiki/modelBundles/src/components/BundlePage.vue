@@ -25,7 +25,9 @@
 				:record="record"
 				:available-version="availableVersion"
 				:primary="true"
+				:can-uninstall="canUninstall"
 				@update="emit( 'update', $event )"
+				@uninstall="emit( 'uninstall' )"
 			/>
 		</div>
 
@@ -59,8 +61,9 @@
 			</p>
 			<template v-else>
 				<ItemList
-					:items="listed"
+					:rows="listedRows"
 					:heading-level="3"
+					:chosen="null"
 				/>
 				<p
 					v-if="listed.length < items.length"
@@ -86,6 +89,7 @@ import { CdxMessage, CdxProgressBar, CdxToggleButtonGroup } from '@wikimedia/cod
 import type { InstallRecord } from '../application/InstallRecord.ts';
 import { changedSinceInstall, type DataModelItem } from '../application/bundleStatus.ts';
 import ItemList from './ItemList.vue';
+import { contentsRow } from '../presentation/itemRows.ts';
 import BundleActions from './BundleActions.vue';
 import { sourceText } from '../presentation/bundlePages.ts';
 
@@ -94,6 +98,7 @@ interface Props {
 	/** The version at the URL the bundle was installed from, when it is another; null otherwise. */
 	availableVersion: string | null;
 	canInstall: boolean;
+	canUninstall: boolean;
 	loadItems: ( record: InstallRecord ) => Promise<DataModelItem[]>;
 }
 
@@ -102,6 +107,7 @@ const props = defineProps<Props>();
 const emit = defineEmits<{
 	/** Whether to read the new version from the URL the bundle was installed from. */
 	update: [ fromSource: boolean ];
+	uninstall: [];
 }>();
 
 const items = shallowRef<DataModelItem[] | null>( null );
@@ -125,6 +131,7 @@ const filters = [
 
 const changed = computed( () => ( items.value ?? [] ).filter( changedSinceInstall ) );
 const listed = computed( () => filter.value === 'changed' && changed.value.length > 0 ? changed.value : items.value ?? [] );
+const listedRows = computed( () => listed.value.map( contentsRow ) );
 
 const versionText = computed( (): string | null => {
 	const version = props.record.version;

@@ -7,7 +7,7 @@ import type { InstallRecord } from '../../src/application/InstallRecord.ts';
 import { newSchema } from '@/TestHelpers.ts';
 import { chooseFromMenu, createI18nMock, setupMwMock } from '../../../tests/VueTestHelpers.ts';
 import { InMemoryDataModel } from '../application/InMemoryDataModel.ts';
-import { installed, subjectEntry } from '../application/builders.ts';
+import { found, installed, subjectEntry } from '../application/builders.ts';
 
 const downloads = vi.hoisted( () => [] as { fileName: string; content: string }[] );
 
@@ -37,6 +37,9 @@ let wiki: InMemoryDataModel;
 
 // Why the next page save fails, if it does.
 let pageSaveFailure: string | null = null;
+
+// Whether a user who may install bundles may also delete pages, which uninstalling takes.
+let mayDelete = true;
 
 function vocabularies( overrides: Partial<InstallRecord> = {} ): InstallRecord {
 	return installed(
@@ -80,7 +83,10 @@ async function mountPage( mayInstall = true, view: string | null = null, bundle:
 			provide: {
 				[ ModelBundleService.DataModelRepository ]: wiki,
 				[ ModelBundleService.InstallRecordRepository ]: wiki,
-				[ ModelBundleService.ModelBundlePermissionHints ]: { canInstallModelBundles: async () => mayInstall },
+				[ ModelBundleService.ModelBundlePermissionHints ]: {
+					canInstallModelBundles: async () => mayInstall,
+					canUninstallModelBundles: async () => mayInstall && mayDelete,
+				},
 				[ ModelBundleService.PageSaver ]: {
 					saveRevision: async ( page: string, source: string ) => {
 						if ( pageSaveFailure !== null ) {
@@ -93,7 +99,7 @@ async function mountPage( mayInstall = true, view: string | null = null, bundle:
 					},
 				},
 			},
-			stubs: { CdxIcon: true },
+			stubs: { CdxIcon: true, teleport: true },
 		},
 	} );
 	await flushPromises();
@@ -107,6 +113,27 @@ function checkboxLabelled( wrapper: VueWrapper, label: string ): DOMWrapper<HTML
 
 	expect( checkbox, `checkbox ${ label }` ).toBeDefined();
 	return checkbox!.find<HTMLInputElement>( 'input' );
+}
+
+function itemRow( wrapper: VueWrapper, name: string ): DOMWrapper<Element> {
+	const row = wrapper.findAll( '.ext-neowiki-item-list tbody tr' ).find( ( candidate ) => candidate.find( '.ext-neowiki-item-list__name' ).text() === name );
+
+	expect( row, `row ${ name }` ).toBeDefined();
+	return row!;
+}
+
+function rowCheckbox( wrapper: VueWrapper, name: string ): DOMWrapper<HTMLInputElement> {
+	return itemRow( wrapper, name ).find<HTMLInputElement>( 'input[type="checkbox"]' );
+}
+
+/**
+ * The rows of the table of what stays: each item's name and why it stays.
+ */
+function stayRows( wrapper: VueWrapper ): string[][] {
+	return wrapper.findAll( '.ext-neowiki-staying-items tbody tr' ).map( ( row ) => [
+		row.find( '.ext-neowiki-staying-items__name' ).text(),
+		row.find( '.ext-neowiki-staying-items__why' ).text(),
+	] );
 }
 
 // jsdom has no file chooser, so the choice is put on the input as a browser would put it there.
@@ -164,7 +191,7 @@ async function updateFromFile( wrapper: VueWrapper ): Promise<void> {
  */
 function bundleRows( wrapper: VueWrapper ): string[][] {
 	return wrapper.findAll( '.ext-neowiki-bundle-row' ).map(
-		( row ) => row.findAll( '.ext-neowiki-bundle-row__name, .ext-neowiki-bundle-row__version, .ext-neowiki-bundle-row__source' )
+		( row ) => row.findAll( '.ext-neowiki-bundle-summary__name, .ext-neowiki-bundle-summary__version, .ext-neowiki-bundle-summary__detail' )
 			.map( ( part ) => part.text() ),
 	);
 }
@@ -251,6 +278,7 @@ describe( 'DataModelPage', () => {
 		downloads.length = 0;
 		savedPages.length = 0;
 		pageSaveFailure = null;
+		mayDelete = true;
 		wiki = new InMemoryDataModel().withSchemas( GENDER_TYPES, newSchema( { title: 'Person' } ) );
 		wiki.withSubject( FEMALE_ID, FEMALE ).withSubject( MALE_ID, subjectEntry( { label: 'male (edited)' } ) );
 		wiki.layouts.set( 'Person card', { schema: 'Person', type: 'infobox' } );
@@ -276,7 +304,7 @@ describe( 'DataModelPage', () => {
 	it( 'links each bundle to its page', async () => {
 		const wrapper = await mountPage();
 
-		expect( wrapper.find( '.ext-neowiki-bundle-row__name' ).attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/bundle/Vocabularies' );
+		expect( wrapper.find( '.ext-neowiki-bundle-row .ext-neowiki-bundle-summary__name' ).attributes( 'href' ) ).toBe( '/wiki/Special:DataModel/bundle/Vocabularies' );
 	} );
 
 	describe( 'the page of a bundle', () => {
@@ -713,21 +741,14 @@ describe( 'DataModelPage', () => {
 		it( 'says that nothing in the bundle can be installed, and why for each item', async () => {
 			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
 
-			const message = wrapper.find( '.ext-neowiki-bundle-plans .cdx-message--error' ).text();
-
-			expect( message ).toMatch( /neowiki-bundle-installs-nothingOthers.*Gender Types.*neowiki-bundle-conflict-ownedVocabularies/ );
-		} );
-
-		it( 'offers no choice of items when none can be written', async () => {
-			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
-
-			expect( hasButton( wrapper, 'neowiki-bundle-choose-items' ) ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-bundle-plans .cdx-message--error' ).text() ).toBe( 'neowiki-bundle-installs-nothingOthers' );
+			expect( stayRows( wrapper ) ).toContainEqual( [ 'Gender Types', 'neowiki-bundle-conflict-ownedVocabularies' ] );
 		} );
 
 		it( 'asks no decision on what cannot be written', async () => {
 			const wrapper = await chooseInstall( OWNED_ELSEWHERE );
 
-			expect( wrapper.find( '.ext-neowiki-bundle-plans__heading' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-item-decisions__heading' ).exists() ).toBe( false );
 		} );
 
 		it( 'offers no update to the version the wiki has when it would change nothing, saying so', async () => {
@@ -792,10 +813,10 @@ describe( 'DataModelPage', () => {
 			expect( [ before, button( wrapper, 'neowiki-bundle-update-button' ).element.disabled ] ).toEqual( [ true, false ] );
 		} );
 
-		it( 'lists no item it asks a choice on among what cannot be installed', async () => {
+		it( 'lists no item it asks a choice on among what stays', async () => {
 			const wrapper = await chooseUpdate();
 
-			expect( wrapper.find( '.ext-neowiki-bundle-plans .cdx-message--warning' ).exists() ).toBe( false );
+			expect( wrapper.find( '.ext-neowiki-staying-items' ).exists() ).toBe( false );
 		} );
 
 		it( 'says how many items are left to choose', async () => {
@@ -827,7 +848,7 @@ describe( 'DataModelPage', () => {
 
 			const legend = wrapper.find( '.ext-neowiki-item-choice__legend' );
 
-			expect( [ legend.find( '.ext-neowiki-bundle-preview__name' ).text(), legend.find( '.ext-neowiki-bundle-preview__kind' ).text() ] )
+			expect( [ legend.find( '.ext-neowiki-item-decisions__name' ).text(), legend.find( '.ext-neowiki-item-decisions__kind' ).text() ] )
 				.toEqual( [ 'male (1.1)', 'neowiki-bundle-kind-subject-ofGender Types' ] );
 		} );
 
@@ -1121,14 +1142,14 @@ describe( 'DataModelPage', () => {
 			expect( wiki.writes ).toEqual( [] );
 		} );
 
-		it( 'reviews a bundle instead of installing it at once when an item asks a choice', async () => {
+		it( 'reviews a bundle instead of installing it at once when this wiki has an item otherwise', async () => {
 			wiki.mappings.set( 'EDM', { version: 1, schemas: { Person: {} } } );
 			const wrapper = await browse();
 
 			await wrapper.find( 'button[aria-label="neowiki-bundle-catalog-installEDM"]' ).trigger( 'click' );
 			await flushPromises();
 
-			expect( [ wiki.writes, wrapper.find( '.ext-neowiki-item-choice' ).exists() ] ).toEqual( [ [], true ] );
+			expect( [ wiki.writes, rowCheckbox( wrapper, 'EDM' ).element.checked ] ).toEqual( [ [], false ] );
 		} );
 
 		it( 'reviews a bundle instead of installing it at once when an item cannot be installed', async () => {
@@ -1560,12 +1581,12 @@ describe( 'DataModelPage', () => {
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 			await click( wrapper, 'neowiki-bundle-setup-continue' );
 			await click( wrapper, 'neowiki-bundle-choose-items' );
-			await checkboxLabelled( wrapper, 'Agent' ).setValue( false );
+			await rowCheckbox( wrapper, 'Agent' ).setValue( false );
 
 			await traverse( () => history.back() );
 			await traverse( () => history.forward() );
 
-			expect( [ shownStep( wrapper ), checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ 'neowiki-bundle-setup-review-heading', false ] );
+			expect( [ shownStep( wrapper ), rowCheckbox( wrapper, 'Agent' ).element.checked ] ).toEqual( [ 'neowiki-bundle-setup-review-heading', false ] );
 		} );
 
 		describe( 'with a catalog that could not be read', () => {
@@ -1686,7 +1707,24 @@ describe( 'DataModelPage', () => {
 			await vi.waitFor( () => expect( shownStep( wrapper ) ).toBe( step ) );
 		} );
 
-		describe( 'with an item that asks a choice', () => {
+		it( 'asks what an update of an installed model asks, and installs once it is answered', async () => {
+			wiki.records = [
+				{ ...installed( [] ), name: 'Core', source: 'https://example.org/core.json' },
+				{ ...installed( [], [], { declined: [ { type: 'schema', key: 'Artwork' } ] } ), name: 'Museum', source: 'https://example.org/museum.json' },
+			];
+			const wrapper = await mountPage( true, 'setup' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			await click( wrapper, 'neowiki-bundle-setup-continue' );
+			const before = button( wrapper, 'neowiki-bundle-install-button' ).element.disabled;
+
+			await wrapper.findAll( '.ext-neowiki-item-choice__option' )
+				.find( ( option ) => option.find( '.ext-neowiki-item-choice__text' ).text() === 'neowiki-bundle-choice-install' )!
+				.find( 'input' ).setValue( true );
+
+			expect( [ before, button( wrapper, 'neowiki-bundle-install-button' ).element.disabled ] ).toEqual( [ true, false ] );
+		} );
+
+		describe( 'with an item this wiki has otherwise', () => {
 
 			async function review(): Promise<VueWrapper> {
 				wiki.withSchemas( newSchema( { title: 'Agent', description: 'Edited on this wiki' } ) );
@@ -1696,16 +1734,18 @@ describe( 'DataModelPage', () => {
 				return wrapper;
 			}
 
-			it( 'shows the item without being asked', async () => {
+			it( 'shows the item unticked without being asked', async () => {
 				const wrapper = await review();
 
-				expect( wrapper.find( '.ext-neowiki-item-choice' ).exists() ).toBe( true );
+				expect( rowCheckbox( wrapper, 'Agent' ).element.checked ).toBe( false );
 			} );
 
-			it( 'installs nothing until the choice is made', async () => {
+			it( 'installs the others, leaving the item as this wiki has it', async () => {
 				const wrapper = await review();
 
-				expect( button( wrapper, 'neowiki-bundle-install-button' ).element.disabled ).toBe( true );
+				await click( wrapper, 'neowiki-bundle-install-button' );
+
+				expect( [ wiki.writes.length > 0, wiki.writes.filter( ( write ) => write.includes( 'schema:Agent' ) ) ] ).toEqual( [ true, [] ] );
 			} );
 
 		} );
@@ -1728,7 +1768,7 @@ describe( 'DataModelPage', () => {
 
 			await click( wrapper, 'neowiki-bundle-choose-items' );
 
-			expect( [ before, checkboxLabelled( wrapper, 'Agent' ).element.checked ] ).toEqual( [ false, true ] );
+			expect( [ before, rowCheckbox( wrapper, 'Agent' ).element.checked ] ).toEqual( [ false, true ] );
 		} );
 
 		it( 'puts Back first, then Cancel, and the step\'s own button last', async () => {
@@ -2138,6 +2178,175 @@ describe( 'DataModelPage', () => {
 
 		expect( downloads.map( ( download ) => download.fileName ) ).toEqual( [ 'wiki.example.org-data-model.json' ] );
 		expect( JSON.parse( downloads[ 0 ].content ) ).not.toHaveProperty( 'bundle' );
+	} );
+
+	describe( 'uninstalling a bundle', () => {
+
+		async function chooseUninstall( wrapper: VueWrapper ): Promise<void> {
+			await chooseFromMenu( wrapper, 'neowiki-bundle-more-actionsVocabularies', 'neowiki-bundle-uninstall' );
+			await flushPromises();
+		}
+
+		function tickedItems( wrapper: VueWrapper ): string[] {
+			return wrapper.findAll( '.ext-neowiki-item-list tbody tr' )
+				.filter( ( row ) => row.find<HTMLInputElement>( 'input[type="checkbox"]' ).element.checked )
+				.map( ( row ) => row.find( '.ext-neowiki-item-list__name' ).text() );
+		}
+
+		it( 'is offered to a user who may also delete pages', async () => {
+			const wrapper = await mountPage();
+
+			await wrapper.find( 'button[aria-label="neowiki-bundle-more-actionsVocabularies"]' ).trigger( 'click' );
+
+			expect( wrapper.findAll( '.cdx-menu-item' ).map( ( item ) => item.text() ) ).toContain( 'neowiki-bundle-uninstall' );
+		} );
+
+		it( 'heads the review as an install, with the bundle\'s name, version and description as its row has them', async () => {
+			wiki.records = [ vocabularies( { version: '1.2', description: 'Controlled lists' } ) ];
+			const wrapper = await mountPage();
+
+			await chooseUninstall( wrapper );
+
+			expect( [
+				wrapper.find( '.ext-neowiki-bundle-uninstall__title' ).text(),
+				wrapper.find( '.ext-neowiki-bundle-summary__name' ).text(),
+				wrapper.find( '.ext-neowiki-bundle-summary__version' ).text(),
+				wrapper.find( '.ext-neowiki-bundle-summary__detail' ).text(),
+			] ).toEqual( [ 'neowiki-bundle-uninstall-title', 'Vocabularies', '1.2', 'Controlled lists' ] );
+		} );
+
+		it( 'is not offered to a user who may not delete pages', async () => {
+			mayDelete = false;
+			const wrapper = await mountPage();
+
+			await wrapper.find( 'button[aria-label="neowiki-bundle-more-actionsVocabularies"]' ).trigger( 'click' );
+
+			expect( wrapper.findAll( '.cdx-menu-item' ).map( ( item ) => item.text() ) ).not.toContain( 'neowiki-bundle-uninstall' );
+		} );
+
+		it( 'ticks what the bundle created, leaving unticked what this wiki changed since', async () => {
+			const wrapper = await mountPage();
+
+			await chooseUninstall( wrapper );
+
+			expect( tickedItems( wrapper ) ).toEqual( [ 'Gender Types', 'female' ] );
+		} );
+
+		it( 'removes what is ticked, with the install record', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+
+			await rowCheckbox( wrapper, 'male (edited)' ).setValue( true );
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			expect( wiki.writes ).toEqual( [
+				`delete subject:${ FEMALE_ID } with its page`,
+				`delete subject:${ MALE_ID } with its page`,
+				'delete schema:Gender Types',
+			] );
+			expect( wiki.records ).toEqual( [] );
+		} );
+
+		it( 'keeps a Subject left unticked, with the Schema it uses', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			expect( wiki.writes ).toEqual( [ `delete subject:${ FEMALE_ID } with its page` ] );
+			expect( [ wiki.subjects.has( MALE_ID ), wiki.schemas.has( 'Gender Types' ), wiki.records ] ).toEqual( [ true, true, [] ] );
+		} );
+
+		it( 'keeps every item, forgetting the bundle, when nothing is ticked', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+
+			await rowCheckbox( wrapper, 'Gender Types' ).setValue( false );
+			await rowCheckbox( wrapper, 'female' ).setValue( false );
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			expect( [ wiki.writes, wiki.subjects.size, wiki.records ] ).toEqual( [ [], 2, [] ] );
+		} );
+
+		it( 'says what it removed, and what it kept and why', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			expect( wrapper.find( '.ext-neowiki-install-results' ).text() ).toContain( 'neowiki-bundle-uninstalledVocabularies: neowiki-bundle-count-removed1' );
+			expect( wrapper.find( '.ext-neowiki-install-results__reason' ).text() ).toBe( 'neowiki-bundle-result-keptneowiki-bundle-remove-blocked-used' );
+		} );
+
+		it( 'says it removed nothing when nothing was ticked', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+			await rowCheckbox( wrapper, 'Gender Types' ).setValue( false );
+			await rowCheckbox( wrapper, 'female' ).setValue( false );
+
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			expect( wrapper.find( '.ext-neowiki-install-results' ).text() ).toBe( 'neowiki-bundle-uninstalledVocabularies: neowiki-bundle-count-nothing-removed' );
+		} );
+
+		it( 'lists what goes, unchanged since the bundle created it, without a status', async () => {
+			const wrapper = await mountPage();
+
+			await chooseUninstall( wrapper );
+
+			expect( itemRow( wrapper, 'female' ).find( '.ext-neowiki-item-list__state' ).text() ).toBe( '' );
+		} );
+
+		it( 'marks what this wiki changed since the bundle created it', async () => {
+			const wrapper = await mountPage();
+
+			await chooseUninstall( wrapper );
+
+			expect( itemRow( wrapper, 'male (edited)' ).find( '.ext-neowiki-item-list__state' ).text() ).toBe( 'neowiki-bundle-state-changed' );
+		} );
+
+		it( 'lists apart what stays, and why', async () => {
+			wiki.records = [ found( vocabularies(), MALE_ID ) ];
+			const wrapper = await mountPage();
+
+			await chooseUninstall( wrapper );
+
+			expect( stayRows( wrapper ) ).toEqual( [
+				[ 'Gender Types', 'neowiki-bundle-remove-blocked-used' ],
+				[ 'male (edited)', 'neowiki-bundle-stays-found' ],
+			] );
+		} );
+
+		it( 'lists the installed bundles anew once one was uninstalled from among them', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			await click( wrapper, 'neowiki-bundle-back' );
+
+			expect( bundleRows( wrapper ) ).toEqual( [] );
+		} );
+
+		it( 'returns to the data model once a bundle was uninstalled from its page', async () => {
+			vi.stubGlobal( 'location', { href: '' } );
+			const wrapper = await mountPage( true, 'bundle', 'Vocabularies' );
+			await chooseUninstall( wrapper );
+			await click( wrapper, 'neowiki-bundle-uninstall-button' );
+
+			await click( wrapper, 'neowiki-bundle-back' );
+
+			expect( location.href ).toBe( '/wiki/Special:DataModel' );
+		} );
+
+		it( 'removes nothing when cancelled', async () => {
+			const wrapper = await mountPage();
+			await chooseUninstall( wrapper );
+
+			await click( wrapper, 'cancel' );
+
+			expect( [ wiki.writes, bundleRows( wrapper ).length ] ).toEqual( [ [], 1 ] );
+		} );
+
 	} );
 
 } );

@@ -1,8 +1,6 @@
 <template>
-	<fieldset
-		class="ext-neowiki-item-choice"
-		:disabled="disabled"
-	>
+	<!-- Disabled with the fieldset it is in. -->
+	<fieldset class="ext-neowiki-item-choice">
 		<legend class="ext-neowiki-item-choice__legend">
 			<!-- What the choice is about. -->
 			<slot />
@@ -54,7 +52,6 @@ defineProps<{
 	chosen: boolean | null;
 	/** Of the radio group, unique on the page. */
 	name: string;
-	disabled: boolean;
 }>();
 
 const emit = defineEmits<{

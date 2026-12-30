@@ -106,7 +106,7 @@ Installing writes the page `MediaWiki:NeoWiki/Model bundles/<name>.json`:
         { "type": "schema", "key": "Gender Types", "item": { "description": "", "propertyDefinitions": { ... } } },
         {
             "type": "subject", "key": "sF1gXfWLuUzeLK6", "hash": "1c2ba782c97901",
-            "label": "female", "schema": "Gender Types"
+            "label": "female", "schema": "Gender Types", "created": true
         }
     ],
     "declined": [ { "type": "subject", "key": "sKP0f3dGqNoAcVJ" } ]
@@ -114,12 +114,13 @@ Installing writes the page `MediaWiki:NeoWiki/Model bundles/<name>.json`:
 ```
 
 `source` is the URL the bundle was read from, or `file`. Each item has a `type` (`schema`, `layout`, `mapping` or
-`subject`) and a `key` (a name or a Subject ID). A Schema, Layout or Mapping holds the bundle's version of it as
-`item`, in canonical form. A Subject holds a `hash` of the bundle's version, plus its `schema` and any `label`, which
-name it once the wiki has deleted it. The record lists each item of the file that the wiki has, written or left as it
-was, and each one the wiki deleted after an earlier version installed it. An item in conflict keeps the version
-recorded before, if it had one. `declined` lists the items of the file that the wiki does not have because an install
-or update left them out.
+`subject`) and a `key` (a name or a Subject ID). A Schema, Layout or Mapping holds the bundle's version of it as `item`,
+in canonical form. A Subject holds a `hash` of the bundle's version, plus its `schema` and any `label`, which name it
+once the wiki has deleted it. `created` is `true` on an item the bundle created on the wiki, which uninstalling may
+delete; the wiki had the others before. The record lists each item of the file that the wiki has, written or left as it
+was, and each one the wiki deleted after an earlier version installed it. An item in conflict keeps the version recorded
+before, if it had one. `declined` lists the items of the file that the wiki does not have because an install or update
+left them out.
 
 An [update](../guide/share-a-data-model.md#update-a-bundle) compares each item with its version in the record, which
 then holds the new version. An item whose write failed keeps its previous version, and what the new version no longer
