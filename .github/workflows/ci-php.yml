@@ -162,7 +162,7 @@ jobs:
       - name: Start QLever
         run: |
           docker run -d --name test_qlever -p 7019:7019 -e QLEVER_ACCESS_TOKEN=neowiki_test_token \
-            --entrypoint /bin/bash docker.io/adfreiburg/qlever@sha256:1a929e74009131f03dae701415d6c2c4c58b560453252d4499c7e8b9807a57d5 -lc '
+            --entrypoint /bin/bash docker.io/adfreiburg/qlever@sha256:7d085a3e269664eaf5d123d59c1a7f88e0f34199d88b54b9e9a6f0335bdfb349 -lc '
               set -e
               cd /tmp
               : > data.nt
