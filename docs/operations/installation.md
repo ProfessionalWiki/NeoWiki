@@ -83,11 +83,11 @@ Run this from the MediaWiki root. If your wiki has no `composer.local.json` yet,
 `cp composer.local.json-sample composer.local.json`.
 
 ```sh
-COMPOSER=composer.local.json composer require --no-update --no-plugins neowiki/neowiki:^0.1
+COMPOSER=composer.local.json composer require --no-update --no-plugins neowiki/neowiki:^0.2
 composer update --no-dev -o
 ```
 
-This installs the newest 0.1 release at `extensions/NeoWiki/`.
+This installs the newest 0.2 release at `extensions/NeoWiki/`.
 
 #### If your wiki runs Wikibase
 
