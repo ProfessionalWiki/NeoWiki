@@ -82,3 +82,5 @@ For the people who operate the server.
 * [Performance](operations/performance.md) — measured write throughput
 * [Restricted content](operations/restricted-content.md) — wikis where some content is readable only by certain
   users or groups
+* [Several wikis on one graph](operations/several-wikis-one-graph.md) — running a wiki farm on one shared graph
+  store

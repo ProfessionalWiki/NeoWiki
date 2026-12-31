@@ -27,9 +27,8 @@ Every page is projected as a `:Page` node when it is saved and by
 [`RebuildGraphDatabases.php`](../operations/maintenance.md#rebuilding-the-graph), whether or not it holds Subjects. A
 failed projection leaves the page with no node, or with one holding an earlier revision's data.
 
-A shared graph can hold pages from multiple wikis (a wiki farm), and MediaWiki page ids are unique only within a wiki,
-so a page is identified by the `(wiki_id, id)` pair, not `id` alone ([ADR 22](../adr/022-multi-wiki-node-identity.md)).
-A single-wiki install has just one `wiki_id`.
+A graph shared by several wikis holds each wiki's pages side by side; see
+[Several wikis on one graph](#several-wikis-on-one-graph).
 
 | Property | Neo4j Type | Description |
 |----------|------------|-------------|
@@ -42,10 +41,6 @@ A single-wiki install has just one `wiki_id`.
 | `lastUpdated` | datetime | When the page was last modified |
 | `lastEditor` | string | Username of the last editor, empty where the wiki hides it |
 | `categories` | string[] | MediaWiki categories the page belongs to |
-
-Built-in namespaces have the same ID on every wiki, so `namespaceId` filters consistently across a shared graph.
-Custom namespaces (`$wgExtraNamespaces`) get per-wiki IDs whose meaning can differ between wikis; pair `namespaceId`
-with `wiki_id` to filter those unambiguously.
 
 ## Subject Nodes
 
@@ -157,6 +152,41 @@ When a Subject is removed while other Subjects still reference it, its node is k
 [stub](#stub-subject-nodes) for as long as those references last.
 
 Relation edges to Subjects from another Source ([ADR 23](../adr/023-subject-sources.md)) are not projected yet.
+
+## Several wikis on one graph
+
+A shared graph can hold the pages and Subjects of several wikis, as in a wiki farm; running one is covered in
+[Several wikis on one graph](../operations/several-wikis-one-graph.md). A single-wiki install has just one
+`wiki_id`.
+
+Page ids and Subject ids are unique only within a wiki — a copied or imported wiki brings the same ids along — so
+a node is identified by the `(wiki_id, id)` pair, not `id` alone
+([ADR 22](../adr/022-multi-wiki-node-identity.md)). A match on `id` alone can return one node per wiki. Limit a
+query to one wiki through `wiki_id` on every node it matches:
+
+```cypher
+MATCH (p:Page {wiki_id: 'wiki_a'})-[:HasSubject]->(s:Subject {wiki_id: 'wiki_a'})
+RETURN p.name, s.id
+```
+
+Omit `wiki_id` to query across wikis, and return or group by it to tell the rows apart.
+
+Relationships stay within a wiki: a `HasSubject` edge connects a page to its own Subjects, and a typed Relation
+connects Subjects of the same wiki, so both ends of every relationship share a `wiki_id` and no traversal crosses
+from one wiki to another. A Relation naming a Subject id that only another wiki holds connects to a
+[stub](#stub-subject-nodes) in its own wiki, not to that wiki's Subject. Combining wikis in one result is a
+matter of matching each wiki's nodes and joining on values, not of following edges between them.
+
+Names are per wiki too. Each wiki edits its own Schemas, so the same Schema label or Property Name on two wikis
+can stand for different definitions; a query across wikis that matches `:Person` alone mixes both. Pair the label
+with `wiki_id`, or match each wiki separately, where the definitions differ.
+
+Built-in namespaces have the same ID on every wiki, so `namespaceId` filters consistently across a shared graph.
+Custom namespaces (`$wgExtraNamespaces`) get per-wiki IDs whose meaning can differ between wikis; pair
+`namespaceId` with `wiki_id` to filter those unambiguously.
+
+`wiki_id` scopes a query; it does not restrict who may read. A query that omits it reaches every wiki in the
+graph, whoever runs it and whichever wiki it runs on.
 
 ## Constraints and indexes
 
