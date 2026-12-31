@@ -6,93 +6,71 @@ To move an install to a newer version, see [Upgrading](https://neowiki.ai/docs/o
 
 ### Highlights
 
-* Labels per language for Schemas and properties
-* Redesigned Schema and Layout editors, with live previews
-* Edit conflict handling for Subjects
-* Controlled Subjects, which only some users can change
-* More flexible dates: just a year or a year and month, and optional EDTF dates
-  ([turn it on](https://neowiki.ai/docs/operations/installation#optional-property-types))
-* RDFS export of Schemas
-* Much less JavaScript on every page
-* Experimental: Model Bundles, to share data models between wikis
-  ([turn it on](https://neowiki.ai/docs/operations/installation#_2-load-the-extension),
-  [guide](https://neowiki.ai/docs/guide/share-a-data-model),
-  [give feedback](https://github.com/ProfessionalWiki/NeoWiki/issues))
+* Multilingual labels for Schemas and properties
+* Redesigned Schema and Layout editors, with a live preview of the Layout
+* Simultaneous edits to a Subject no longer overwrite each other
+* [Controlled Subjects](https://neowiki.ai/docs/operations/installation#user-rights), for controlled vocabularies: by
+  default, only administrators can change them
+* Dates can be just a year, or a year and month, where the Schema allows it
+* Faster page loads, with far less JavaScript
+* [RDFS export](https://neowiki.ai/docs/api/rdf-export#schemas-as-rdfs) of Schemas
+* Experimental: Model Bundles, to [share Data Models](https://neowiki.ai/docs/guide/share-a-data-model) between wikis
+  ([turn them on](https://neowiki.ai/docs/operations/installation#_2-load-the-extension))
+* Experimental: EDTF dates, such as "circa 1850" (by Lukas Günther;
+  [turn them on](https://neowiki.ai/docs/operations/installation#optional-property-types))
 
-Try them at [neowiki.dev](https://neowiki.dev).
+Try NeoWiki at [neowiki.dev](https://neowiki.dev). If you turn on an experimental feature,
+[tell us](https://github.com/ProfessionalWiki/NeoWiki/issues) how it goes.
 
 ### Upgrading to 0.2.0
 
-After the [usual steps](https://neowiki.ai/docs/operations/upgrading), including the graph database rebuild:
+Besides the [usual steps](https://neowiki.ai/docs/operations/upgrading), including the graph rebuild, check which of
+these apply to you:
 
-* Run `php maintenance/run.php refreshLinks` once.
-* Add the Schema to property IRIs in your SPARQL queries: `…/prop/Birth_date` is now `…/prop/Person/Birth_date`. In the
-  Docker demo, `make import-demo-data` updates the demo's queries and overwrites your edits to the demo pages.
+* If you use your wiki's RDF, such as in SPARQL queries, add the Schema to property IRIs: `…/prop/Birth_date` is now
+  `…/prop/Person/Birth_date`.
+* If you run the Docker demo,
+  [refresh its content](https://neowiki.ai/docs/operations/upgrading#optional-refresh-the-demo-content): its queries
+  use the old IRIs.
+* If scripts change Subjects through the REST API, have them send
+  [`baseRevisionId`](https://neowiki.ai/docs/api/subject-format#edit-conflicts), which is now required.
+* If you use the [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server), update it to 0.22.0
+  or later.
+* If another extension uses NeoWiki's [JavaScript API](https://neowiki.ai/docs/extending/javascript), make sure it
+  supports 0.2.0: the API is smaller, and saving a Subject works differently.
+* If you use CirrusSearch, or Lua modules that call `nw.getSchema`, run `php maintenance/run.php refreshLinks` once.
+  Both now pick up Schema edits, and the run covers pages saved before the upgrade.
 * If several wikis share a Neo4j graph, upgrade and rebuild all of them. Until then, Subjects can be missing or mixed
   up in the graph. Relations to another wiki's Subjects no longer connect in the graph, even after the rebuild.
-* If a Mapping's name contains `/`, `#` or `?`, drop its old graph from your SPARQL store after the rebuild.
 
-### Full changelog
+Your users will notice:
 
-#### Changed
-
-* Edits that add validation errors are now blocked; set `$wgNeoWikiEnforceValidation` to `false` to allow them
-* Property IRIs in RDF include the Schema
-* Dates show in MediaWiki's date format
+* Edits that add validation errors (not warnings) are now blocked, also through the REST API; set
+  `$wgNeoWikiEnforceValidation` to `false` to allow them
 * Property names are locked in the Schema editor once Subjects use the Schema; administrators can still rename them
-* Wikis that share a Neo4j graph each have their own node for a Subject
-* Schemas with invalid values can no longer be saved
+* Dates show in MediaWiki's date format, which
+  [you can choose](https://neowiki.ai/docs/operations/installation#date-format)
 
-#### Added
+### Also new
 
-* Labels per language for Schemas and properties, also found by the Schema search
-* Edit conflict handling for Subjects
-* Live previews in the Schema and Layout editors
-* Display settings per Layout, such as a number's precision
-* Undo for removed properties in the Schema editor
-* Controlled Subjects, which only users with the `neowiki-controlled-subject-edit` right can change
-* Dates of just a year, or a year and month
-* Initial values for new Subjects
-* `$wgNeoWikiInitialConstraintSeverity`, the default severity of new Constraints
-* `{{#subject_label}}` parser function
-* RDFS export of Schemas
-* EDTF dates, off by default
-* Model Bundles, experimental and off by default
+* New Subjects start with the initial values set in their Schema
+* The Layout editor can set a property's Display Attributes, such as a number's precision
+* [`{{#subject_label}}`](https://neowiki.ai/docs/authoring/parser-functions#subject-label) shows a Subject's label in
+  wikitext
+* `$wgNeoWikiInitialConstraintSeverity` sets whether new Constraints block edits or only warn
+* The Date field accepts written dates, such as "15 June 1984"
+* Lists in the editors can be reordered by drag and drop, menu or keyboard
+* On subject-first wikis, history and other action pages show the Subject's label instead of its ID
 
-#### Improved
+### Fixed
 
-* The Date field accepts written dates, such as "June 1984"
-* Lists can be reordered by drag and drop, menu or keyboard
-* More consistent keyboard navigation in the editors
-* Clearer Property Type icons, and a better ordered Type selector
-* The Schema editor marks the properties that have an error
-* The Subject editor disables Save while the edit cannot be saved
-* History and other action pages show the Subject's label instead of its ID
-* The Docker stack's `server` profile sends pages compressed
-
-#### Fixed
-
-* Schema edits reach the pages, Lua modules and search results that use the Schema
-* NeoWiki's interface no longer stays blank on pages that load slowly
-* URLs with `|`, an international domain name or an IPv6 address are accepted
-* Invalid IRIs in URL values no longer keep a page out of Oxigraph
+* Saving a Subject no longer alters untouched Date & Time values
+* NeoWiki's interface no longer stays blank on slow connections
 * Values can be fixed after their property's type changes
 * An optional Select value can be cleared
-* Saving a Subject no longer alters untouched Date & Time values
-* "Recently edited subjects" no longer lists a Subject more than once
-* Special:Layouts and Special:Mappings report loading errors
-* Edit controls no longer go missing for logged-out visitors behind a CDN or file cache
-* Invalid NeoWiki settings are refused on MediaWiki 1.47 too
-
-#### Security
-
-* Reading a Subject at an old revision no longer reaches hidden revisions of other pages
-
-#### For developers
-
-* Breaking: REST writes that change a Subject need `baseRevisionId`
-* Breaking: smaller [JavaScript API](https://neowiki.ai/docs/extending/javascript) for extensions
-* Extensions can declare the type and label of their Page Properties
+* URLs with `|`, an international domain name or an IPv6 address are accepted
+* URLs with characters such as `[` no longer stop their page from updating in Oxigraph
+* On wikis behind a CDN or file cache, edit controls no longer go missing for logged-out visitors
 
 ## NeoWiki 0.1.1
 
