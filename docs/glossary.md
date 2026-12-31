@@ -251,8 +251,7 @@ admin chooses to replace it. See [Share a Data Model](guide/share-a-data-model.m
 
 ### Catalog
 
-A published list of Model Bundles a wiki can install, each entry a model or a destination
-([Catalogs](api/model-bundles.md#catalogs)).
+A published list of Model Bundles a wiki can install ([Catalogs](api/model-bundles.md#catalogs)).
 
 ## Extending
 
