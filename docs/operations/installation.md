@@ -269,6 +269,13 @@ Both, and every experimental feature that later versions add, as on a demo wiki:
 $wgNeoWikiEnableExperimentalFeatures = true;
 ```
 
+Both, and [subject-first](#choosing-page-first-or-subject-first) mode, on a wiki of the
+[ECHOLOT](https://echolot-eccch.eu/) project:
+
+```php
+$wgNeoWikiIsEcholotWiki = true;
+```
+
 In 0.2.0, no setting turns on Model Bundles. Load it as an extension instead, which later versions accept too:
 
 ```php

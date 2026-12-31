@@ -301,6 +301,10 @@
 			"description": "Optional Property Types this wiki has, by name; $wgNeoWikiEnableExperimentalFeatures adds the experimental ones. See https://neowiki.ai/docs/operations/installation#optional-features",
 			"value": []
 		},
+		"NeoWikiIsEcholotWiki": {
+			"description": "Whether this is a wiki of the ECHOLOT project. When true, it has what those wikis use: EDTF date, Model Bundles and subject-first mode. See https://neowiki.ai/docs/operations/installation#optional-features",
+			"value": false
+		},
 		"NeoWikiEnforceValidation": {
 			"description": "Whether write endpoints reject edits that introduce new error-severity violations. Warnings never block.",
 			"value": true
