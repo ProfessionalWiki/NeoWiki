@@ -30,7 +30,10 @@ class OnExtensionRegistrationTest extends TestCase {
 		'wgExtensionAssetsPath',
 		'wgCirrusSearchWeights',
 		'wgNamespacesToBeSearchedDefault',
+		'wgNeoWikiIsEcholotWiki',
+		'wgNeoWikiEnabledPropertyTypes',
 		'wgNeoWikiEnableModelBundles',
+		'wgNeoWikiSubjectFirst',
 	];
 
 	/**
@@ -250,6 +253,34 @@ class OnExtensionRegistrationTest extends TestCase {
 		call_user_func( $extension['callback'] );
 
 		$this->assertTrue( $GLOBALS['wgNeoWikiEnableModelBundles'] );
+	}
+
+	public function testAnEcholotWikiHasEdtfDatesModelBundlesAndSubjectFirstMode(): void {
+		$this->givenEverythingEcholotUsesIsOff();
+		$GLOBALS['wgNeoWikiIsEcholotWiki'] = true;
+
+		NeoWikiExtension::onExtensionRegistration();
+
+		$this->assertSame( [ 'edtf' ], $GLOBALS['wgNeoWikiEnabledPropertyTypes'] );
+		$this->assertTrue( $GLOBALS['wgNeoWikiEnableModelBundles'] );
+		$this->assertTrue( $GLOBALS['wgNeoWikiSubjectFirst'] );
+	}
+
+	private function givenEverythingEcholotUsesIsOff(): void {
+		$GLOBALS['wgNeoWikiEnabledPropertyTypes'] = [];
+		$GLOBALS['wgNeoWikiEnableModelBundles'] = false;
+		$GLOBALS['wgNeoWikiSubjectFirst'] = false;
+	}
+
+	public function testOtherWikisKeepTheirSettings(): void {
+		$this->givenEverythingEcholotUsesIsOff();
+		$GLOBALS['wgNeoWikiIsEcholotWiki'] = false;
+
+		NeoWikiExtension::onExtensionRegistration();
+
+		$this->assertSame( [], $GLOBALS['wgNeoWikiEnabledPropertyTypes'] );
+		$this->assertFalse( $GLOBALS['wgNeoWikiEnableModelBundles'] );
+		$this->assertFalse( $GLOBALS['wgNeoWikiSubjectFirst'] );
 	}
 
 	private function fileBehind( string $url ): string {

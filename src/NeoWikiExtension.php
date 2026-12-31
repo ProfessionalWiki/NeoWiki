@@ -377,6 +377,7 @@ class NeoWikiExtension {
 		self::registerPoweredByBadge();
 		self::registerCirrusSearchWeight();
 		self::searchTheSubjectNamespaceByDefault();
+		self::configureEcholotWiki();
 	}
 
 	public static function requireComposerLibraries( string $libraryClass ): void {
@@ -397,6 +398,16 @@ class NeoWikiExtension {
 
 	private static function searchTheSubjectNamespaceByDefault(): void {
 		$GLOBALS['wgNamespacesToBeSearchedDefault'][self::NS_SUBJECT] ??= true;
+	}
+
+	private static function configureEcholotWiki(): void {
+		if ( $GLOBALS['wgNeoWikiIsEcholotWiki'] !== true ) {
+			return;
+		}
+
+		$GLOBALS['wgNeoWikiEnabledPropertyTypes'][] = EdtfType::NAME;
+		$GLOBALS['wgNeoWikiEnableModelBundles'] = true;
+		$GLOBALS['wgNeoWikiSubjectFirst'] = true;
 	}
 
 	/**
