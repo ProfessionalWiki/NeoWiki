@@ -2,6 +2,76 @@
 
 To move an install to a newer version, see [Upgrading](https://neowiki.ai/docs/operations/upgrading).
 
+## NeoWiki 0.2.0
+
+### Highlights
+
+* Multilingual labels for Schemas and properties
+* Redesigned Schema and Layout editors, with a live preview of the Layout
+* Simultaneous edits to a Subject no longer overwrite each other
+* [Controlled Subjects](https://neowiki.ai/docs/operations/installation#user-rights), for controlled vocabularies: by
+  default, only administrators can change them
+* Dates can be just a year, or a year and month, where the Schema allows it
+* Faster page loads, with far less JavaScript
+* [RDFS export](https://neowiki.ai/docs/api/rdf-export#schemas-as-rdfs) of Schemas
+* Experimental: Model Bundles, to [share Data Models](https://neowiki.ai/docs/guide/share-a-data-model) between wikis
+  ([turn them on](https://neowiki.ai/docs/operations/installation#_2-load-the-extension))
+* Experimental: EDTF dates, such as "circa 1850" (by Lukas Günther;
+  [turn them on](https://neowiki.ai/docs/operations/installation#optional-property-types))
+
+Try NeoWiki at [neowiki.dev](https://neowiki.dev). If you turn on an experimental feature,
+[tell us](https://github.com/ProfessionalWiki/NeoWiki/issues) how it goes.
+
+### Upgrading to 0.2.0
+
+Besides the [usual steps](https://neowiki.ai/docs/operations/upgrading), including the graph rebuild, check which of
+these apply to you:
+
+* If you use your wiki's RDF, such as in SPARQL queries, add the Schema to property IRIs: `…/prop/Birth_date` is now
+  `…/prop/Person/Birth_date`.
+* If you run the Docker demo,
+  [refresh its content](https://neowiki.ai/docs/operations/upgrading#optional-refresh-the-demo-content): its queries
+  use the old IRIs.
+* If scripts change Subjects through the REST API, have them send
+  [`baseRevisionId`](https://neowiki.ai/docs/api/subject-format#edit-conflicts), which is now required.
+* If you use the [MediaWiki MCP Server](https://github.com/ProfessionalWiki/MediaWiki-MCP-Server), update it to 0.22.0
+  or later.
+* If another extension uses NeoWiki's [JavaScript API](https://neowiki.ai/docs/extending/javascript), make sure it
+  supports 0.2.0: the API is smaller, and saving a Subject works differently.
+* If you use CirrusSearch, or Lua modules that call `nw.getSchema`, run `php maintenance/run.php refreshLinks` once.
+  Both now pick up Schema edits, and the run covers pages saved before the upgrade.
+* If several wikis share a Neo4j graph, upgrade and rebuild all of them. Until then, Subjects can be missing or mixed
+  up in the graph. Relations to another wiki's Subjects no longer connect in the graph, even after the rebuild.
+
+Your users will notice:
+
+* Edits that add validation errors (not warnings) are now blocked, also through the REST API; set
+  `$wgNeoWikiEnforceValidation` to `false` to allow them
+* Property names are locked in the Schema editor once Subjects use the Schema; administrators can still rename them
+* Dates show in MediaWiki's date format, which
+  [you can choose](https://neowiki.ai/docs/operations/installation#date-format)
+
+### Also new
+
+* New Subjects start with the initial values set in their Schema
+* The Layout editor can set a property's Display Attributes, such as a number's precision
+* [`{{#subject_label}}`](https://neowiki.ai/docs/authoring/parser-functions#subject-label) shows a Subject's label in
+  wikitext
+* `$wgNeoWikiInitialConstraintSeverity` sets whether new Constraints block edits or only warn
+* The Date field accepts written dates, such as "15 June 1984"
+* Lists in the editors can be reordered by drag and drop, menu or keyboard
+* On subject-first wikis, history and other action pages show the Subject's label instead of its ID
+
+### Fixed
+
+* Saving a Subject no longer alters untouched Date & Time values
+* NeoWiki's interface no longer stays blank on slow connections
+* Values can be fixed after their property's type changes
+* An optional Select value can be cleared
+* URLs with `|`, an international domain name or an IPv6 address are accepted
+* URLs with characters such as `[` no longer stop their page from updating in Oxigraph
+* On wikis behind a CDN or file cache, edit controls no longer go missing for logged-out visitors
+
 ## NeoWiki 0.1.1
 
 * On MediaWiki 1.47, pages that place their Main Subject with `{{#main_subject}}` no longer show it twice
