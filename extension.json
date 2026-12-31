@@ -28,7 +28,8 @@
 
 	"MessagesDirs": {
 		"NeoWiki": [
-			"i18n"
+			"i18n",
+			"i18n/modelBundles"
 		]
 	},
 
@@ -98,7 +99,15 @@
 		"ChangesListSpecialPageStructuredFilters": "ProfessionalWiki\\NeoWiki\\EntryPoints\\NeoWikiHooks::onChangesListSpecialPageStructuredFilters",
 		"MultiContentSave": "ProfessionalWiki\\NeoWiki\\EntryPoints\\ControlledSubjectHooks::onMultiContentSave",
 		"PageDelete": "ProfessionalWiki\\NeoWiki\\EntryPoints\\ControlledSubjectHooks::onPageDelete",
-		"PageUndelete": "ProfessionalWiki\\NeoWiki\\EntryPoints\\ControlledSubjectHooks::onPageUndelete"
+		"PageUndelete": "ProfessionalWiki\\NeoWiki\\EntryPoints\\ControlledSubjectHooks::onPageUndelete",
+
+		"NeoWikiGetFrontendModules": "ModelBundlesNoticeHook"
+	},
+
+	"HookHandlers": {
+		"ModelBundlesNoticeHook": {
+			"class": "ProfessionalWiki\\NeoWiki\\ModelBundles\\ModelBundlesNoticeHook"
+		}
 	},
 
 	"JobClasses": {
@@ -243,11 +252,28 @@
 		"GraphStores": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialGraphStores",
 		"CreateSubject": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialCreateSubject",
 		"Subject": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialSubject",
-		"NeoWiki": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialNeoWiki"
+		"NeoWiki": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialNeoWiki",
+		"DataModel": "ProfessionalWiki\\NeoWiki\\ModelBundles\\SpecialDataModel"
 	},
 
 	"Actions": {
 		"subjects": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Actions\\SubjectsAction"
+	},
+
+	"attributes": {
+		"NeoWiki": {
+			"OverviewLinks": [
+				{
+					"page": "Special:DataModel",
+					"label": "neowiki-special-datamodel",
+					"description": "neowiki-overview-datamodel-description",
+					"rights": [
+						"editsitejson",
+						"editinterface"
+					]
+				}
+			]
+		}
 	},
 
 	"config": {
@@ -264,11 +290,15 @@
 			"value": true
 		},
 		"NeoWikiEnableExperimentalFeatures": {
-			"description": "Whether this wiki has NeoWiki's experimental features, experimental Property Types included. See https://neowiki.ai/docs/operations/installation#optional-property-types",
+			"description": "Whether this wiki has NeoWiki's experimental features, Model Bundles and experimental Property Types included. See https://neowiki.ai/docs/operations/installation#optional-features",
+			"value": false
+		},
+		"NeoWikiEnableModelBundles": {
+			"description": "Whether this wiki has Model Bundles, which installs, updates and exports Data Models on Special:DataModel; $wgNeoWikiEnableExperimentalFeatures turns it on too. See https://neowiki.ai/docs/operations/installation#optional-features",
 			"value": false
 		},
 		"NeoWikiEnabledPropertyTypes": {
-			"description": "Optional Property Types this wiki has, by name; $wgNeoWikiEnableExperimentalFeatures adds the experimental ones. See https://neowiki.ai/docs/operations/installation#optional-property-types",
+			"description": "Optional Property Types this wiki has, by name; $wgNeoWikiEnableExperimentalFeatures adds the experimental ones. See https://neowiki.ai/docs/operations/installation#optional-features",
 			"value": []
 		},
 		"NeoWikiEnforceValidation": {
@@ -324,6 +354,14 @@
 		},
 		"NeoWikiSparqlStores": {
 			"description": "SPARQL 1.1 graph stores to keep in sync with page changes and to query, in addition to any Neo4j backend. A list of objects, each with: 'updateUrl' (required, the store's SPARQL 1.1 Update endpoint, e.g. a QLever instance); 'queryUrl' (optional, the store's SPARQL 1.1 Query endpoint the read surfaces use; defaults to 'updateUrl', which is correct for QLever where the two are the same); 'accessToken' (optional, sent as an HTTP Bearer token on both update and query requests, e.g. for a QLever access token or a read-protected endpoint); 'updateTimeoutSeconds' (optional, how long one page's update may take before it counts as failed; 10 by default); 'projection' (optional, the RDF vocabulary written to the store: 'native' by default, or any configured Mapping target); and 'name' (optional, what to call this store when rebuilding it, defaulting to the projection, and unique across entries). The query surfaces (the {{#sparql_raw}} parser function, nw.sparqlQuery() in Lua, and POST /neowiki/v0/query/sparql) target the first configured store. Works with QLever and any SPARQL 1.1 store. Empty by default.",
+			"value": []
+		},
+		"NeoWikiModelBundleCatalogs": {
+			"description": "The URLs of the catalogs of model bundles that Special:DataModel installs from. The browser reads them, so their servers have to let other websites read them (CORS). See https://neowiki.ai/docs/api/model-bundles#catalogs",
+			"value": []
+		},
+		"NeoWikiModelBundlePreselection": {
+			"description": "The names of the catalog entries that the data model setup selects by default.",
 			"value": []
 		}
 	},
@@ -1234,6 +1272,244 @@
 				"neowiki-overview-first-steps"
 			],
 			"group": "ext.neowiki"
+		},
+		"ext.neowiki.modelBundles": {
+			"dependencies": [
+				"ext.neowiki.pages",
+				"vue",
+				"pinia",
+				"mediawiki.api",
+				"mediawiki.util",
+				"mediawiki.storage"
+			],
+			"packageFiles": [
+				"resources/ext.neowiki/dist/ext.neowiki.modelBundles.js"
+			],
+			"styles": [
+				"resources/ext.neowiki/dist/ext.neowiki.modelBundles.css"
+			],
+			"messages": [
+				"neowiki-bundle-file-not-json",
+				"neowiki-bundle-file-empty",
+				"neowiki-bundle-file-section-not-object",
+				"neowiki-bundle-file-invalid-metadata",
+				"neowiki-bundle-file-duplicate",
+				"neowiki-bundle-file-schema-no-property-definitions",
+				"neowiki-bundle-file-invalid-schema",
+				"neowiki-bundle-file-invalid-layout",
+				"neowiki-bundle-file-layout-fields",
+				"neowiki-bundle-file-invalid-mapping",
+				"neowiki-bundle-file-invalid-subject",
+				"neowiki-bundle-install-title",
+				"neowiki-bundle-update-title",
+				"neowiki-bundle-export-title",
+				"neowiki-bundle-source-file",
+				"neowiki-bundle-source-file-button",
+				"neowiki-bundle-source-url",
+				"neowiki-bundle-source-url-button",
+				"neowiki-bundle-catalog-installed",
+				"neowiki-bundle-tab-installed",
+				"neowiki-bundle-tab-browse",
+				"neowiki-bundle-updates-heading",
+				"neowiki-bundle-installed-heading",
+				"neowiki-bundle-none-installed",
+				"neowiki-bundle-none-installed-description",
+				"neowiki-bundle-browse-button",
+				"neowiki-bundle-unowned-heading",
+				"neowiki-bundle-unowned",
+				"neowiki-bundle-count-schemas",
+				"neowiki-bundle-count-layouts",
+				"neowiki-bundle-count-mappings",
+				"neowiki-bundle-unowned-show",
+				"neowiki-bundle-unowned-hide",
+				"neowiki-bundle-row-version-update",
+				"neowiki-bundle-find",
+				"neowiki-bundle-find-none",
+				"neowiki-bundle-also-installs",
+				"neowiki-bundle-catalog-install",
+				"neowiki-bundle-catalog-unreachable",
+				"neowiki-bundle-catalog-http",
+				"neowiki-bundle-catalog-invalid",
+				"neowiki-bundle-catalog-empty",
+				"neowiki-bundle-catalog-empty-description",
+				"neowiki-bundle-catalog-retry",
+				"neowiki-bundle-catalog-missing-requirement",
+				"neowiki-bundle-catalog-wrong-file",
+				"neowiki-bundle-setup-title",
+				"neowiki-bundle-setup-steps",
+				"neowiki-bundle-setup-card-description",
+				"neowiki-bundle-setup-empty-state",
+				"neowiki-bundle-setup-settings",
+				"neowiki-bundle-setup-settings-intro",
+				"neowiki-bundle-setup-settings-read-only",
+				"neowiki-bundle-setup-page-first-help",
+				"neowiki-bundle-setup-subject-first-help",
+				"neowiki-bundle-setup-settings-summary",
+				"neowiki-bundle-setup-model",
+				"neowiki-bundle-setup-empty",
+				"neowiki-bundle-setup-empty-description",
+				"neowiki-bundle-setup-recommended",
+				"neowiki-bundle-setup-no-catalog-read",
+				"neowiki-bundle-setup-destinations",
+				"neowiki-bundle-setup-review",
+				"neowiki-bundle-setup-done",
+				"neowiki-bundle-setup-installed",
+				"neowiki-bundle-setup-review-heading",
+				"neowiki-bundle-setup-change",
+				"neowiki-bundle-setup-change-label",
+				"neowiki-bundle-choose-items",
+				"neowiki-bundle-setup-create-subject",
+				"neowiki-bundle-setup-create-schema",
+				"neowiki-bundle-setup-open-data-model",
+				"neowiki-bundle-setup-nothing-installed",
+				"neowiki-bundle-setup-continue",
+				"neowiki-bundle-setup-back",
+				"neowiki-bundle-setup-finish",
+				"neowiki-bundle-setup-review-settings",
+				"neowiki-bundle-setup-step-model",
+				"neowiki-bundle-setup-step-destinations",
+				"neowiki-bundle-updates-available",
+				"neowiki-bundle-url-not-web",
+				"neowiki-bundle-url-unreachable",
+				"neowiki-bundle-url-failed",
+				"neowiki-bundle-other-bundle",
+				"neowiki-bundle-name",
+				"neowiki-bundle-name-help",
+				"neowiki-bundle-name-unusable",
+				"neowiki-bundle-version",
+				"neowiki-bundle-required-by",
+				"neowiki-bundle-comparing",
+				"neowiki-bundle-progress",
+				"neowiki-bundle-install-button",
+				"neowiki-bundle-update-button",
+				"neowiki-bundle-choice-here",
+				"neowiki-bundle-choice-version",
+				"neowiki-bundle-choice-bundle",
+				"neowiki-bundle-choice-keep",
+				"neowiki-bundle-choice-replace",
+				"neowiki-bundle-choice-own",
+				"neowiki-bundle-choice-own-note",
+				"neowiki-bundle-choice-remove",
+				"neowiki-bundle-choice-remove-note",
+				"neowiki-bundle-choice-keep-deleted",
+				"neowiki-bundle-choice-restore",
+				"neowiki-bundle-choice-leave-out",
+				"neowiki-bundle-choice-install",
+				"neowiki-bundle-choose-all",
+				"neowiki-bundle-to-choose",
+				"neowiki-bundle-back",
+				"neowiki-bundle-type-schema",
+				"neowiki-bundle-type-layout",
+				"neowiki-bundle-type-mapping",
+				"neowiki-bundle-type-subject",
+				"neowiki-bundle-preview-all",
+				"neowiki-bundle-preview-show-changes",
+				"neowiki-bundle-status-declined",
+				"neowiki-bundle-status-differs",
+				"neowiki-bundle-status-changed-both",
+				"neowiki-bundle-status-deleted-here-changed-upstream",
+				"neowiki-bundle-status-removed-upstream",
+				"neowiki-bundle-status-unreadable",
+				"neowiki-bundle-page-title-taken",
+				"neowiki-bundle-conflict-unreadable",
+				"neowiki-bundle-conflict-owned",
+				"neowiki-bundle-conflict-dependence",
+				"neowiki-bundle-conflict-subject-schema",
+				"neowiki-bundle-conflict-id-in-use",
+				"neowiki-bundle-conflict-dependent-schema",
+				"neowiki-bundle-remove-blocked-used",
+				"neowiki-bundle-remove-blocked-referenced",
+				"neowiki-bundle-remove-blocked-pointed-at",
+				"neowiki-bundle-remove-blocked-unreadable",
+				"neowiki-bundle-write-violations",
+				"neowiki-bundle-subject-noun",
+				"neowiki-bundle-installed",
+				"neowiki-bundle-updated",
+				"neowiki-bundle-updated-unversioned",
+				"neowiki-bundle-not-written",
+				"neowiki-bundle-count-created",
+				"neowiki-bundle-count-replaced",
+				"neowiki-bundle-count-removed",
+				"neowiki-bundle-count-nothing",
+				"neowiki-bundle-record-failed",
+				"neowiki-bundle-install-summary",
+				"neowiki-bundle-update-summary",
+				"neowiki-bundle-export-dependent-subjects",
+				"neowiki-bundle-export-subjects",
+				"neowiki-bundle-export-subjects-count",
+				"neowiki-bundle-export-no-subjects",
+				"neowiki-bundle-export-adds-schemas",
+				"neowiki-bundle-export-layouts",
+				"neowiki-bundle-export-kind",
+				"neowiki-bundle-export-kind-bundle",
+				"neowiki-bundle-export-kind-bundle-description",
+				"neowiki-bundle-export-kind-plain",
+				"neowiki-bundle-export-kind-plain-description",
+				"neowiki-bundle-export-version",
+				"neowiki-bundle-export-description",
+				"neowiki-bundle-export-button",
+				"neowiki-bundle-export-unreadable-page",
+				"neowiki-bundle-export-unreadable-subjects",
+				"neowiki-bundle-contents-empty",
+				"neowiki-bundle-install-details",
+				"neowiki-bundle-not-installed",
+				"neowiki-bundle-page-version",
+				"neowiki-bundle-page-version-update",
+				"neowiki-bundle-installed-from",
+				"neowiki-bundle-installed-from-file",
+				"neowiki-bundle-contents",
+				"neowiki-bundle-contents-all",
+				"neowiki-bundle-contents-changed",
+				"neowiki-bundle-more-actions",
+				"neowiki-bundle-update-from-source",
+				"neowiki-bundle-update-from-file",
+				"neowiki-config-setting-subject-first",
+				"neowiki-config-setting-subject-first-page-first",
+				"neowiki-config-setting-subject-first-subject-first",
+				"neowiki-config-setting-data-languages",
+				"neowiki-config-setting-data-languages-help",
+				"neowiki-schema-noun",
+				"neowiki-layout-noun",
+				"neowiki-mapping-noun",
+				"cancel",
+				"colon-separator",
+				"comma-separator",
+				"neowiki-bundle-kind-schema",
+				"neowiki-bundle-kind-layout",
+				"neowiki-bundle-kind-mapping",
+				"neowiki-bundle-kind-subject",
+				"neowiki-bundle-kind-subject-of",
+				"neowiki-bundle-column-name",
+				"neowiki-bundle-column-schema",
+				"neowiki-bundle-column-state",
+				"neowiki-bundle-result-kept",
+				"neowiki-bundle-count-nothing-removed",
+				"neowiki-bundle-progress-uninstall",
+				"neowiki-bundle-state-differs",
+				"neowiki-bundle-stays-heading",
+				"neowiki-bundle-stays-heading-uninstall",
+				"neowiki-bundle-stays-unchanged",
+				"neowiki-bundle-column-kind",
+				"neowiki-bundle-column-why",
+				"neowiki-bundle-state-changed",
+				"neowiki-bundle-state-deleted",
+				"neowiki-bundle-contents-more",
+				"neowiki-bundle-contents-show-all",
+				"neowiki-bundle-update-to-version",
+				"neowiki-bundle-uninstall",
+				"neowiki-bundle-uninstall-title",
+				"neowiki-bundle-uninstall-button",
+				"neowiki-bundle-uninstall-summary",
+				"neowiki-bundle-uninstalled",
+				"neowiki-bundle-not-removed",
+				"neowiki-bundle-uninstall-record-failed",
+				"neowiki-bundle-stays-found",
+				"neowiki-bundle-update-title-version",
+				"neowiki-bundle-decisions-heading",
+				"neowiki-bundle-installs-nothing",
+				"neowiki-bundle-up-to-date",
+				"neowiki-bundle-back-to-bundle"
+			]
 		},
 		"ext.neowiki.styles": {
 			"styles": [

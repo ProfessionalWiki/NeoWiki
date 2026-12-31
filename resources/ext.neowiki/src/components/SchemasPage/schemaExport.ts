@@ -46,7 +46,7 @@ export function parseSchemaExport( text: string ): Schema[] {
 	return entries.map( ( [ name, json ] ) => readSchema( name, json ) );
 }
 
-// What the files of Special:DataModel, from the Model Bundles extension, hold besides Schemas.
+// What the files of Special:DataModel hold besides Schemas.
 const MODEL_BUNDLE_KEYS = [ 'bundle', 'layouts', 'mappings', 'subjects' ];
 
 /**

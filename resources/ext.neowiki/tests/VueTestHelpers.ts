@@ -721,7 +721,7 @@ export interface MwMockOptions {
 	/** The languages mw.language.getData reports names for, keyed by language code. */
 	languageNames?: Record<string, string>;
 	functions?: (
-		'config' | 'message' | 'msg' | 'notify' | 'storage' | 'util' | 'language' | 'loader'
+		'config' | 'message' | 'msg' | 'notify' | 'storage' | 'util' | 'language'
 	)[];
 }
 
@@ -834,10 +834,6 @@ export function setupMwMock(
 				list.join( '' ) :
 				`${ list.slice( 0, -1 ).join( ', ' ) } and ${ list[ list.length - 1 ] }` ),
 			months: ENGLISH_MONTHS,
-		} ),
-		// As on a wiki that registers no module beyond NeoWiki's own, which a spec can change.
-		loader: () => ( {
-			getState: vi.fn( () => null ),
 		} ),
 		util: () => ( {
 			wikiScript: vi.fn( () => '/rest.php' ),

@@ -12,11 +12,13 @@ use SpecialPageTestBase;
  * Listing the special pages builds each of them, and some read the database as they are built.
  *
  * @covers \ProfessionalWiki\NeoWiki\ModelBundles\SpecialDataModel
+ * @covers \ProfessionalWiki\NeoWiki\EntryPoints\NeoWikiHooks::onSpecialPageInitList
  * @group Database
  */
 class SpecialDataModelTest extends SpecialPageTestBase {
 
 	use HelpLinkAssertions;
+	use SwitchesModelBundles;
 
 	private const string BACK_LINK = '/<a [^>]*title="Special:DataModel"[^>]*>\(neowiki-special-datamodel\)<\/a>/';
 
@@ -145,14 +147,22 @@ class SpecialDataModelTest extends SpecialPageTestBase {
 	}
 
 	/**
-	 * Covers what instantiating the class directly cannot: that extension-model-bundles.json registers the page,
-	 * and that it is listed for everyone.
+	 * Covers what instantiating the class directly cannot: that extension.json registers the page, and
+	 * that it is listed for everyone.
 	 */
 	public function testThePageIsRegisteredAndListedForEveryone(): void {
+		$this->setModelBundlesEnabled( true );
+
 		$listed = $this->getServiceContainer()->getSpecialPageFactory()->getListedPages();
 
 		$this->assertArrayHasKey( 'DataModel', $listed );
 		$this->assertFalse( $listed['DataModel']->isRestricted() );
+	}
+
+	public function testTheWikiHasNoSuchPageWhileModelBundlesIsOff(): void {
+		$this->setModelBundlesEnabled( false );
+
+		$this->assertFalse( $this->getServiceContainer()->getSpecialPageFactory()->exists( 'DataModel' ) );
 	}
 
 }

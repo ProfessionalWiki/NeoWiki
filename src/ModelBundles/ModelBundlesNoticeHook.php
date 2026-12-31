@@ -15,7 +15,7 @@ use Wikimedia\Rdbms\LikeValue;
 
 /**
  * To a user who may install model bundles, Special:NeoWiki shows the setup of the data model while it is offered, as a
- * notice of this extension's module, and on the Data model card whether installed bundles have updates. Special:Schemas
+ * notice of Model Bundles' module, and on the Data model card whether installed bundles have updates. Special:Schemas
  * shows the setup while it is offered.
  */
 class ModelBundlesNoticeHook implements NeoWikiGetFrontendModulesHook {
@@ -23,6 +23,10 @@ class ModelBundlesNoticeHook implements NeoWikiGetFrontendModulesHook {
 	public const array INSTALL_RIGHTS = [ 'editsitejson', 'editinterface' ];
 
 	public function onNeoWikiGetFrontendModules( array &$modules, OutputPage $out, Skin $skin ): void {
+		if ( !NeoWikiExtension::getInstance()->isModelBundlesEnabled() ) {
+			return;
+		}
+
 		$title = $out->getTitle();
 
 		if ( $title === null || !$out->getAuthority()->isAllowedAll( ...self::INSTALL_RIGHTS ) ) {

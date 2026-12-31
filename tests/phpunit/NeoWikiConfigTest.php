@@ -146,6 +146,7 @@ class NeoWikiConfigTest extends TestCase {
 			rdfBaseUri: 'https://wiki.example',
 			sparqlStores: $sparqlStores,
 			enabledPropertyTypes: [],
+			enableModelBundles: false,
 		);
 	}
 

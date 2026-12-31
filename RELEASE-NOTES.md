@@ -15,9 +15,9 @@ To move an install to a newer version, see [Upgrading](https://neowiki.ai/docs/o
 * Faster page loads, with far less JavaScript
 * [RDFS export](https://neowiki.ai/docs/api/rdf-export#schemas-as-rdfs) of Schemas
 * Experimental: Model Bundles, to [share Data Models](https://neowiki.ai/docs/guide/share-a-data-model) between wikis
-  ([turn them on](https://neowiki.ai/docs/operations/installation#_2-load-the-extension))
+  ([turn them on](https://neowiki.ai/docs/operations/installation#optional-features))
 * Experimental: EDTF dates, such as "circa 1850" (by Lukas Günther;
-  [turn them on](https://neowiki.ai/docs/operations/installation#optional-property-types))
+  [turn them on](https://neowiki.ai/docs/operations/installation#optional-features))
 
 Try NeoWiki at [neowiki.dev](https://neowiki.dev). If you turn on an experimental feature,
 [tell us](https://github.com/ProfessionalWiki/NeoWiki/issues) how it goes.

@@ -11,10 +11,17 @@ use SpecialPageTestBase;
 /**
  * Special:NeoWiki reads the database to tell whether the wiki has Subjects.
  *
- * @coversNothing The link is data in extension-model-bundles.json.
+ * @covers \ProfessionalWiki\NeoWiki\EntryPoints\SpecialPages\SpecialNeoWiki
  * @group Database
  */
 class DataModelOverviewLinkTest extends SpecialPageTestBase {
+
+	use SwitchesModelBundles;
+
+	protected function setUp(): void {
+		parent::setUp();
+		$this->setModelBundlesEnabled( true );
+	}
 
 	protected function newSpecialPage(): SpecialNeoWiki {
 		return new SpecialNeoWiki();
@@ -26,6 +33,12 @@ class DataModelOverviewLinkTest extends SpecialPageTestBase {
 
 	public function testSpecialNeoWikiLinksNoOtherUserToTheDataModelPage(): void {
 		$this->assertNotContains( 'Special:DataModel', $this->linkedPagesFor( $this->getTestUser()->getUser() ) );
+	}
+
+	public function testSpecialNeoWikiLinksNobodyToTheDataModelPageWhileModelBundlesIsOff(): void {
+		$this->setModelBundlesEnabled( false );
+
+		$this->assertNotContains( 'Special:DataModel', $this->linkedPagesFor( $this->getTestSysop()->getUser() ) );
 	}
 
 	/**

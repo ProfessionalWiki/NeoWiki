@@ -56,7 +56,7 @@ async function onFileChosen( event: Event ): Promise<void> {
 		const text = await file.text();
 		const holdsMore = holdsMoreThanSchemas( text );
 
-		if ( holdsMore && modelBundlesInstalled() ) {
+		if ( holdsMore && modelBundlesEnabled() ) {
 			mw.notify(
 				mw.message( 'neowiki-schemas-import-model-bundle' ),
 				{ type: 'warn', autoHideSeconds: 'long' }
@@ -80,7 +80,7 @@ async function onFileChosen( event: Event ): Promise<void> {
 }
 
 // Model Bundles installs such a file whole, on its Special:DataModel.
-function modelBundlesInstalled(): boolean {
-	return mw.loader.getState( 'ext.neowiki.modelBundles' ) !== null;
+function modelBundlesEnabled(): boolean {
+	return mw.config.get( 'wgNeoWikiModelBundlesEnabled' ) === true;
 }
 </script>

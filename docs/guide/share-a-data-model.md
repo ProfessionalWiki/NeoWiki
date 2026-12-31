@@ -6,10 +6,9 @@ order: 5
 # Share a Data Model
 
 Special:DataModel installs the [Data Model](../glossary.md#data-model) of another wiki from its
-[Model Bundles](../glossary.md#model-bundle), updates it when the bundles change, and exports your own. It comes with
-the Model Bundles extension, which your wiki's administrator
-[loads besides NeoWiki](../operations/installation.md#2-load-the-extension). Installing a bundle takes the
-`editsitejson` and `editinterface` rights besides the rights each write takes, such as
+[Model Bundles](../glossary.md#model-bundle), updates it when the bundles change, and exports your own. Your wiki has
+the page once its administrator [turns on Model Bundles](../operations/installation.md#optional-features). Installing a
+bundle takes the `editsitejson` and `editinterface` rights besides the rights each write takes, such as
 `neowiki-controlled-subject-edit` for [Controlled Subjects](../glossary.md#controlled-subject); uninstalling one also
 takes `delete`. Special:Schemas imports Schemas only, and refers a file that holds more to Special:DataModel.
 

@@ -12,6 +12,7 @@ use ProfessionalWiki\NeoWiki\NeoWikiExtension;
  * @covers \ProfessionalWiki\NeoWiki\NeoWikiExtension::onExtensionRegistration
  * @covers \ProfessionalWiki\NeoWiki\NeoWikiExtension::poweredByBadge
  * @covers \ProfessionalWiki\NeoWiki\NeoWikiExtension::requireComposerLibraries
+ * @covers \ProfessionalWiki\NeoWiki\NeoWikiExtension::turnOnModelBundles
  */
 class OnExtensionRegistrationTest extends TestCase {
 
@@ -29,6 +30,7 @@ class OnExtensionRegistrationTest extends TestCase {
 		'wgExtensionAssetsPath',
 		'wgCirrusSearchWeights',
 		'wgNamespacesToBeSearchedDefault',
+		'wgNeoWikiEnableModelBundles',
 	];
 
 	/**
@@ -239,6 +241,15 @@ class OnExtensionRegistrationTest extends TestCase {
 		NeoWikiExtension::onExtensionRegistration();
 
 		$this->assertFalse( $GLOBALS['wgNamespacesToBeSearchedDefault'][NeoWikiExtension::NS_SUBJECT] );
+	}
+
+	public function testLoadingModelBundlesAsAnExtensionTurnsThemOn(): void {
+		$GLOBALS['wgNeoWikiEnableModelBundles'] = false;
+		$extension = json_decode( (string)file_get_contents( dirname( __DIR__, 2 ) . '/extension-model-bundles.json' ), true );
+
+		call_user_func( $extension['callback'] );
+
+		$this->assertTrue( $GLOBALS['wgNeoWikiEnableModelBundles'] );
 	}
 
 	private function fileBehind( string $url ): string {

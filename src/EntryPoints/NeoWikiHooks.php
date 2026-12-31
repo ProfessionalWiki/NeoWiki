@@ -1160,6 +1160,10 @@ class NeoWikiHooks {
 			unset( $specialPages['NeoJson'] );
 		}
 
+		if ( !NeoWikiExtension::getInstance()->isModelBundlesEnabled() ) {
+			unset( $specialPages['DataModel'] );
+		}
+
 		// Special:SpecialPages lists groups in the order in which each group's first page appears in this
 		// list, and core offers no hook for group order, so NeoWiki's pages are moved to the front.
 		$neoWikiPages = array_filter(

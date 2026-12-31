@@ -117,15 +117,14 @@ Add the following to your `LocalSettings.php`:
 ```php
 wfLoadExtension( 'NeoWiki' );
 
-// Optional and experimental: Model Bundles, to install, update and export Data Models on Special:DataModel.
-wfLoadExtension( 'NeoWikiModelBundles', "$IP/extensions/NeoWiki/extension-model-bundles.json" );
-
 // Recommended soft dependencies, unless your wiki already loads them.
 wfLoadExtension( 'Scribunto' );
 wfLoadExtension( 'WikiEditor' );
 wfLoadExtension( 'CodeEditor' );
 wfLoadExtension( 'ParserFunctions' );
 ```
+
+You turn on Model Bundles and EDTF dates here too: see [Optional features](#optional-features).
 
 ### 3. Run the updater
 
@@ -204,8 +203,9 @@ These are the settings you are most likely to change. For the full list with des
 | `$wgNeoWikiNeo4jInternalReadUrl` | Bolt URL for read and query traffic | _none_ | For Neo4j features |
 | `$wgNeoWikiEnableDevelopmentUI` | Enables development-only UIs | `false` | No |
 | `$wgNeoWikiEnableLua` | Registers the `mw.neowiki` Lua library with Scribunto | `true` | No |
-| `$wgNeoWikiEnableExperimentalFeatures` | Turns on every experimental feature: see [Optional Property Types](#optional-property-types) | `false` | No |
-| `$wgNeoWikiEnabledPropertyTypes` | Optional Property Types to turn on, by name: see [Optional Property Types](#optional-property-types) | `[]` | No |
+| `$wgNeoWikiEnableExperimentalFeatures` | Turns on every experimental feature: see [Optional features](#optional-features) | `false` | No |
+| `$wgNeoWikiEnableModelBundles` | Turns on Model Bundles: see [Optional features](#optional-features) | `false` | No |
+| `$wgNeoWikiEnabledPropertyTypes` | Optional Property Types to turn on, by name: see [Optional features](#optional-features) | `[]` | No |
 | `$wgNeoWikiEnforceValidation` | Rejects writes that introduce new `error`-severity violations | `true` | No |
 | `$wgNeoWikiInitialConstraintSeverity` | Severity the Schema editor gives new Constraints, `"warning"` or `"error"` | `"warning"` | No |
 | `$wgNeoWikiAutoRenderMainSubject` | Automatically renders a page's Main Subject as an infobox, or in full on a subject-first wiki | `true` | No |
@@ -246,20 +246,33 @@ $wgHiddenPrefs[] = 'date';
 
 [Other formats](https://www.mediawiki.org/wiki/Manual:Date_formatting) include `dmy`, `mdy` and `ymd`.
 
-## Optional Property Types
+## Optional features
 
-List the optional [Property Types](../api/schema-format.md#property-types) you want in `$wgNeoWikiEnabledPropertyTypes`,
-as on a wiki that wants only EDTF date:
+These features are off until you turn them on.
+
+[Model Bundles](../guide/share-a-data-model.md) (experimental), to install, update and export Data Models on
+Special:DataModel:
+
+```php
+$wgNeoWikiEnableModelBundles = true;
+```
+
+[EDTF date](../api/schema-format.md#edtf-edtf), an extra Property Type for approximate dates and date ranges:
 
 ```php
 $wgNeoWikiEnabledPropertyTypes = [ 'edtf' ];
 ```
 
-On top of those, `$wgNeoWikiEnableExperimentalFeatures` turns on every experimental feature, experimental Property
-Types included, as on a demo wiki:
+Both, and every experimental feature that later versions add, as on a demo wiki:
 
 ```php
 $wgNeoWikiEnableExperimentalFeatures = true;
+```
+
+In 0.2.0, no setting turns on Model Bundles. Load it as an extension instead, which later versions accept too:
+
+```php
+wfLoadExtension( 'NeoWikiModelBundles', "$IP/extensions/NeoWiki/extension-model-bundles.json" );
 ```
 
 ## Logging
