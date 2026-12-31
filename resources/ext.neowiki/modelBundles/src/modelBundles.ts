@@ -8,7 +8,7 @@ import ModelBundlesNotice from './components/ModelBundlesNotice.vue';
 import { ModelBundleServices } from './ModelBundleServices.ts';
 
 /**
- * The component, in an app of NeoWiki's that does not provide this extension's services.
+ * The component, in an app of NeoWiki's that does not provide Model Bundles' services.
  */
 function withModelBundleServices( component: Component ): Component {
 	return defineComponent( {

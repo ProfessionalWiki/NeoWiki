@@ -12,4 +12,5 @@ $specialPageAliases['en'] = [
 	'CreateSubject' => [ 'CreateSubject', 'NewSubject' ],
 	'Subject' => [ 'Subject' ],
 	'NeoWiki' => [ 'NeoWiki' ],
+	'DataModel' => [ 'DataModel' ],
 ];

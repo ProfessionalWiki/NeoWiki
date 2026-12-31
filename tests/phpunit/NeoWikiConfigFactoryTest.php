@@ -359,6 +359,14 @@ class NeoWikiConfigFactoryTest extends TestCase {
 		$this->assertSame( [ 'edtf' ], $config->enabledPropertyTypes );
 	}
 
+	public function testItsOwnSettingTurnsOnModelBundles(): void {
+		$this->assertTrue( $this->buildConfig( [ 'NeoWikiEnableModelBundles' => true ] )->enableModelBundles );
+	}
+
+	public function testExperimentalFeaturesTurnOnModelBundles(): void {
+		$this->assertTrue( $this->buildConfig( [ 'NeoWikiEnableExperimentalFeatures' => true ] )->enableModelBundles );
+	}
+
 	/**
 	 * @param string[] $listedTypes
 	 */
@@ -395,6 +403,7 @@ class NeoWikiConfigFactoryTest extends TestCase {
 			'NeoWikiNeo4jInternalReadUrl' => null,
 			'NeoWikiEnabledPropertyTypes' => [],
 			'NeoWikiEnableExperimentalFeatures' => false,
+			'NeoWikiEnableModelBundles' => false,
 		] ) );
 	}
 

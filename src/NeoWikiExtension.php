@@ -388,6 +388,13 @@ class NeoWikiExtension {
 		}
 	}
 
+	/**
+	 * For wikis that load extension-model-bundles.json, which is how NeoWiki 0.2.0 had them turn on Model Bundles.
+	 */
+	public static function turnOnModelBundles(): void {
+		$GLOBALS['wgNeoWikiEnableModelBundles'] = true;
+	}
+
 	private static function searchTheSubjectNamespaceByDefault(): void {
 		$GLOBALS['wgNamespacesToBeSearchedDefault'][self::NS_SUBJECT] ??= true;
 	}
@@ -1417,6 +1424,10 @@ class NeoWikiExtension {
 
 	public function isDevelopmentUIEnabled(): bool {
 		return $this->config->enableDevelopmentUIs;
+	}
+
+	public function isModelBundlesEnabled(): bool {
+		return $this->config->enableModelBundles;
 	}
 
 	public function shouldAutoRenderMainSubject(): bool {

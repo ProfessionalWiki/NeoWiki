@@ -4,7 +4,6 @@
 			"Jeroen De Dauw"
 		]
 	},
-	"neowiki-model-bundles-description": "Installs, updates and exports model bundles: files that carry NeoWiki schemas, layouts, mappings and subjects from one wiki to others.",
 	"neowiki-bundle-file-not-json": "The file is not valid JSON.",
 	"neowiki-bundle-file-empty": "The file holds no schemas, layouts, mappings or subjects.",
 	"neowiki-bundle-file-section-not-object": "The \"$1\" entry of the file is not an object.",

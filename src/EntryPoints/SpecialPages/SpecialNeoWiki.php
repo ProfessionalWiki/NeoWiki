@@ -49,8 +49,8 @@ class SpecialNeoWiki extends SpecialPage {
 	}
 
 	/**
-	 * The pages other extensions add to the map, each listed in the NeoWikiOverviewLinks attribute of its
-	 * extension.json with the keys of its label and description messages, and any rights a user needs to get it.
+	 * The pages Model Bundles and other extensions add to the map, each listed in the NeoWikiOverviewLinks attribute of
+	 * an extension.json with the keys of its label and description messages, and any rights a user needs to get it.
 	 *
 	 * @return list<array{page: string, label: string, description: string}>
 	 */
@@ -63,9 +63,13 @@ class SpecialNeoWiki extends SpecialPage {
 			],
 			array_filter(
 				ExtensionRegistry::getInstance()->getAttribute( 'NeoWikiOverviewLinks' ),
-				fn ( array $link ) => $this->mayOpen( $link['rights'] ?? [] )
+				fn ( array $link ) => $this->isTurnedOn( $link['page'] ) && $this->mayOpen( $link['rights'] ?? [] )
 			)
 		) );
+	}
+
+	private function isTurnedOn( string $page ): bool {
+		return $page !== 'Special:DataModel' || NeoWikiExtension::getInstance()->isModelBundlesEnabled();
 	}
 
 	/**

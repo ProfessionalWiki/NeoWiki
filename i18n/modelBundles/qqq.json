@@ -4,7 +4,6 @@
 			"Jeroen De Dauw"
 		]
 	},
-	"neowiki-model-bundles-description": "{{Desc|name=NeoWikiModelBundles|url=https://neowiki.ai/docs/guide/share-a-data-model}}",
 	"neowiki-bundle-file-not-json": "Error shown in the install view on [[Special:DataModel]] when the chosen file is not JSON.",
 	"neowiki-bundle-file-empty": "Error shown when the chosen file holds nothing to import.",
 	"neowiki-bundle-file-section-not-object": "Error shown when a top-level entry of the chosen file is not a JSON object. Parameters:\n* $1 - the entry: \"schemas\", \"layouts\", \"mappings\" or \"subjects\", which are JSON keys and not translated",

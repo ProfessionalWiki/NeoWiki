@@ -55,10 +55,8 @@ async function chooseFile( wrapper: VueWrapper, content: string ): Promise<void>
 	await flushPromises();
 }
 
-function installModelBundles(): void {
-	vi.mocked( mw.loader.getState ).mockImplementation(
-		( module ) => module === 'ext.neowiki.modelBundles' ? 'registered' : null,
-	);
+function turnOnModelBundles(): void {
+	mw.config.set( 'wgNeoWikiModelBundlesEnabled', true );
 }
 
 function notification(): string | null {
@@ -73,7 +71,7 @@ function plannedImport( wrapper: VueWrapper ): [ string, string ][] {
 
 describe( 'SchemaImportButton', () => {
 	beforeEach( () => {
-		setupMwMock( { functions: [ 'msg', 'message', 'notify', 'loader' ] } );
+		setupMwMock( { functions: [ 'msg', 'message', 'notify', 'config' ] } );
 
 		pinia = createPinia();
 		setActivePinia( pinia );
@@ -102,8 +100,8 @@ describe( 'SchemaImportButton', () => {
 		expect( plannedImport( wrapper ) ).toEqual( [ [ 'Person', 'changed' ], [ 'Museum', 'new' ] ] );
 	} );
 
-	it( 'refers a file holding more than Schemas to the Data model page when Model Bundles is installed, importing nothing', async () => {
-		installModelBundles();
+	it( 'refers a file holding more than Schemas to the Data model page when Model Bundles is on, importing nothing', async () => {
+		turnOnModelBundles();
 		const wrapper = mountButton();
 
 		await chooseFile( wrapper, JSON.stringify( {
@@ -115,7 +113,7 @@ describe( 'SchemaImportButton', () => {
 		expect( wrapper.findComponent( SchemaImportDialog ).exists() ).toBe( false );
 	} );
 
-	it( 'offers only the Schemas of a file holding more, saying so, when Model Bundles is not installed', async () => {
+	it( 'offers only the Schemas of a file holding more, saying so, when Model Bundles is off', async () => {
 		const wrapper = mountButton();
 
 		await chooseFile( wrapper, JSON.stringify( {
@@ -127,8 +125,8 @@ describe( 'SchemaImportButton', () => {
 		expect( wrapper.text() ).toContain( 'neowiki-schemas-import-schemas-only' );
 	} );
 
-	it( 'offers a file of Schemas only as before when Model Bundles is installed', async () => {
-		installModelBundles();
+	it( 'offers a file of Schemas only as before when Model Bundles is on', async () => {
+		turnOnModelBundles();
 		const wrapper = mountButton();
 
 		await chooseFile( wrapper, exportFile( 'Museum' ) );

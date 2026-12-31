@@ -30,9 +30,8 @@ made in the bundle from one made on the wiki, so an update can keep what the wik
 Catalogs, JSON files at URLs that a wiki's settings name, list bundles by the URLs of their files, each as a model or a
 destination with the bundles it requires. The browser reads them, as it reads bundle files.
 
-For page weight, Model Bundles is an extension of its own in NeoWiki's repository, NeoWikiModelBundles, which an
-administrator enables besides NeoWiki. Its frontend is a ResourceLoader module of its own, built with NeoWiki's frontend,
-whose code it shares rather than copies.
+Model Bundles is part of NeoWiki, and a wiki has it only when an administrator turns it on. For page weight, its
+frontend is a ResourceLoader module of its own, built with NeoWiki's frontend, whose code it shares rather than copies.
 
 ## Consequences
 
@@ -56,14 +55,18 @@ whose code it shares rather than copies.
 - A command line would have to reproduce the canonical forms, the hashing and the comparison exactly, or run the same
   TypeScript.
 - Other pages that load NeoWiki's frontend carry none of Model Bundles' code or messages.
-- Model Bundles depends on NeoWiki's public JavaScript API, which is not yet stable. Both are released together.
 
 ## Alternatives Considered
 
-### Part of NeoWiki's frontend
+### Part of NeoWiki's main frontend module
 
-Built into NeoWiki, Model Bundles would add 100 KB of script (24 KB gzipped, some 20%) and 158 messages to the module
-that every page with NeoWiki's interface loads.
+Built into `ext.neowiki`, Model Bundles would add 100 KB of script (24 KB gzipped, some 20%) and 158 messages to the
+module that every page with NeoWiki's interface loads.
+
+### An extension of its own
+
+MediaWiki reads its list of extensions before NeoWiki's code runs, so no NeoWiki setting could turn Model Bundles on,
+`$wgNeoWikiEnableExperimentalFeatures` included.
 
 ### MediaWiki XML import
 

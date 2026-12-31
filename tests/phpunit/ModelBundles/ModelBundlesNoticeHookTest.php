@@ -22,8 +22,11 @@ use SpecialPageTestBase;
  */
 class ModelBundlesNoticeHookTest extends SpecialPageTestBase {
 
+	use SwitchesModelBundles;
+
 	protected function setUp(): void {
 		parent::setUp();
+		$this->setModelBundlesEnabled( true );
 		$this->overrideConfigValue( 'NeoWikiModelBundleCatalogs', [ 'https://example.org/catalog.json' ] );
 	}
 
@@ -39,6 +42,14 @@ class ModelBundlesNoticeHookTest extends SpecialPageTestBase {
 
 	public function testLoadsNothingForAUserWhoMayNotInstallModelBundles(): void {
 		$output = $this->outputOf( new SpecialNeoWiki(), $this->getTestUser()->getAuthority() );
+
+		$this->assertNotContains( 'ext.neowiki.modelBundles', $output->getModules() );
+	}
+
+	public function testLoadsNothingWhileModelBundlesIsOff(): void {
+		$this->setModelBundlesEnabled( false );
+
+		$output = $this->outputOf( new SpecialNeoWiki(), $this->getTestSysop()->getAuthority() );
 
 		$this->assertNotContains( 'ext.neowiki.modelBundles', $output->getModules() );
 	}

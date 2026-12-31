@@ -22,6 +22,7 @@ readonly class NeoWikiConfig {
 		public string $rdfBaseUri,
 		public array $sparqlStores,
 		public array $enabledPropertyTypes,
+		public bool $enableModelBundles,
 	) {
 	}
 

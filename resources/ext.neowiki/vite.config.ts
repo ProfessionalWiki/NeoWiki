@@ -28,12 +28,7 @@ function repositoryJson<T>( path: string ): T {
 	return JSON.parse( readFileSync( new URL( `../../${ path }`, import.meta.url ), 'utf8' ) ) as T;
 }
 
-type ExtensionJson = { ResourceModules: Record<string, ResourceModule> };
-
-const resourceModules: Record<string, ResourceModule> = {
-	...repositoryJson<ExtensionJson>( 'extension.json' ).ResourceModules,
-	...repositoryJson<ExtensionJson>( 'extension-model-bundles.json' ).ResourceModules,
-};
+const resourceModules = repositoryJson<{ ResourceModules: Record<string, ResourceModule> }>( 'extension.json' ).ResourceModules;
 const baseModule = resourceModules[ BASE_MODULE ];
 const iconsFile = baseModule.packageFiles!.find(
 	( file ): file is { name?: string; callbackParam?: string[] } => typeof file !== 'string' && file.name === 'icons.json',

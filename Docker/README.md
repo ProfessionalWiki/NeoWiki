@@ -63,8 +63,8 @@ server it destroys data rather than being inert.
 
 ## Model Bundles
 
-`NEOWIKI_MODEL_BUNDLES=1` loads [Model Bundles](../docs/guide/share-a-data-model.md), which installs, updates and
-exports Data Models on Special:DataModel. The image leaves it off by default; a `MW_MODE=dev` stack always loads it.
+`NEOWIKI_MODEL_BUNDLES=1` turns on [Model Bundles](../docs/guide/share-a-data-model.md), which installs, updates and
+exports Data Models on Special:DataModel. The image leaves it off by default; a `MW_MODE=dev` stack always turns it on.
 
 To install from [catalogs](../docs/api/model-bundles.md#catalogs), set `$wgNeoWikiModelBundleCatalogs` and
 `$wgNeoWikiModelBundlePreselection` in a `LocalSettings.local.php` mounted into the `mediawiki` service at

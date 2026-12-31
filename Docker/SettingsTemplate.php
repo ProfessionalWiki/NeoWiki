@@ -231,15 +231,12 @@ if ( getenv( 'MW_PASSWORD_SENDER' ) !== false ) {
 
 wfLoadExtension( 'NeoWiki' );
 
-if ( $mwIsDev || filter_var( getenv( 'NEOWIKI_MODEL_BUNDLES' ), FILTER_VALIDATE_BOOLEAN ) ) {
-	wfLoadExtension( 'NeoWikiModelBundles', "$IP/extensions/NeoWiki/extension-model-bundles.json" );
-}
-
 if ( $mwIsDev ) {
 	wfLoadExtension( 'RedHerb', "$IP/extensions/NeoWiki/tests/RedHerb/extension.json" );
 }
 
 $wgNeoWikiEnableDevelopmentUI = $mwIsDev;
+$wgNeoWikiEnableModelBundles = $mwIsDev || filter_var( getenv( 'NEOWIKI_MODEL_BUNDLES' ), FILTER_VALIDATE_BOOLEAN );
 
 // A graph store is configured only when the variable holding its address is set and not empty. The
 // bundled Makefile sets it for each store `services=` selects and empties it for the others.

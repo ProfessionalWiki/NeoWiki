@@ -46,6 +46,8 @@ class NeoWikiConfigFactory {
 			rdfBaseUri: $this->buildRdfBaseUri( $config ),
 			sparqlStores: $this->buildSparqlStores( $config ),
 			enabledPropertyTypes: $this->buildEnabledPropertyTypes( $config ),
+			enableModelBundles: $config->get( 'NeoWikiEnableModelBundles' ) === true
+				|| $this->experimentalFeaturesEnabled( $config ),
 		);
 	}
 
@@ -63,11 +65,15 @@ class NeoWikiConfigFactory {
 			);
 		}
 
-		if ( $config->get( 'NeoWikiEnableExperimentalFeatures' ) === true ) {
+		if ( $this->experimentalFeaturesEnabled( $config ) ) {
 			$types = array_merge( $types, self::EXPERIMENTAL_PROPERTY_TYPES );
 		}
 
 		return array_values( array_unique( $types ) );
+	}
+
+	private function experimentalFeaturesEnabled( Config $config ): bool {
+		return $config->get( 'NeoWikiEnableExperimentalFeatures' ) === true;
 	}
 
 	/**
