@@ -20,17 +20,7 @@ const openLayersAnywhere = new Set<() => void>();
  * closes no layer.
  */
 export function useEscapeLayer( element: Readonly<Ref<HTMLElement | null>>, open: MaybeRefOrGetter<boolean>, close: () => void ): void {
-	const layer: EscapeLayer = { element, close };
-
-	watch( () => toValue( open ), ( isOpen ) => {
-		if ( isOpen ) {
-			openLayers.add( layer );
-		} else {
-			openLayers.delete( layer );
-		}
-	}, { immediate: true } );
-
-	onScopeDispose( () => openLayers.delete( layer ) );
+	keepWhileOpen( openLayers, { element, close }, open );
 }
 
 /**
@@ -39,15 +29,19 @@ export function useEscapeLayer( element: Readonly<Ref<HTMLElement | null>>, open
  * not before a Codex menu that the Escape closes.
  */
 export function useEscapeLayerAnywhere( open: MaybeRefOrGetter<boolean>, close: () => void ): void {
+	keepWhileOpen( openLayersAnywhere, close, open );
+}
+
+function keepWhileOpen<T>( layers: Set<T>, layer: T, open: MaybeRefOrGetter<boolean> ): void {
 	watch( () => toValue( open ), ( isOpen ) => {
 		if ( isOpen ) {
-			openLayersAnywhere.add( close );
+			layers.add( layer );
 		} else {
-			openLayersAnywhere.delete( close );
+			layers.delete( layer );
 		}
 	}, { immediate: true } );
 
-	onScopeDispose( () => openLayersAnywhere.delete( close ) );
+	onScopeDispose( () => layers.delete( layer ) );
 }
 
 interface EscapePress {
