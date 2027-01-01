@@ -46,6 +46,8 @@ class GraphRebuildCoordinator {
 	 * @param array<string, GraphDatabasePlugin> $stores Keys are store names
 	 * @param Closure(GraphDatabasePlugin): PageRebuilder $newPageRebuilder Builds a rebuilder that
 	 *        projects into one store and no other
+	 * @param Closure(): void $afterRunEnds Called once a run ends, after everything it wrote to the store,
+	 *        unless a batch could not run or restartBackground() replaced the run.
 	 * @param int<1, max> $backgroundBatchSize
 	 */
 	public function __construct(
@@ -55,6 +57,7 @@ class GraphRebuildCoordinator {
 		private readonly GraphRebuildExecutor $executor,
 		private readonly RebuildJobQueue $jobQueue,
 		private readonly Closure $newPageRebuilder,
+		private readonly Closure $afterRunEnds,
 		private readonly LoggerInterface $logger,
 		private readonly int $backgroundBatchSize = self::BACKGROUND_BATCH_SIZE,
 	) {
@@ -93,13 +96,16 @@ class GraphRebuildCoordinator {
 			return $this->runs->startRun( $storeName, $trigger, RebuildStatus::Running );
 		} );
 
-		return $this->executor->execute(
+		$run = $this->executor->execute(
 			run: $run,
 			store: $store,
 			pageRebuilder: $pageRebuilder,
 			batchSize: $batchSize,
 			observer: $observer
 		);
+		( $this->afterRunEnds )();
+
+		return $run;
 	}
 
 	/**
@@ -226,6 +232,7 @@ class GraphRebuildCoordinator {
 		}
 
 		if ( $run->status->isTerminal() ) {
+			( $this->afterRunEnds )();
 			return;
 		}
 
@@ -261,7 +268,10 @@ class GraphRebuildCoordinator {
 	public function cancel( string $storeName ): RebuildRun {
 		$this->getStore( $storeName );
 
-		return $this->runs->cancelActiveRun( $storeName ) ?? throw new NothingToCancelException( $storeName );
+		$cancelledRun = $this->runs->cancelActiveRun( $storeName ) ?? throw new NothingToCancelException( $storeName );
+		( $this->afterRunEnds )();
+
+		return $cancelledRun;
 	}
 
 	/**
@@ -296,13 +306,16 @@ class GraphRebuildCoordinator {
 			return $reopenedRun;
 		} );
 
-		return $this->executor->execute(
+		$run = $this->executor->execute(
 			run: $reopenedRun,
 			store: $store,
 			pageRebuilder: $pageRebuilder,
 			batchSize: $batchSize,
 			observer: $observer
 		);
+		( $this->afterRunEnds )();
+
+		return $run;
 	}
 
 	/**

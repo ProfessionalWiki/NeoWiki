@@ -16,6 +16,8 @@ use ProfessionalWiki\NeoWiki\Domain\Page\PageId;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageProperties;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderContext;
 use ProfessionalWiki\NeoWiki\Domain\Page\PagePropertyProviderRegistry;
+use ProfessionalWiki\NeoWiki\EntryPoints\LinksRefreshHandler;
+use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
 
 readonly class PagePropertiesBuilder implements PagePropertiesSource {
 
@@ -57,8 +59,20 @@ readonly class PagePropertiesBuilder implements PagePropertiesSource {
 			lastEditor: $revision->getUser()?->getName() ?? '',
 			content: $content === null ? '' : $content->serialize(),
 			contentModel: $content === null ? '' : $content->getModel(),
-			parserProperties: $parserOutput === null ? [] : $parserOutput->getPageProperties(),
+			parserProperties: $parserOutput === null ? [] : $this->parserPropertiesOf( $parserOutput ),
 		);
+	}
+
+	/**
+	 * Without NeoWiki's graph query mark: a change to it alone reprojects nothing ({@see LinksRefreshHandler}).
+	 *
+	 * @return array<string, int|float|string|bool|null>
+	 */
+	private function parserPropertiesOf( ParserOutput $parserOutput ): array {
+		$properties = $parserOutput->getPageProperties();
+		unset( $properties[ParserPageDependencyRecorder::GRAPH_QUERY_PAGE_PROPERTY] );
+
+		return $properties;
 	}
 
 	private function parse( Content $content, RevisionRecord $revision ): ParserOutput {

@@ -4,6 +4,7 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application;
 
+use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\Application\RawQueryAuthorizer;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\Exception\EmptySparqlQueryException;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\Exception\InternalSparqlQueryException;
@@ -33,10 +34,14 @@ readonly class SparqlQueryService {
 	public function __construct(
 		private SparqlQueryEndpoint $endpoint,
 		private RawQueryAuthorizer $authorizer,
+		private ?PageDependencyRecorder $parseDependencies = null,
 	) {
 	}
 
 	public function execute( SparqlQueryRequest $request ): SparqlQueryResult {
+		// Before the authorizer: page properties come from the canonical parse, which may be refused the query.
+		$this->parseDependencies?->recordDependencyOnGraphStores();
+
 		if ( !$this->authorizer->authorizeRawQuery() ) {
 			throw new SparqlQueryPermissionDeniedException( 'You do not have permission to run queries.' );
 		}

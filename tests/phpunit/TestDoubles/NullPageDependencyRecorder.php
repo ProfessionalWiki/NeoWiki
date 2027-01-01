@@ -16,4 +16,7 @@ class NullPageDependencyRecorder implements PageDependencyRecorder {
 	public function recordDependencyOnSchema( SchemaReference $schema ): void {
 	}
 
+	public function recordDependencyOnGraphStores(): void {
+	}
+
 }

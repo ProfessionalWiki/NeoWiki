@@ -38,6 +38,12 @@ class PagePropertiesBuilderTest extends NeoWikiIntegrationTestCase {
 		$this->assertSame( 'Zebra', $context->parserProperties['defaultsort'] );
 	}
 
+	public function testProviderDoesNotReceiveTheGraphQueryMark(): void {
+		$context = $this->getContextForNewPageWithContent( '{{DEFAULTSORT:Zebra}} {{#cypher_raw: RETURN 1 AS n }}' );
+
+		$this->assertSame( [ 'defaultsort' => 'Zebra' ], $context->parserProperties );
+	}
+
 	public function testProviderReceivesCategoriesFromParsedContent(): void {
 		$context = $this->getContextForNewPageWithContent( 'Some text [[Category:Cats]]' );
 

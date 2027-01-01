@@ -9,6 +9,7 @@ use MediaWiki\Parser\Parser;
 use MediaWiki\Permissions\Authority;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePlugin;
 use ProfessionalWiki\NeoWiki\Domain\Rdf\RdfNamespaces;
+use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\ProjectionResolver;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Application\SparqlQueryLimits;
@@ -19,6 +20,7 @@ use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\HttpSparqlQ
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\HttpSparqlUpdateEndpoint;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Sparql\Persistence\SparqlProjectionStore;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedRawQueryAuthorizer;
+use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\Infrastructure\Rdf\HardfRdfSerializer;
 use ProfessionalWiki\NeoWiki\SparqlStoreConfig;
 use Psr\Log\LoggerInterface;
@@ -66,6 +68,10 @@ readonly class SparqlPlugin {
 	}
 
 	public function newQueryService( Authority $authority ): SparqlQueryService {
+		return $this->newQueryServiceRecordingFor( $authority, null );
+	}
+
+	private function newQueryServiceRecordingFor( Authority $authority, ?PageDependencyRecorder $parseDependencies ): SparqlQueryService {
 		return new SparqlQueryService(
 			new HttpSparqlQueryEndpoint(
 				httpRequestFactory: $this->httpRequestFactory,
@@ -73,6 +79,7 @@ readonly class SparqlPlugin {
 				accessToken: $this->store->accessToken,
 			),
 			new AuthorityBasedRawQueryAuthorizer( $authority ),
+			$parseDependencies,
 		);
 	}
 
@@ -109,7 +116,7 @@ readonly class SparqlPlugin {
 	 * output is parser-cached under that user's access class, and may vary by nothing else.
 	 */
 	private function newParseTimeQueryService( Parser $parser ): SparqlQueryService {
-		return $this->newQueryService( ParserAuthority::of( $parser ) );
+		return $this->newQueryServiceRecordingFor( ParserAuthority::of( $parser ), ParserPageDependencyRecorder::forParser( $parser ) );
 	}
 
 }

@@ -433,6 +433,7 @@ class BackgroundGraphRebuildTest extends NeoWikiIntegrationTestCase {
 			executor: $extension->newGraphRebuildExecutor(),
 			jobQueue: $jobQueue,
 			newPageRebuilder: static fn ( GraphDatabasePlugin $store ) => $extension->newPageRebuilderFor( $store ),
+			afterRunEnds: static fn () => null,
 			logger: new NullLogger(),
 		);
 	}
@@ -451,6 +452,7 @@ class BackgroundGraphRebuildTest extends NeoWikiIntegrationTestCase {
 			executor: $extension->newGraphRebuildExecutor(),
 			jobQueue: new SpyRebuildJobQueue(),
 			newPageRebuilder: static fn ( GraphDatabasePlugin $store ) => $extension->newPageRebuilderFor( $store ),
+			afterRunEnds: static fn () => null,
 			logger: $logger,
 		);
 	}

@@ -65,6 +65,17 @@ class LinksRefreshGraphProjectionTest extends NeoWikiIntegrationTestCase {
 		$this->assertSame( [], self::savedPageIds( $store ) );
 	}
 
+	public function testTemplateEditThatOnlyAddsAGraphQueryWritesNothing(): void {
+		$this->savePage( self::TEMPLATE, 'No query yet' );
+		$this->savePage( self::PAGE, self::PAGE_TEXT );
+		$this->savePage( self::TEMPLATE, '{{#cypher_raw: RETURN 1 AS n }}' );
+		$store = $this->registerSpyStore();
+
+		$this->runRefreshJobs();
+
+		$this->assertSame( [], self::savedPageIds( $store ) );
+	}
+
 	public function testEditThatChangesTheCategoriesProjectsThePageOnce(): void {
 		$pageId = $this->savePage( self::PAGE, '[[Category:Before]]' );
 		$store = $this->registerSpyStore();

@@ -967,6 +967,7 @@ class GraphRebuildTest extends NeoWikiIntegrationTestCase {
 			executor: $this->newExecutor( new InMemoryPageIdsLookup(), new NullLogger() ),
 			jobQueue: new SpyRebuildJobQueue(),
 			newPageRebuilder: static fn (): PageRebuilder => throw new LogicException( 'unresolvable backend' ),
+			afterRunEnds: static fn () => null,
 			logger: new NullLogger(),
 		);
 	}
@@ -987,6 +988,7 @@ class GraphRebuildTest extends NeoWikiIntegrationTestCase {
 			jobQueue: new SpyRebuildJobQueue(),
 			newPageRebuilder: static fn ( GraphDatabasePlugin $store ): PageRebuilder
 				=> NeoWikiExtension::getInstance()->newPageRebuilderFor( $store ),
+			afterRunEnds: static fn () => null,
 			logger: new NullLogger(),
 		);
 	}

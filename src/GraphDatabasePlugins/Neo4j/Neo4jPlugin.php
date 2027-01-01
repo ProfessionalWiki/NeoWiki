@@ -9,6 +9,7 @@ use MediaWiki\Parser\Parser;
 use MediaWiki\Permissions\Authority;
 use ProfessionalWiki\NeoWiki\Application\Source\SchemaResolver;
 use ProfessionalWiki\NeoWiki\Domain\GraphDatabase\GraphDatabasePlugin;
+use ProfessionalWiki\NeoWiki\Application\PageDependencyRecorder;
 use ProfessionalWiki\NeoWiki\EntryPoints\ParserAuthority;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application\CompositeCypherQueryValidator;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Application\ExplainCypherQueryValidator;
@@ -26,6 +27,7 @@ use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Persistence\Neo4jSubject
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Persistence\Neo4jValueBuilderRegistry;
 use ProfessionalWiki\NeoWiki\GraphDatabasePlugins\Neo4j\Persistence\Neo4jWriteQueryEngine;
 use ProfessionalWiki\NeoWiki\Infrastructure\AuthorityBasedRawQueryAuthorizer;
+use ProfessionalWiki\NeoWiki\Infrastructure\ParserPageDependencyRecorder;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -116,10 +118,14 @@ readonly class Neo4jPlugin {
 	 * output is parser-cached under that user's access class, and may vary by nothing else.
 	 */
 	private function newParseTimeQueryService( Parser $parser ): Neo4jQueryService {
-		return $this->newQueryService( ParserAuthority::of( $parser ) );
+		return $this->newQueryServiceRecordingFor( ParserAuthority::of( $parser ), ParserPageDependencyRecorder::forParser( $parser ) );
 	}
 
 	public function newQueryService( Authority $authority ): Neo4jQueryService {
+		return $this->newQueryServiceRecordingFor( $authority, null );
+	}
+
+	private function newQueryServiceRecordingFor( Authority $authority, ?PageDependencyRecorder $parseDependencies ): Neo4jQueryService {
 		return new Neo4jQueryService(
 			$this->readQueryEngine,
 			new CompositeCypherQueryValidator( [
@@ -128,6 +134,7 @@ readonly class Neo4jPlugin {
 			] ),
 			new Neo4jResultNormalizer(),
 			new AuthorityBasedRawQueryAuthorizer( $authority ),
+			$parseDependencies,
 		);
 	}
 
