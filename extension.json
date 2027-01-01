@@ -39,7 +39,8 @@
 
 	"AutoloadClasses": {
 		"ProfessionalWiki\\NeoWiki\\Maintenance\\RebuildSubjectPageIndex": "maintenance/RebuildSubjectPageIndex.php",
-		"ProfessionalWiki\\NeoWiki\\Maintenance\\RebuildPublishedSubjectIndex": "maintenance/RebuildPublishedSubjectIndex.php"
+		"ProfessionalWiki\\NeoWiki\\Maintenance\\RebuildPublishedSubjectIndex": "maintenance/RebuildPublishedSubjectIndex.php",
+		"ProfessionalWiki\\NeoWiki\\Maintenance\\RebuildViolationIndex": "maintenance/RebuildViolationIndex.php"
 	},
 
 	"TestAutoloadNamespaces": {
@@ -117,6 +118,22 @@
 		},
 		"neowikiRebuildLastEditorPages": {
 			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\RebuildLastEditorPagesJob",
+			"needsPage": false
+		},
+		"neowikiCheckPageViolations": {
+			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\CheckPageViolationsJob",
+			"needsPage": false
+		},
+		"neowikiCheckSchemaViolations": {
+			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\CheckSchemaViolationsJob",
+			"needsPage": false
+		},
+		"neowikiCheckReferringPagesViolations": {
+			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\CheckReferringPagesViolationsJob",
+			"needsPage": false
+		},
+		"neowikiRebuildViolationIndex": {
+			"class": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Jobs\\RebuildViolationIndexJob",
 			"needsPage": false
 		}
 	},
@@ -247,6 +264,7 @@
 		"NeoJson": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialNeoJson",
 		"Schemas": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialSchemas",
 		"Subjects": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialSubjects",
+		"Violations": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialViolations",
 		"Layouts": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialLayouts",
 		"Mappings": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialMappings",
 		"GraphStores": "ProfessionalWiki\\NeoWiki\\EntryPoints\\SpecialPages\\SpecialGraphStores",
@@ -536,6 +554,16 @@
 			"path": "/neowiki/v0/subjects",
 			"method": [ "GET" ],
 			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newGetSubjectSummariesApi"
+		},
+		{
+			"method": "GET",
+			"path": "/neowiki/v0/violations",
+			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newGetViolationsApi"
+		},
+		{
+			"method": "GET",
+			"path": "/neowiki/v0/schema-violations",
+			"factory": "ProfessionalWiki\\NeoWiki\\NeoWikiExtension::newGetSchemaViolationsApi"
 		},
 		{
 			"path": "/neowiki/v0/subject-counts",
@@ -1264,6 +1292,23 @@
 				"neowiki-subjects-search-timeout-schema",
 				"neowiki-subjects-recently-edited",
 				"neowiki-subjects-view-all",
+				"neowiki-special-violations",
+				"neowiki-overview-violations-description",
+				"neowiki-violations-schemas",
+				"neowiki-violations-subjects",
+				"neowiki-violations-column-property",
+				"neowiki-violations-column-problem",
+				"neowiki-violations-severity-label",
+				"neowiki-violations-severity-all",
+				"neowiki-violations-severity-error",
+				"neowiki-violations-severity-warning",
+				"neowiki-violations-empty",
+				"neowiki-violations-no-match",
+				"neowiki-violations-load-error",
+				"neowiki-violations-denied",
+				"neowiki-schema-violation-unreadable-property-field",
+				"neowiki-schema-violation-unreadable-property-definition",
+				"neowiki-schema-violation-numeric-property-name",
 				"neowiki-overview-subjects-description",
 				"neowiki-special-subjects",
 				"neowiki-special-graphstores",

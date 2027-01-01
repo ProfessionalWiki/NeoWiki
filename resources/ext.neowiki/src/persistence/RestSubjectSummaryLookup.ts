@@ -6,9 +6,9 @@ import { hostSubjectFromJson, type HostSubjectJson } from '@/persistence/hostSub
 import { labelsFromJson } from '@/domain/labels';
 import { SubjectSummarySearchTimeoutError } from '@/application/SubjectSummarySearchTimeoutError';
 
-type SubjectSummaryJson = Omit<SubjectSummary, 'hostSubject'> & { hostSubject?: HostSubjectJson };
+export type SubjectSummaryJson = Omit<SubjectSummary, 'hostSubject'> & { hostSubject?: HostSubjectJson };
 
-function summaryFromJson( json: SubjectSummaryJson ): SubjectSummary {
+export function summaryFromJson( json: SubjectSummaryJson ): SubjectSummary {
 	return { ...json, schemaLabels: labelsFromJson( json.schemaLabels ), hostSubject: hostSubjectFromJson( json.hostSubject ) };
 }
 
@@ -72,7 +72,7 @@ export class RestSubjectSummaryLookup implements SubjectSummaryLookup {
  * The wiki answers a search it stopped for taking too long with a 503 that names the timeout; an error response
  * need not carry JSON at all.
  */
-async function isSearchTimeout( response: Response ): Promise<boolean> {
+export async function isSearchTimeout( response: Response ): Promise<boolean> {
 	try {
 		return ( await response.json() )?.errorType === 'searchTimeout';
 	} catch {

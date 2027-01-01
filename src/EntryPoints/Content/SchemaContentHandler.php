@@ -13,11 +13,10 @@ use MediaWiki\Message\Message;
 use MediaWiki\Title\Title;
 use MediaWiki\Parser\ParserOutput;
 use ProfessionalWiki\NeoWiki\Domain\Schema\DependentSubjectSchemaRules;
-use ProfessionalWiki\NeoWiki\Domain\Schema\InvalidFieldException;
-use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyDefinition;
 use ProfessionalWiki\NeoWiki\Domain\Schema\PropertyNameRules;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
+use ProfessionalWiki\NeoWiki\Domain\Validation\SchemaViolation;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\SchemaContentValidator;
 use ProfessionalWiki\NeoWiki\Presentation\PropertyNameProblemMessage;
@@ -67,7 +66,7 @@ class SchemaContentHandler extends JsonContentHandler {
 		$this->checkPropertyNames( $status, $propertyDefinitions );
 
 		if ( $status->isOK() ) {
-			$this->checkPropertyDefinitionsAreReadable( $status, $propertyDefinitions );
+			$this->checkPropertyDefinitionsAreReadable( $status, $content->getText() );
 			$this->checkDependentSubjectRules(
 				$status,
 				NeoWikiExtension::getInstance()->getPersistenceSchemaDeserializer()->deserialize( $schemaName, $content->getText() )
@@ -105,11 +104,8 @@ class SchemaContentHandler extends JsonContentHandler {
 		}
 	}
 
-	/**
-	 * @param array<array-key, array<string, mixed>> $propertyDefinitions
-	 */
-	private function checkPropertyDefinitionsAreReadable( StatusValue $status, array $propertyDefinitions ): void {
-		$errors = $this->readingErrors( $propertyDefinitions );
+	private function checkPropertyDefinitionsAreReadable( StatusValue $status, string $json ): void {
+		$errors = $this->readingErrors( $json );
 
 		if ( $errors !== [] ) {
 			$this->reportErrors( $status, 'neowiki-schema-invalid', $errors );
@@ -117,24 +113,19 @@ class SchemaContentHandler extends JsonContentHandler {
 	}
 
 	/**
-	 * @param array<array-key, array<string, mixed>> $propertyDefinitions
+	 * Numeric names never reach here: checkPropertyNames refuses them first.
 	 *
 	 * @return MessageValue[]
 	 */
-	private function readingErrors( array $propertyDefinitions ): array {
-		$propertyTypes = NeoWikiExtension::getInstance()->getPropertyTypeLookup();
+	private function readingErrors( string $json ): array {
 		$errors = [];
 
-		foreach ( $propertyDefinitions as $propertyName => $propertyDefinition ) {
-			$pointer = '/propertyDefinitions/' . self::pointerSegment( (string)$propertyName );
+		foreach ( NeoWikiExtension::getInstance()->getPersistenceSchemaDeserializer()->leftOutProperties( $json ) as $leftOut ) {
+			$pointer = '/propertyDefinitions/' . self::pointerSegment( $leftOut->propertyName );
 
-			try {
-				PropertyDefinition::fromJson( $propertyDefinition, $propertyTypes );
-			} catch ( InvalidFieldException $exception ) {
-				$errors[] = self::readingError( $pointer . '/' . $exception->field, $exception->reason );
-			} catch ( InvalidArgumentException ) {
-				$errors[] = self::readingError( $pointer, 'its Property Type cannot use this Property Definition' );
-			}
+			$errors[] = $leftOut->code === SchemaViolation::UNREADABLE_PROPERTY_FIELD
+				? self::readingError( $pointer . '/' . $leftOut->args[0], $leftOut->args[1] )
+				: self::readingError( $pointer, 'its Property Type cannot use this Property Definition' );
 		}
 
 		return $errors;

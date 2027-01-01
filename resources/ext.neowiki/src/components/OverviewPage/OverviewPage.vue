@@ -65,6 +65,7 @@ import type { RegisteredCardStatus, RegisteredNotice } from '@/presentation/Fron
 import { CdxButton, CdxCard, CdxIcon, CdxMessage } from '@wikimedia/codex';
 import {
 	cdxIconAdd,
+	cdxIconAlert,
 	cdxIconDatabase,
 	cdxIconGlobe,
 	cdxIconLayout,
@@ -99,6 +100,12 @@ const PAGE_LINKS: PageLink[] = [
 		label: 'neowiki-special-schemas',
 		description: 'neowiki-overview-schemas-description',
 		icon: cdxIconTable
+	},
+	{
+		page: 'Special:Violations',
+		label: 'neowiki-special-violations',
+		description: 'neowiki-overview-violations-description',
+		icon: cdxIconAlert
 	},
 	{
 		page: 'Special:Mappings',

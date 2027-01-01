@@ -15,6 +15,7 @@ enum DocumentationUrl: string {
 	case AuthoringMappings = 'https://neowiki.ai/docs/guide/author-an-ontology-mapping';
 	case Subjects = 'https://neowiki.ai/docs/glossary#subject';
 	case Layouts = 'https://neowiki.ai/docs/glossary#layout';
+	case Violations = 'https://neowiki.ai/docs/glossary#violation';
 	case MappingFormat = 'https://neowiki.ai/docs/authoring/mapping-format';
 	case SubjectFormat = 'https://neowiki.ai/docs/api/subject-format';
 	case SchemaFormat = 'https://neowiki.ai/docs/api/schema-format';

@@ -108,6 +108,16 @@ Action API on the page `Mapping:<name>`: [`action=edit`](https://www.mediawiki.o
 |---|---|
 | `GET /neowiki/v0/mappings` | List ontology Mappings, each with the names of its mapped Schemas. [Cursor-paginated](#cursor-pagination) with `limit` and `cursor`. |
 
+### Violations
+
+What validating each Subject against its Schema finds, which jobs record after each change, so it can lag a change;
+and the Property Definitions the server leaves out of Schemas.
+
+| Endpoint | Description |
+|---|---|
+| `GET /neowiki/v0/violations` | List the [Violations](validation-codes.md) of Subjects, page by page. [Cursor-paginated](#cursor-pagination) with `limit` and `cursor`. Each row holds the `subject`, as a row of `GET /subjects`, and the Violation's `propertyName`, `code`, `args` and `severity`, with `propertyLabels` when the property has labels. Query: `schema`, `severity` (`error`, `warning`) and `search`, as for `GET /subjects`. A `search` that runs too long answers `503` with `errorType` `searchTimeout`. Needs the `neowiki-query` right; see [Permissions](#permissions). |
+| `GET /neowiki/v0/schema-violations` | List the Property Definitions the server leaves out of each Schema, Schema by Schema: `{"violations": [{"schema", "schemaLabels", "propertyName", "code", "args"}]}`, `schemaLabels` only when the Schema has labels. `code` is `unreadable-property-field` (`args`: the field and why its value cannot be used, in English), `unreadable-property-definition` or `numeric-property-name`. |
+
 ### Query
 
 | Endpoint | Description |
@@ -133,16 +143,17 @@ Where the wiki itself requires login to read, every endpoint answers an anonymou
 `"error": "rest-read-denied"`, before any of the per-page rules below apply.
 
 The Subject, Subject list, recently-edited-subjects, page-subjects, main-subject, edit-notices, subject-labels,
-referencing-subjects, Schema, Layout, Mapping, RDF export, and entity-dereference read endpoints enforce the caller's
+referencing-subjects, Violation, Schema, Layout, Mapping, RDF export, and entity-dereference read endpoints enforce the caller's
 per-page `read` permission; page protection and `$wgNamespaceProtection` do not restrict them, because MediaWiki's
 `read` action ignores both. When you may not read a page they respond as if the data were absent — a `null` value, an
-empty list, or a `404` — never a `403`. `GET /subject-labels`, `GET /subjects`, `GET /recently-edited-subjects`, and
+empty list, or a `404` — never a `403`. `GET /subject-labels`, `GET /subjects`, `GET /recently-edited-subjects`, `GET /violations` and
 `GET /subject/{subjectId}/referencingSubjects` omit rows whose page you cannot read; because that filter runs per
-result, all cap `limit` at 50. A `GET /subjects` request reads at most 1,000 Subjects looking for ones you may read; on
-reaching that cap it ends the listing with a `null` `nextCursor`.
+result, all cap `limit` at 50. A `GET /subjects` or `GET /violations` request reads at most 1,000 rows looking for ones
+you may read; on reaching that cap it ends the listing with a `null` `nextCursor`. `GET /schema-violations` omits the
+Schemas you cannot read.
 
-`GET /subject-counts` is gated by the `neowiki-query` right instead of per-page `read`: its counts include Subjects on
-pages you may not read. Without the right it answers `403`.
+`GET /subject-counts` and `GET /violations` are gated by the `neowiki-query` right: the counts include Subjects on pages
+you may not read, and the Violations come from checks that read every page. Without the right they answer `403`.
 
 The `GET /schemas`, `GET /layouts`, and `GET /mappings` list endpoints paginate with an opaque cursor over the rows you
 may read (see [Cursor pagination](#cursor-pagination)): a restricted Schema, Layout, or Mapping is skipped exactly like
@@ -172,7 +183,7 @@ The graph-store endpoints are gated by the `neowiki-admin` right.
 
 ## Cursor pagination
 
-The Schema, Layout, Mapping, and Subject list endpoints paginate with an opaque cursor. Request up to `limit` items
+The Schema, Layout, Mapping, Subject, and Violation list endpoints paginate with an opaque cursor. Request up to `limit` items
 (1–50, default 10); the response carries the items and a `nextCursor`:
 
 ```json

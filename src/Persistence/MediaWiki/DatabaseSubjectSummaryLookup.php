@@ -24,7 +24,6 @@ use Wikimedia\Rdbms\DBQueryTimeoutError;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\IConnectionProvider;
 use Wikimedia\Rdbms\IReadableDatabase;
-use Wikimedia\Rdbms\LikeValue;
 use Wikimedia\Rdbms\SelectQueryBuilder;
 use Wikimedia\Timestamp\ConvertibleTimestamp;
 
@@ -208,7 +207,7 @@ class DatabaseSubjectSummaryLookup implements SubjectSummaryLookup {
 		}
 
 		if ( $query->search !== '' ) {
-			$builder->andWhere( $this->searchCondition( $db, $query->search ) );
+			$builder->andWhere( SubjectSearchCondition::of( $db, self::ALIAS, $query->search ) );
 			$builder->setMaxExecutionTime( $this->searchTimeLimit );
 		}
 
@@ -232,14 +231,6 @@ class DatabaseSubjectSummaryLookup implements SubjectSummaryLookup {
 		}
 
 		return $rows;
-	}
-
-	private function searchCondition( IReadableDatabase $db, string $search ): IExpression {
-		$containingKey = new LikeValue( $db->anyString(), CaseInsensitiveKey::of( $search ), $db->anyString() );
-
-		return $db->expr( self::NAME_KEY, IExpression::LIKE, $containingKey )
-			->or( self::ALIAS . '.nws_page_key', IExpression::LIKE, $containingKey )
-			->or( self::SUBJECT_ID, IExpression::LIKE, new LikeValue( $search, $db->anyString() ) );
 	}
 
 	private function sortColumnValue( IReadableDatabase $db, SubjectSummaryCursor $after ): string|int|null {

@@ -492,6 +492,21 @@ class NeoWikiIntegrationTestCase extends MediaWikiIntegrationTestCase {
 	}
 
 	/**
+	 * Imports skip the save check, so this stores a Schema the save check would refuse, such as one written
+	 * before a Property Type read its fields more strictly.
+	 */
+	protected function importSchema( string $name, string $json ): void {
+		$this->importXml(
+			'<mediawiki xmlns="http://www.mediawiki.org/xml/export-0.11/" version="0.11"><page>'
+			. '<title>Schema:' . $name . '</title><ns>' . NeoWikiExtension::NS_SCHEMA . '</ns>'
+			. '<revision><contributor><username>' . $this->getTestSysop()->getUser()->getName() . '</username></contributor>'
+			. '<model>NeoWikiSchema</model><format>application/json</format>'
+			. '<text xml:space="preserve">' . htmlspecialchars( $json ) . '</text></revision>'
+			. '</page></mediawiki>'
+		);
+	}
+
+	/**
 	 * Bulk-inserts bare page rows — no revisions or content — straight into the page table with a
 	 * single multi-row insert. The keyset name-lookup generators read only page_id and page_title and
 	 * authorize by Title, so bare rows are enough to drive them past their batch size far more cheaply

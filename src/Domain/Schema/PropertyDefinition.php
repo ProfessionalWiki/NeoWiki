@@ -117,10 +117,8 @@ abstract class PropertyDefinition {
 
 		[ $values, $severities ] = SeverityNormalizer::extract( $json );
 
-		/** @var string $description */
-		$description = $values['description'] ?? '';
-		/** @var bool $required */
-		$required = $values['required'] ?? false;
+		$description = self::stringOrNull( $values, 'description', 'text' ) ?? '';
+		$required = self::booleanOrNull( $values, 'required' ) ?? false;
 
 		$propertyType = $propertyTypeLookup->getType( $json['type'] );
 
@@ -184,6 +182,19 @@ abstract class PropertyDefinition {
 		}
 
 		throw InvalidFieldException::mustBe( $field, 'a whole number', $value );
+	}
+
+	/**
+	 * @throws InvalidFieldException
+	 */
+	protected static function booleanOrNull( array $json, string $field ): ?bool {
+		$value = $json[$field] ?? null;
+
+		if ( $value === null || is_bool( $value ) ) {
+			return $value;
+		}
+
+		throw InvalidFieldException::mustBe( $field, 'true or false', $value );
 	}
 
 	/**

@@ -21,6 +21,7 @@ reading ([Permissions](../api/rest-api.md#permissions)).
 | `POST /query/cypher`, `POST /query/sparql` | The caller's `neowiki-query` | `403` |
 | Graph-store status and rebuilds | The caller's `neowiki-admin` (`sysop` by default) | `403` |
 | Subject counts on Special:Schemas and `GET /subject-counts` | The reader's `neowiki-query`: the counts include Subjects on pages they cannot read | No counts; `GET /subject-counts` answers `403` |
+| The Subjects on Special:Violations and `GET /violations` | The reader's `neowiki-query`, and each row's page `read`: the Violations come from checks that read every page | No Subjects listed; `GET /violations` answers `403` |
 | Subjects from a [Subject Source](../extending/subject-sources.md) | Nothing: no page to authorize against, so a Source must serve only what every reader may see | — |
 
 On a wiki that requires login to read, `{{#view}}` renders nothing for anonymous readers on a page opened through
