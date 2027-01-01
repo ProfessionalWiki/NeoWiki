@@ -11,7 +11,7 @@ of every version after yours: they list any step an upgrade needs beyond the one
 ## Upgrading a Docker install
 
 Move the copy of the repository the stack runs from to the version you want: check out its release tag, as in
-`git fetch --tags && git checkout 0.2.0`, or follow master with `git checkout master && git pull`. If you took an
+`git fetch --tags && git checkout 0.2.1`, or follow master with `git checkout master && git pull`. If you took an
 archive, unpack the newest [release](https://github.com/ProfessionalWiki/NeoWiki/releases/latest), copy your
 `Docker/.env` into it, and carry over any other change you made to the old copy, such as a mounted `LocalSettings.php`.
 Both copies run the same stack, so delete the old copy's directory rather than running `make remove` in it.

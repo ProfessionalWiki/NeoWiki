@@ -2,6 +2,15 @@
 
 To move an install to a newer version, see [Upgrading](https://neowiki.ai/docs/operations/upgrading).
 
+## NeoWiki 0.2.1
+
+[Optional features](https://neowiki.ai/docs/operations/installation#optional-features) are easier to turn on, and what
+you turned on in 0.2.0 stays on.
+
+* If you set `$wgNeoWikiEnableExperimentalFeatures`, upgrading turns on Model Bundles too, besides EDTF dates
+* Model Bundles has its own setting, `$wgNeoWikiEnableModelBundles`, instead of a `wfLoadExtension` line
+* Wikis of the ECHOLOT project can turn on everything they use with one setting, `$wgNeoWikiIsEcholotWiki`
+
 ## NeoWiki 0.2.0
 
 ### Highlights
