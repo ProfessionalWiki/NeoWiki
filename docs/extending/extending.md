@@ -114,34 +114,6 @@ notice's module on those pages through the `NeoWikiGetFrontendModules` hook. Exa
 registers
 [`ModelBundlesNotice.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/modelBundles/src/components/ModelBundlesNotice.vue).
 
-### Links on Special:NeoWiki
-
-Special:NeoWiki offers a card for each page your `extension.json` lists under `OverviewLinks`, with your messages as
-its label and description, to the users who have all the `rights` it names, if any. The cards come after the Subjects,
-Schemas, Ontology mappings and Layouts cards, and before Graph stores and Settings:
-
-```json
-"attributes": {
-	"NeoWiki": {
-		"OverviewLinks": [
-			{
-				"page": "Special:MyPage",
-				"label": "myext-overview-label",
-				"description": "myext-overview-description",
-				"rights": [ "myext-manage" ]
-			}
-		]
-	}
-}
-```
-
-In the `neowiki.registration` hook, `registrar.registerOverviewCardStatus( page, component )` shows the component in
-that page's card, below its description. The card is a link, so give the component text, not links or buttons. Load
-its module on Special:NeoWiki through the `NeoWikiGetFrontendModules` hook. Example:
-[`modelBundles.ts`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/modelBundles/src/modelBundles.ts)
-registers
-[`DataModelCardStatus.vue`](https://github.com/ProfessionalWiki/NeoWiki/blob/master/resources/ext.neowiki/modelBundles/src/components/DataModelCardStatus.vue).
-
 ## Internal surfaces
 
 Not for extensions to build on, however reachable:

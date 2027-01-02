@@ -114,6 +114,13 @@ const PAGE_LINKS: PageLink[] = [
 	}
 ];
 
+const DATA_MODEL_LINK: PageLink = {
+	page: 'Special:DataModel',
+	label: 'neowiki-special-datamodel',
+	description: 'neowiki-overview-datamodel-description',
+	icon: cdxIconPuzzle
+};
+
 const GRAPH_STORES_LINK: PageLink = {
 	page: 'Special:GraphStores',
 	label: 'neowiki-special-graphstores',
@@ -132,11 +139,10 @@ const props = defineProps<{
 	canManageGraphStores: boolean;
 	canEditConfiguration: boolean;
 	wikiHasSubjects: boolean;
-	/** Pages other extensions add, with their label and description in the reader's language. */
-	extensionLinks: { page: string; label: string; description: string }[];
+	canInstallModelBundles: boolean;
 	/** What other extensions show above the cards. */
 	notices: RegisteredNotice[];
-	/** What other extensions show in the cards of their pages. */
+	/** What the cards show below their descriptions. */
 	cardStatuses: RegisteredCardStatus[];
 }>();
 
@@ -157,10 +163,9 @@ const showsRecentSubjects = computed(
 	() => props.wikiHasSubjects || ( permissionKnown.value && !showsFirstSteps.value && !firstStepsReplaced.value )
 );
 
-// The puzzle stands for an extension, whose pages are mapped after NeoWiki's own.
 const pageLinks = computed( () => [
 	...PAGE_LINKS.map( inReaderLanguage ),
-	...props.extensionLinks.map( ( link ) => ( { ...link, icon: cdxIconPuzzle } ) ),
+	...( props.canInstallModelBundles ? [ inReaderLanguage( DATA_MODEL_LINK ) ] : [] ),
 	...( props.canManageGraphStores ? [ inReaderLanguage( GRAPH_STORES_LINK ) ] : [] ),
 	...( props.canEditConfiguration ? [ inReaderLanguage( CONFIGURATION_LINK ) ] : [] )
 ].map( ( link ) => ( { ...link, statuses: statusesOf( link.page ) } ) ) );

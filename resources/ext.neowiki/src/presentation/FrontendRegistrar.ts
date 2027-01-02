@@ -76,8 +76,7 @@ export class FrontendRegistrar {
 	}
 
 	/**
-	 * Shows the component in the card of the page on Special:NeoWiki, below its description: a page the extension lists
-	 * under OverviewLinks.
+	 * Shows the component in the card of the page on Special:NeoWiki, below its description.
 	 */
 	public registerOverviewCardStatus( page: string, component: Component ): void {
 		this.overviewCardStatuses.push( { page, component: markRaw( component ) } );
