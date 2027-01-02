@@ -1,0 +1,67 @@
+{
+	"description": "A painting, its dates as precise as they are known",
+	"labels": {
+		"de": "Gemälde",
+		"pt-BR": "Pintura"
+	},
+	"propertyDefinitions": {
+		"Begun": {
+			"type": "date",
+			"labels": {
+				"de": "Begonnen",
+				"pt-BR": "Iniciada"
+			},
+			"minimum": "1300",
+			"maximum": {
+				"value": "1899-12",
+				"severity": "error"
+			},
+			"minPrecision": "year"
+		},
+		"Painted": {
+			"type": "edtf",
+			"required": true,
+			"showAs": "edtfAndWords",
+			"default": "16XX"
+		},
+		"Signed": {
+			"type": "edtf",
+			"showAs": "edtf"
+		},
+		"Restored": {
+			"type": "edtf",
+			"showAs": "words"
+		},
+		"Catalogued": {
+			"type": "date",
+			"minPrecision": "year",
+			"default": "1976"
+		},
+		"On display since": {
+			"type": "date",
+			"minPrecision": {
+				"value": "month",
+				"severity": "error"
+			}
+		},
+		"Photographed": {
+			"type": "date",
+			"minPrecision": "day"
+		},
+		"Materials": {
+			"type": "relation",
+			"targetSchemas": [
+				"Material"
+			],
+			"multiple": true,
+			"default": [
+				{
+					"target": "s1matvocabaaaa2"
+				},
+				{
+					"target": "s1matvocabaaaa6"
+				}
+			]
+		}
+	}
+}

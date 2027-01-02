@@ -4,20 +4,29 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\ReleaseContent;
 
-use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Domain\Page\PageSubjects;
 use ProfessionalWiki\NeoWiki\Domain\Value\ValueType;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\Subject\SubjectContentDataDeserializer;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\Subject\SubjectContentDataSerializer;
+use ProfessionalWiki\NeoWiki\Tests\NeoWikiIntegrationTestCase;
 
 /**
+ * Integration test: optional Property Types are turned on in MediaWiki config, which only the integration base class
+ * overrides.
+ *
  * @covers \ProfessionalWiki\NeoWiki\Persistence\MediaWiki\Subject\SubjectContentDataDeserializer
  * @covers \ProfessionalWiki\NeoWiki\Persistence\MediaWiki\Subject\StatementDeserializer
  */
-class ReleasedSubjectsTest extends TestCase {
+class ReleasedSubjectsTest extends NeoWikiIntegrationTestCase {
 
 	use ReadsReleaseContent;
+	use TurnsOnOptionalPropertyTypes;
+
+	protected function setUp(): void {
+		parent::setUp();
+		$this->turnOnOptionalPropertyTypes();
+	}
 
 	/**
 	 * @dataProvider pageProvider

@@ -1,0 +1,60 @@
+{
+    "mainSubject": "sF3ivfeBqRMGjjp",
+    "subjects": {
+        "sF3ivfeBqRMGjjp": {
+            "label": "The Night Watch",
+            "schema": "Painting",
+            "statements": {
+                "Begun": {
+                    "propertyType": "date",
+                    "value": [
+                        "1639"
+                    ]
+                },
+                "Painted": {
+                    "propertyType": "edtf",
+                    "value": [
+                        "1639~/1642"
+                    ]
+                },
+                "Signed": {
+                    "propertyType": "edtf",
+                    "value": [
+                        "1642"
+                    ]
+                },
+                "Catalogued": {
+                    "propertyType": "date",
+                    "value": [
+                        "1976"
+                    ]
+                },
+                "On display since": {
+                    "propertyType": "date",
+                    "value": [
+                        "2013-04"
+                    ]
+                },
+                "Materials": {
+                    "propertyType": "relation",
+                    "value": [
+                        {
+                            "id": "rF3ivfkSKyZbC8v",
+                            "target": "s1matvocabaaaa2"
+                        },
+                        {
+                            "id": "rF3ivfkSLB7TcS3",
+                            "target": "s1matvocabaaaa6"
+                        }
+                    ]
+                },
+                "Restored": {
+                    "propertyType": "edtf",
+                    "value": [
+                        "{1945..1947,1975..1976}"
+                    ]
+                }
+            }
+        }
+    }
+}

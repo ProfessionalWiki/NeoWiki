@@ -1,0 +1,25 @@
+{
+	"schema": "Painting",
+	"type": "infobox",
+	"description": "When a painting was made, signed and restored",
+	"displayRules": [
+		{
+			"property": "Painted",
+			"displayAttributes": {
+				"showAs": "edtf"
+			}
+		},
+		{
+			"property": "Signed",
+			"displayAttributes": {
+				"showAs": "words"
+			}
+		},
+		{
+			"property": "Restored",
+			"displayAttributes": {
+				"showAs": "edtfAndWords"
+			}
+		}
+	]
+}

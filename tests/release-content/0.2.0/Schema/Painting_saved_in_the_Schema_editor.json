@@ -1,0 +1,85 @@
+{
+	"description": "A painting, its dates as precise as they are known",
+	"labels": {
+		"de": "Gemälde",
+		"pt-br": "Pintura"
+	},
+	"propertyDefinitions": {
+		"Begun": {
+			"type": "date",
+			"description": "",
+			"labels": {
+				"de": "Begonnen",
+				"pt-br": "Iniciada"
+			},
+			"required": false,
+			"minimum": "1300",
+			"maximum": {
+				"value": "1899-12",
+				"severity": "error"
+			},
+			"minPrecision": "year"
+		},
+		"Painted": {
+			"type": "edtf",
+			"description": "",
+			"required": true,
+			"default": [
+				"16XX"
+			],
+			"showAs": "edtfAndWords"
+		},
+		"Signed": {
+			"type": "edtf",
+			"description": "",
+			"required": false,
+			"showAs": "edtf"
+		},
+		"Restored": {
+			"type": "edtf",
+			"description": "",
+			"required": false
+		},
+		"Catalogued": {
+			"type": "date",
+			"description": "",
+			"required": false,
+			"default": [
+				"1976"
+			],
+			"minPrecision": "year"
+		},
+		"On display since": {
+			"type": "date",
+			"description": "",
+			"required": false,
+			"minPrecision": {
+				"value": "month",
+				"severity": "error"
+			}
+		},
+		"Photographed": {
+			"type": "date",
+			"description": "",
+			"required": false,
+			"minPrecision": "day"
+		},
+		"Materials": {
+			"type": "relation",
+			"description": "",
+			"required": false,
+			"default": [
+				{
+					"target": "s1matvocabaaaa2"
+				},
+				{
+					"target": "s1matvocabaaaa6"
+				}
+			],
+			"targetSchemas": [
+				"Material"
+			],
+			"multiple": true
+		}
+	}
+}
