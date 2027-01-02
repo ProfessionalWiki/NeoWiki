@@ -165,14 +165,14 @@ function initializeOverviewPage(): void {
 		const canManageGraphStores = overviewPage.dataset.mwNeowikiCanManageGraphStores === 'true';
 		const canEditConfiguration = overviewPage.dataset.mwNeowikiCanEditConfiguration === 'true';
 		const wikiHasSubjects = overviewPage.dataset.mwNeowikiWikiHasSubjects === 'true';
-		const extensionLinks = JSON.parse( overviewPage.dataset.mwNeowikiExtensionLinks ?? '[]' );
+		const canInstallModelBundles = overviewPage.dataset.mwNeowikiCanInstallModelBundles === 'true';
 		const ext = NeoWikiExtension.getInstance();
 
 		const app = createMwApp( OverviewPage, {
 			canManageGraphStores,
 			canEditConfiguration,
 			wikiHasSubjects,
-			extensionLinks,
+			canInstallModelBundles,
 			notices: ext.getOverviewNotices(),
 			cardStatuses: ext.getOverviewCardStatuses(),
 		} );

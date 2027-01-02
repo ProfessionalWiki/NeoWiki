@@ -4,9 +4,9 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\EntryPoints\SpecialPages;
 
-use MediaWiki\Registration\ExtensionRegistry;
 use ProfessionalWiki\NeoWiki\EntryPoints\SpecialPages\SpecialNeoWiki;
 use ProfessionalWiki\NeoWiki\Persistence\MediaWiki\DatabaseSubjectPageIndex;
+use ProfessionalWiki\NeoWiki\Tests\ModelBundles\SwitchesModelBundles;
 use SpecialPageTestBase;
 
 /**
@@ -16,11 +16,12 @@ use SpecialPageTestBase;
 class SpecialNeoWikiTest extends SpecialPageTestBase {
 
 	use HelpLinkAssertions;
+	use SwitchesModelBundles;
 
 	private const string GRAPH_STORES_ATTRIBUTE = 'data-mw-neowiki-can-manage-graph-stores';
 	private const string CONFIGURATION_ATTRIBUTE = 'data-mw-neowiki-can-edit-configuration';
 	private const string SUBJECTS_ATTRIBUTE = 'data-mw-neowiki-wiki-has-subjects';
-	private const string EXTENSION_LINKS_ATTRIBUTE = 'data-mw-neowiki-extension-links';
+	private const string MODEL_BUNDLES_ATTRIBUTE = 'data-mw-neowiki-can-install-model-bundles';
 
 	protected function newSpecialPage(): SpecialNeoWiki {
 		return new SpecialNeoWiki();
@@ -92,49 +93,31 @@ class SpecialNeoWikiTest extends SpecialPageTestBase {
 		$this->assertStringNotContainsString( self::SUBJECTS_ATTRIBUTE, $output );
 	}
 
-	public function testHandsTheOverviewThePagesOtherExtensionsAdd(): void {
-		$reset = ExtensionRegistry::getInstance()->setAttributeForTest( 'NeoWikiOverviewLinks', [
-			[ 'page' => 'Special:Example', 'label' => 'example-label', 'description' => 'example-description' ],
-		] );
+	public function testAUserWhoMayInstallModelBundlesIsOfferedTheDataModel(): void {
+		$this->setModelBundlesEnabled( true );
 
 		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage( '', null, 'qqx', $this->getTestUser()->getUser() );
+		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestSysop()->getUser() );
 
-		$this->assertEquals(
-			[ [ 'page' => 'Special:Example', 'label' => '(example-label)', 'description' => '(example-description)' ] ],
-			$this->extensionLinksIn( $output )
-		);
+		$this->assertStringContainsString( self::MODEL_BUNDLES_ATTRIBUTE . '="true"', $output );
 	}
 
-	public function testLeavesOutAPageOtherExtensionsAddForAUserWithoutTheRightsItNames(): void {
-		$reset = ExtensionRegistry::getInstance()->setAttributeForTest( 'NeoWikiOverviewLinks', [
-			[ 'page' => 'Special:Example', 'label' => 'example-label', 'description' => 'example-description', 'rights' => [ 'editinterface' ] ],
-		] );
+	public function testAUserWhoMayNotInstallModelBundlesIsNotOfferedTheDataModel(): void {
+		$this->setModelBundlesEnabled( true );
 
 		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage( '', null, 'qqx', $this->getTestUser()->getUser() );
+		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestUser()->getUser() );
 
-		$this->assertSame( [], $this->extensionLinksIn( $output ) );
+		$this->assertStringNotContainsString( self::MODEL_BUNDLES_ATTRIBUTE, $output );
 	}
 
-	public function testOffersAPageOtherExtensionsAddToAUserWithTheRightsItNames(): void {
-		$reset = ExtensionRegistry::getInstance()->setAttributeForTest( 'NeoWikiOverviewLinks', [
-			[ 'page' => 'Special:Example', 'label' => 'example-label', 'description' => 'example-description', 'rights' => [ 'editinterface' ] ],
-		] );
+	public function testTheDataModelIsNotOfferedWhileModelBundlesIsOff(): void {
+		$this->setModelBundlesEnabled( false );
 
 		/** @var string $output */
-		[ $output ] = $this->executeSpecialPage( '', null, 'qqx', $this->getTestSysop()->getUser() );
+		[ $output ] = $this->executeSpecialPage( '', null, null, $this->getTestSysop()->getUser() );
 
-		$this->assertSame( [ 'Special:Example' ], array_column( $this->extensionLinksIn( $output ), 'page' ) );
-	}
-
-	/**
-	 * @return mixed The value of the overview's attribute that lists the pages other extensions add.
-	 */
-	private function extensionLinksIn( string $output ): mixed {
-		preg_match( '/' . self::EXTENSION_LINKS_ATTRIBUTE . '="([^"]*)"/', $output, $matches );
-
-		return json_decode( html_entity_decode( $matches[1] ?? '' ), true );
+		$this->assertStringNotContainsString( self::MODEL_BUNDLES_ATTRIBUTE, $output );
 	}
 
 	/**

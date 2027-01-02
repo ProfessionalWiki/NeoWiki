@@ -43,14 +43,14 @@ interface OverviewProps {
 	canManageGraphStores: boolean;
 	canEditConfiguration: boolean;
 	wikiHasSubjects: boolean;
-	extensionLinks: { page: string; label: string; description: string }[];
+	canInstallModelBundles: boolean;
 	notices: RegisteredNotice[];
 	cardStatuses: RegisteredCardStatus[];
 }
 
 function mountPage( offered: Partial<OverviewProps> = {} ): VueWrapper {
 	return mount( OverviewPage, {
-		props: { canManageGraphStores: false, canEditConfiguration: false, wikiHasSubjects: true, extensionLinks: [], notices: [], cardStatuses: [], ...offered },
+		props: { canManageGraphStores: false, canEditConfiguration: false, wikiHasSubjects: true, canInstallModelBundles: false, notices: [], cardStatuses: [], ...offered },
 		global: {
 			plugins: [ pinia ],
 			mocks: { $i18n: createI18nMock() },
@@ -172,38 +172,29 @@ describe( 'OverviewPage', () => {
 		expect( mappedPages( wrapper ) ).toEqual( [ ...ALWAYS_MAPPED, '/wiki/MediaWiki:NeoWiki' ] );
 	} );
 
-	it( 'maps the pages other extensions add after NeoWiki\'s own', async () => {
+	it( 'maps the Data model page for a user who may install model bundles', async () => {
 		const wrapper = mountPage( {
 			canManageGraphStores: true,
-			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			canInstallModelBundles: true,
 		} );
 		await flushPromises();
 
 		expect( mappedPages( wrapper ) ).toEqual( [ ...ALWAYS_MAPPED, '/wiki/Special:DataModel', '/wiki/Special:GraphStores' ] );
 	} );
 
-	it( 'offers a card for a page another extension adds, under the label and description it gives', async () => {
-		const wrapper = mountPage( {
-			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
-		} );
-		await flushPromises();
-
-		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /Data model.*Install model bundles\./s );
-	} );
-
 	it( 'shows the status an extension registers for its page below the description of that page\'s card', async () => {
 		const wrapper = mountPage( {
-			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			canInstallModelBundles: true,
 			cardStatuses: [ { page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } } ],
 		} );
 		await flushPromises();
 
-		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /Install model bundles\..*Updates available/s );
+		expect( findCard( wrapper, '/wiki/Special:DataModel' )!.text() ).toMatch( /neowiki-overview-datamodel-description.*Updates available/s );
 	} );
 
 	it( 'shows every status registered for a page, in the order they were registered', async () => {
 		const wrapper = mountPage( {
-			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			canInstallModelBundles: true,
 			cardStatuses: [
 				{ page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } },
 				{ page: 'Special:DataModel', component: { render: () => h( 'span', 'Checked today' ) } },
@@ -216,7 +207,7 @@ describe( 'OverviewPage', () => {
 
 	it( 'shows a status in no card but that of the page it is registered for', async () => {
 		const wrapper = mountPage( {
-			extensionLinks: [ { page: 'Special:DataModel', label: 'Data model', description: 'Install model bundles.' } ],
+			canInstallModelBundles: true,
 			cardStatuses: [ { page: 'Special:DataModel', component: { render: () => h( 'span', 'Updates available' ) } } ],
 		} );
 		await flushPromises();

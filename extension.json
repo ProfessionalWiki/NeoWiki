@@ -260,22 +260,6 @@
 		"subjects": "ProfessionalWiki\\NeoWiki\\EntryPoints\\Actions\\SubjectsAction"
 	},
 
-	"attributes": {
-		"NeoWiki": {
-			"OverviewLinks": [
-				{
-					"page": "Special:DataModel",
-					"label": "neowiki-special-datamodel",
-					"description": "neowiki-overview-datamodel-description",
-					"rights": [
-						"editsitejson",
-						"editinterface"
-					]
-				}
-			]
-		}
-	},
-
 	"config": {
 		"NeoWikiEnableDevelopmentUI": {
 			"description": "Whether development UIs should be enabled",
@@ -1270,6 +1254,8 @@
 				"neowiki-overview-layouts-description",
 				"neowiki-overview-mappings-description",
 				"neowiki-overview-graph-stores-description",
+				"neowiki-special-datamodel",
+				"neowiki-overview-datamodel-description",
 				"neowiki-overview-configuration",
 				"neowiki-overview-configuration-description",
 				"neowiki-overview-schemas-description",
