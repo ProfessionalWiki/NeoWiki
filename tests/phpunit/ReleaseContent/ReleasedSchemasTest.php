@@ -4,38 +4,41 @@ declare( strict_types = 1 );
 
 namespace ProfessionalWiki\NeoWiki\Tests\ReleaseContent;
 
-use PHPUnit\Framework\TestCase;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Property\UnregisteredTypeProperty;
 use ProfessionalWiki\NeoWiki\Domain\Schema\Schema;
 use ProfessionalWiki\NeoWiki\Domain\Schema\SchemaName;
 use ProfessionalWiki\NeoWiki\NeoWikiExtension;
+use ProfessionalWiki\NeoWiki\Presentation\SchemaPresentationSerializer;
+use ProfessionalWiki\NeoWiki\Tests\NeoWikiIntegrationTestCase;
 
 /**
+ * Integration test: optional Property Types are turned on in MediaWiki config, which only the integration base class
+ * overrides.
+ *
  * @covers \ProfessionalWiki\NeoWiki\Persistence\MediaWiki\SchemaPersistenceDeserializer
  */
-class ReleasedSchemasTest extends TestCase {
+class ReleasedSchemasTest extends NeoWikiIntegrationTestCase {
 
 	use ReadsReleaseContent;
+	use TurnsOnOptionalPropertyTypes;
+
+	protected function setUp(): void {
+		parent::setUp();
+		$this->turnOnOptionalPropertyTypes();
+	}
 
 	/**
 	 * @dataProvider schemaProvider
 	 */
 	public function testReadsTheSchemaAsStored( string $release, string $schemaName ): void {
 		$stored = self::decodedReleaseContent( $release, 'Schema', $schemaName );
-		$schema = $this->readSchema( $release, $schemaName );
+		$written = json_decode( ( new SchemaPresentationSerializer() )->serialize( $this->readSchema( $release, $schemaName ) ), true );
 
-		$this->assertSame(
-			[
-				'description' => $stored['description'] ?? '',
-				'subjectsAreDependent' => $stored['subjectsAreDependent'] ?? false,
-				'propertyNames' => array_keys( $stored['propertyDefinitions'] ),
-			],
-			[
-				'description' => $schema->getDescription(),
-				'subjectsAreDependent' => $schema->subjectsAreDependent(),
-				'propertyNames' => array_keys( $schema->getAllProperties()->asMap() ),
-			]
-		);
+		$this->assertSame( array_keys( $stored['propertyDefinitions'] ), array_keys( $written['propertyDefinitions'] ) );
+
+		unset( $stored['propertyDefinitions'], $written['propertyDefinitions'] );
+
+		$this->assertEquals( $this->inCanonicalForm( $stored + [ 'description' => '' ] ), $written );
 	}
 
 	public static function schemaProvider(): iterable {
@@ -74,14 +77,19 @@ class ReleasedSchemasTest extends TestCase {
 	}
 
 	/**
-	 * The canonical form writes a Constraint with the default severity as its bare value.
+	 * The canonical form writes a Constraint with the default severity as its bare value, and labels under lowercase
+	 * language tags.
 	 */
-	private function inCanonicalForm( array $property ): array {
+	private function inCanonicalForm( array $fields ): array {
+		if ( array_key_exists( 'labels', $fields ) ) {
+			$fields['labels'] = array_change_key_case( $fields['labels'] );
+		}
+
 		return array_map(
 			static fn ( mixed $value ): mixed => is_array( $value ) && ( $value['severity'] ?? null ) === 'warning'
 				? $value['value'] ?? true
 				: $value,
-			$property
+			$fields
 		);
 	}
 
